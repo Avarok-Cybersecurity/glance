@@ -40,6 +40,9 @@ pub(super) fn tables(t: &Tables, strings: &StringTable) -> Result<(), DecodeErro
         if !str_ok(nd.tag[i], !elem) || !str_ok(nd.data[i], elem) || (elem == (nd.tag[i] == NONE)) {
             return Err(DecodeError::Dangling("tag/data string"));
         }
+        if !str_ok(nd.value[i], true) {
+            return Err(DecodeError::Dangling("value string"));
+        }
         let end = nd.attr_start[i] as usize + nd.attr_count[i] as usize;
         if end > attrs {
             return Err(DecodeError::Dangling("attribute range"));
