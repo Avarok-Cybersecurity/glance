@@ -65,7 +65,7 @@ pub const RULES: [RuleMeta; 71] = [
     RuleMeta { id: "object-alt", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "p-as-heading", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "role-img-alt", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
-    RuleMeta { id: "scrollable-region-focusable", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
+    RuleMeta { id: "scrollable-region-focusable", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "focusable-content", group: Group::Any }, CheckRef { id: "focusable-element", group: Group::Any }] },
     RuleMeta { id: "select-name", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "server-side-image-map", impact: Impact::Minor, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "summary-name", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
@@ -81,7 +81,7 @@ pub const RULES: [RuleMeta; 71] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 18] = [
+pub const CHECKS: [CheckMeta; 20] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
@@ -89,6 +89,8 @@ pub const CHECKS: [CheckMeta; 18] = [
     CheckMeta { id: "css-orientation-lock", default_options: "{\"degreeThreshold\":2}" },
     CheckMeta { id: "doc-has-title", default_options: "null" },
     CheckMeta { id: "explicit-label", default_options: "null" },
+    CheckMeta { id: "focusable-content", default_options: "null" },
+    CheckMeta { id: "focusable-element", default_options: "null" },
     CheckMeta { id: "frame-tested", default_options: "null" },
     CheckMeta { id: "has-alt", default_options: "null" },
     CheckMeta { id: "has-lang", default_options: "{\"attributes\":[\"lang\",\"xml:lang\"]}" },

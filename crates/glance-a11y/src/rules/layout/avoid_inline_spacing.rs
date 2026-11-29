@@ -15,7 +15,7 @@ use crate::css::js_round;
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::at::is_hidden_for_at;
 use crate::facts::text_boxes::descendants;
-use crate::facts::text_boxes::{is_multi_line, rendered_text_nodes};
+use crate::facts::text_boxes::{is_box_reachable, is_multi_line, rendered_text_nodes};
 use crate::facts::visibility::is_visible_on_screen;
 use crate::host::Pseudo;
 use crate::page::Page;
@@ -33,7 +33,7 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     }
     for t in rendered_text_nodes(page, n)? {
         if let Some(p) = snap.parent(t)
-            && is_visible_on_screen(page, p)?
+            && is_box_reachable(page, p)?
         {
             return Ok(true);
         }

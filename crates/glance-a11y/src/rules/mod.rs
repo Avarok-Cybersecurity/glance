@@ -20,5 +20,6 @@ pub const ALL: &[&Rule] = &[
     &document::html_has_lang::RULE,
     &images::image_alt::RULE,
     &layout::meta_viewport::RULE,
+    &layout::scrollable_region_focusable::RULE,
     &lists_text::blink::RULE,
 ];

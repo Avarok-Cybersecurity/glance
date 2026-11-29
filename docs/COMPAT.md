@@ -126,7 +126,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `object-alt` | serious | yes | planned |  |
 | `p-as-heading` | serious | no | planned |  |
 | `role-img-alt` | serious | yes | planned |  |
-| `scrollable-region-focusable` | serious | yes | planned |  |
+| `scrollable-region-focusable` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `select-name` | critical | yes | planned |  |
 | `server-side-image-map` | minor | yes | planned |  |
 | `summary-name` | serious | yes | planned |  |

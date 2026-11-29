@@ -4,9 +4,10 @@
 use alloc::vec::Vec;
 
 use super::visibility::is_hidden_for_everyone;
-use crate::host::{HostError, Rect};
+use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
+use crate::style::Overflow;
 
 /// Flattened-tree descendants of `n` (not `n` itself), in document order.
 pub fn descendants(page: &Page<'_>, n: NodeId) -> Vec<NodeId> {
@@ -63,4 +64,33 @@ pub fn is_multi_line(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
         let mid = r.y + r.height / 2.0;
         mid < top || mid >= bottom
     }))
+}
+
+/// The element's box is somewhere a reader can scroll to: not wholly above or left of the page
+/// origin, and not wholly outside an ancestor with `overflow: hidden` on that axis. Unlike the
+/// visibility fact, `overflow: clip` does not hide here (observed for avoid-inline-spacing).
+pub fn is_box_reachable(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    let own = page.border_box(n)?;
+    let vp = page.viewport()?;
+    if own.right() + vp.scroll_x <= 0.0 || own.bottom() + vp.scroll_y <= 0.0 {
+        return Ok(false);
+    }
+    let outside = |lo: f64, size: f64, alo: f64, asize: f64| lo >= alo + asize || lo + size <= alo;
+    for a in page.snapshot().ancestors(n) {
+        let s = page.style(a, Pseudo::None)?;
+        let (hx, hy) = (
+            s.overflow_x == Overflow::Hidden,
+            s.overflow_y == Overflow::Hidden,
+        );
+        if !(hx || hy) {
+            continue;
+        }
+        let b = page.border_box(a)?;
+        if (hx && outside(own.x, own.width, b.x, b.width))
+            || (hy && outside(own.y, own.height, b.y, b.height))
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }

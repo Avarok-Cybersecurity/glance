@@ -1,0 +1,97 @@
+//! scrollable-region-focusable over hand-built snapshots (docs/spec/rules-visual-layout.md).
+
+mod support;
+
+use glance_a11y::host::ScrollBox;
+use serde_json::Value;
+use support::outcome::{nodes, run_rule};
+use support::replay::{rect, style};
+use support::{ReplayHost, page};
+
+/// A 50px-high `overflow: auto` div holding `inner` (tag, attrs) then a text run at y `text_y`;
+/// scroll height `scroll_h`.
+fn run(
+    div_attrs: &[(&str, &str)],
+    inner: Option<(&str, &[(&str, &str)])>,
+    text_y: f64,
+    scroll_h: f64,
+) -> Vec<(String, Vec<(String, Value)>)> {
+    let (mut b, body) = page(Some("en"));
+    let div = b.el(Some(body), "div", div_attrs);
+    let child = inner.map(|(tag, attrs)| b.el(Some(div), tag, attrs));
+    let p = b.el(Some(div), "p", &[]);
+    let t = b.text(p, "Text");
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    host.styles.insert(
+        div.0,
+        style(&[("overflow-x", "auto"), ("overflow-y", "auto")]),
+    );
+    host.boxes.insert(div.0, rect(8.0, 8.0, 300.0, 50.0));
+    host.scrolls.insert(
+        div.0,
+        ScrollBox {
+            client_width: 300.0,
+            client_height: 50.0,
+            scroll_width: 300.0,
+            scroll_height: scroll_h,
+            scroll_left: 0.0,
+            scroll_top: 0.0,
+        },
+    );
+    host.text_rects
+        .insert(t.0, vec![rect(8.0, text_y, 30.0, 18.0)]);
+    if let Some(c) = child {
+        host.boxes.insert(c.0, rect(8.0, 8.0, 20.0, 20.0));
+    }
+    nodes(&run_rule(
+        "scrollable-region-focusable",
+        &snap,
+        &mut host,
+        &[],
+    ))
+}
+
+fn ids(n: &[(String, Value)]) -> Vec<&str> {
+    n.iter().map(|(id, _)| id.as_str()).collect()
+}
+
+#[test]
+fn a_region_with_nothing_in_the_tab_order_fails_both_checks() {
+    let n = run(&[], None, 200.0, 220.0);
+    assert_eq!(n[0].0, "violations");
+    assert_eq!(ids(&n[0].1), ["focusable-content", "focusable-element"]);
+}
+
+#[test]
+fn a_focusable_region_or_content_passes() {
+    assert_eq!(
+        ids(&run(&[("tabindex", "0")], None, 200.0, 220.0)[0].1),
+        ["focusable-element"]
+    );
+    let link = run(&[], Some(("a", &[("href", "#")])), 200.0, 220.0);
+    assert_eq!(
+        (link[0].0.as_str(), ids(&link[0].1)),
+        ("passes", vec!["focusable-content"])
+    );
+}
+
+#[test]
+fn negative_tabindex_content_cannot_be_judged() {
+    let n = run(&[], Some(("span", &[("tabindex", "-1")])), 200.0, 220.0);
+    assert_eq!(n[0].0, "incomplete");
+}
+
+#[test]
+fn small_overflow_and_content_in_view_are_not_tested() {
+    assert!(run(&[], None, 50.0, 63.0).is_empty(), "13px of overflow");
+    assert!(
+        run(&[], None, 10.0, 220.0).is_empty(),
+        "text wholly in view"
+    );
+    assert_eq!(
+        run(&[], None, 50.0, 64.0).len(),
+        1,
+        "14px of overflow, text cut"
+    );
+}
