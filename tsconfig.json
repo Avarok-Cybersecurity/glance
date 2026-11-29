@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["js/src/**/*.ts", "js/test/**/*.ts"]
+  "include": ["js/src/**/*.ts", "js/test/**/*.ts", "js/dev/**/*.ts"]
 }
