@@ -66,6 +66,15 @@ pub struct Viewport {
     pub scroll_y: f64,
 }
 
+/// One longhand declaration of an element's `style` attribute, as the CSSOM reports it
+/// (`style[i]`, `getPropertyValue`, `getPropertyPriority`): invalid declarations are dropped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InlineDeclaration {
+    pub name: String,
+    pub value: String,
+    pub important: bool,
+}
+
 /// A host call failed. `method` names the Host method; `message` is the page's own error text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HostError {
@@ -110,4 +119,10 @@ pub trait Host {
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError>;
     /// The viewport of the top window.
     fn viewport(&mut self) -> Result<Viewport, HostError>;
+    /// The declarations of an element's inline `style`, appended to `out` in CSSOM order.
+    fn inline_style(
+        &mut self,
+        node: NodeId,
+        out: &mut Vec<InlineDeclaration>,
+    ) -> Result<(), HostError>;
 }

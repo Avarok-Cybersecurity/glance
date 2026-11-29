@@ -11,6 +11,7 @@ pub mod lang;
 pub mod name;
 mod role_context;
 pub mod roles;
+pub mod text_boxes;
 pub mod visibility;
 
 pub use cache::FactCache;

@@ -12,7 +12,9 @@ publish.workspace = true
 
 [dependencies]
 serde = { version = "1.0.228", default-features = false, features = ["alloc", "derive"] }
-serde_json = { version = "1.0.145", default-features = false, features = ["alloc"] }
+# preserve_order: check data keys keep the order a check writes them (color-contrast reports
+# fgColor, bgColor, contrastRatio, ... in that order; a sorted map would reorder them).
+serde_json = { version = "1.0.145", default-features = false, features = ["alloc", "preserve_order"] }
 # Float maths (pow, cbrt, trig, floor) for colour conversion and contrast: core has none in
 # no_std. MIT, no_std, no dependencies.
 libm = { version = "0.2.15", default-features = false }

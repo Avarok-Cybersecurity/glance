@@ -13,6 +13,7 @@ use crate::engine::rule::Rule;
 
 /// Every implemented rule. Order does not matter: results follow the registry order.
 pub const ALL: &[&Rule] = &[
+    &layout::avoid_inline_spacing::RULE,
     &buttons_links::button_name::RULE,
     &document::document_title::RULE,
     &document::html_has_lang::RULE,

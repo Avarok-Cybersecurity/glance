@@ -57,6 +57,18 @@ export class PageHost {
     return [e.clientWidth, e.clientHeight, e.scrollWidth, e.scrollHeight, e.scrollLeft, e.scrollTop];
   }
 
+  inlineStyle(row: number): string {
+    const el = this.element(row);
+    const style = (el as HTMLElement | SVGElement).style as CSSStyleDeclaration | undefined;
+    if (style === undefined) return '';
+    const out: string[] = [];
+    for (let i = 0; i < style.length; i++) {
+      const name = style.item(i);
+      out.push(name, style.getPropertyValue(name), style.getPropertyPriority(name));
+    }
+    return out.join(STYLE_SEPARATOR);
+  }
+
   viewport(): number[] {
     return [this.win.innerWidth, this.win.innerHeight, this.win.scrollX, this.win.scrollY];
   }

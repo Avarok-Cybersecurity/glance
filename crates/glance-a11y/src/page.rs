@@ -7,7 +7,7 @@ use core::cell::{OnceCell, RefCell};
 
 use crate::facts::FactCache;
 use crate::facts::cache::memo;
-use crate::host::{Host, HostError, Pseudo, Rect, ScrollBox, Viewport};
+use crate::host::{Host, HostError, InlineDeclaration, Pseudo, Rect, ScrollBox, Viewport};
 use crate::snapshot::{NodeId, Snapshot};
 use crate::style::StyleRow;
 
@@ -26,6 +26,7 @@ pub struct Page<'a> {
     client_rects: Slots<Box<[Rect]>>,
     text_rects: Slots<Box<[Rect]>>,
     scrolls: Slots<ScrollBox>,
+    inline_styles: Slots<Box<[InlineDeclaration]>>,
     viewport: OnceCell<Viewport>,
     facts: FactCache<'a>,
 }
@@ -41,6 +42,7 @@ impl<'a> Page<'a> {
             client_rects: slots(n),
             text_rects: slots(n),
             scrolls: slots(n),
+            inline_styles: slots(n),
             viewport: OnceCell::new(),
             facts: FactCache::new(n),
         }
@@ -90,6 +92,16 @@ impl<'a> Page<'a> {
 
     pub fn scroll(&self, n: NodeId) -> Result<ScrollBox, HostError> {
         memo(&self.scrolls[n.idx()], || self.host.borrow_mut().scroll(n)).copied()
+    }
+
+    /// The declarations of an element's inline `style`.
+    pub fn inline_style(&self, n: NodeId) -> Result<&[InlineDeclaration], HostError> {
+        let fetch = || {
+            let mut out = Vec::new();
+            self.host.borrow_mut().inline_style(n, &mut out)?;
+            Ok(out.into_boxed_slice())
+        };
+        memo(&self.inline_styles[n.idx()], fetch).map(|b| &**b)
     }
 
     pub fn viewport(&self) -> Result<Viewport, HostError> {

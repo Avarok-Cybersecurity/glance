@@ -1,6 +1,6 @@
 //! Shapes of the values JS host methods return, converted to core types.
 
-use glance_a11y::host::{HostError, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{HostError, InlineDeclaration, Rect, ScrollBox, Viewport};
 use glance_a11y::style::StyleRow;
 
 /// Style values arrive joined by U+001F, in STYLE_PROPERTIES order.
@@ -75,4 +75,24 @@ pub fn viewport(v: &[f64]) -> Result<Viewport, HostError> {
         scroll_x,
         scroll_y,
     })
+}
+
+/// `name, value, priority` triples joined by U+001F (empty string: no declarations).
+pub fn inline_style(joined: &str, out: &mut Vec<InlineDeclaration>) -> Result<(), HostError> {
+    if joined.is_empty() {
+        return Ok(());
+    }
+    let parts: Vec<&str> = joined.split(STYLE_SEPARATOR).collect();
+    if !parts.len().is_multiple_of(3) {
+        return Err(HostError::new(
+            "inlineStyle",
+            format!("{} values is not a list of declarations", parts.len()),
+        ));
+    }
+    out.extend(parts.chunks(3).map(|d| InlineDeclaration {
+        name: d[0].to_string(),
+        value: d[1].to_string(),
+        important: d[2] == "important",
+    }));
+    Ok(())
 }

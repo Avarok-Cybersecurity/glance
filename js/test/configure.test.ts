@@ -77,8 +77,8 @@ describe('getRules and reporters (api-reporters.md)', () => {
     const axe = make();
     const all = axe.getRules();
     expect(all.map((r) => r.ruleId)).toEqual(IMPLEMENTED);
-    expect(Object.keys(all[1])).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
-    expect(Object.keys(all[0])).not.toContain('actIds');
+    expect(Object.keys(all.find((r) => r.ruleId === 'button-name') ?? {})).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
+    expect(Object.keys(all.find((r) => r.ruleId === 'blink') ?? {})).not.toContain('actIds');
     expect(axe.getRules(['wcag242', 'wcag222']).map((r) => r.ruleId)).toEqual(['blink', 'document-title']);
     expect(axe.getRules(['WCAG2A'])).toEqual([]);
     expect(axe.getRules([])).toHaveLength(IMPLEMENTED.length);

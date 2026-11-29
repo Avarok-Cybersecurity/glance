@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use glance_a11y::host::{Host, HostError, Pseudo, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{Host, HostError, InlineDeclaration, Pseudo, Rect, ScrollBox, Viewport};
 use glance_a11y::snapshot::NodeId;
 use glance_a11y::style::{STYLE_PROPERTIES, StyleRow};
 use serde::Deserialize;
@@ -23,6 +23,14 @@ pub struct ReplayHost {
     pub boxes: BTreeMap<u32, Rect>,
     pub viewport: Viewport,
     pub calls: usize,
+    /// Hand-set answers of the other methods; a node without an entry is an error.
+    pub client_rects: BTreeMap<u32, Vec<Rect>>,
+    pub text_rects: BTreeMap<u32, Vec<Rect>>,
+    pub scrolls: BTreeMap<u32, ScrollBox>,
+    pub inline: BTreeMap<u32, Vec<InlineDeclaration>>,
+    /// Hit tests: the topmost-first stack at a point is every listed (node, rect) containing
+    /// it, in list order; `None` makes every hit test an error.
+    pub paint: Option<Vec<(u32, Rect)>>,
 }
 
 pub fn style(pairs: &[(&str, &str)]) -> StyleRow {
@@ -36,6 +44,14 @@ pub fn style(pairs: &[(&str, &str)]) -> StyleRow {
         ("overflow-y", "visible"),
         ("clip", "auto"),
         ("clip-path", "none"),
+        ("color", "rgb(0, 0, 0)"),
+        ("background-color", "rgba(0, 0, 0, 0)"),
+        ("background-image", "none"),
+        ("font-size", "16px"),
+        ("font-weight", "400"),
+        ("letter-spacing", "normal"),
+        ("word-spacing", "0px"),
+        ("line-height", "normal"),
     ];
     let values: Vec<&str> = STYLE_PROPERTIES
         .iter()
@@ -74,6 +90,11 @@ impl ReplayHost {
             boxes: BTreeMap::new(),
             viewport,
             calls: 0,
+            client_rects: BTreeMap::new(),
+            text_rects: BTreeMap::new(),
+            scrolls: BTreeMap::new(),
+            inline: BTreeMap::new(),
+            paint: None,
         }
     }
 
@@ -131,22 +152,63 @@ impl Host for ReplayHost {
             .or(fallback)
             .ok_or_else(|| missing("borderBox", node))
     }
-    fn client_rects(&mut self, node: NodeId, _: &mut Vec<Rect>) -> Result<(), HostError> {
-        Err(missing("clientRects", node))
+    fn client_rects(&mut self, node: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
+        self.calls += 1;
+        let r = self
+            .client_rects
+            .get(&node.0)
+            .ok_or_else(|| missing("clientRects", node))?;
+        out.extend_from_slice(r);
+        Ok(())
     }
-    fn text_rects(&mut self, text: NodeId, _: &mut Vec<Rect>) -> Result<(), HostError> {
-        Err(missing("textRects", text))
+    fn text_rects(&mut self, text: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
+        self.calls += 1;
+        let r = self
+            .text_rects
+            .get(&text.0)
+            .ok_or_else(|| missing("textRects", text))?;
+        out.extend_from_slice(r);
+        Ok(())
     }
     fn elements_from_point(
         &mut self,
-        _: f64,
-        _: f64,
-        _: &mut Vec<NodeId>,
+        x: f64,
+        y: f64,
+        out: &mut Vec<NodeId>,
     ) -> Result<(), HostError> {
-        Err(HostError::new("elementsFromPoint", "not recorded"))
+        self.calls += 1;
+        let paint = self
+            .paint
+            .as_ref()
+            .ok_or_else(|| HostError::new("elementsFromPoint", "not recorded"))?;
+        let inside = |r: &Rect| x >= r.x && x < r.right() && y >= r.y && y < r.bottom();
+        out.extend(
+            paint
+                .iter()
+                .filter(|(_, r)| inside(r))
+                .map(|(n, _)| NodeId(*n)),
+        );
+        Ok(())
     }
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError> {
-        Err(missing("scroll", node))
+        self.calls += 1;
+        self.scrolls
+            .get(&node.0)
+            .copied()
+            .ok_or_else(|| missing("scroll", node))
+    }
+    fn inline_style(
+        &mut self,
+        node: NodeId,
+        out: &mut Vec<InlineDeclaration>,
+    ) -> Result<(), HostError> {
+        self.calls += 1;
+        let d = self
+            .inline
+            .get(&node.0)
+            .ok_or_else(|| missing("inlineStyle", node))?;
+        out.extend_from_slice(d);
+        Ok(())
     }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         self.calls += 1;

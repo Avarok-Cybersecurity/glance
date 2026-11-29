@@ -5,7 +5,7 @@ use alloc::string::String;
 use crate::style::{StyleParseError, parse_number};
 
 /// The properties of a StyleRow, in transfer order.
-pub const STYLE_PROPERTIES: [&str; 9] = [
+pub const STYLE_PROPERTIES: [&str; 17] = [
     "display",
     "visibility",
     "opacity",
@@ -15,6 +15,14 @@ pub const STYLE_PROPERTIES: [&str; 9] = [
     "overflow-y",
     "clip",
     "clip-path",
+    "color",
+    "background-color",
+    "background-image",
+    "font-size",
+    "font-weight",
+    "letter-spacing",
+    "word-spacing",
+    "line-height",
 ];
 
 /// Values of Display (open list).
@@ -182,6 +190,22 @@ pub struct StyleRow {
     pub clip: String,
     /// computed `clip-path`
     pub clip_path: String,
+    /// computed `color`
+    pub color: String,
+    /// computed `background-color`
+    pub background_color: String,
+    /// computed `background-image`
+    pub background_image: String,
+    /// computed `font-size`
+    pub font_size: String,
+    /// computed `font-weight`
+    pub font_weight: f64,
+    /// computed `letter-spacing`
+    pub letter_spacing: String,
+    /// computed `word-spacing`
+    pub word_spacing: String,
+    /// computed `line-height`
+    pub line_height: String,
 }
 
 impl StyleRow {
@@ -200,6 +224,14 @@ impl StyleRow {
             overflow_y: Overflow::parse("overflow-y", values[6])?,
             clip: String::from(values[7]),
             clip_path: String::from(values[8]),
+            color: String::from(values[9]),
+            background_color: String::from(values[10]),
+            background_image: String::from(values[11]),
+            font_size: String::from(values[12]),
+            font_weight: parse_number("font-weight", values[13])?,
+            letter_spacing: String::from(values[14]),
+            word_spacing: String::from(values[15]),
+            line_height: String::from(values[16]),
         })
     }
 }

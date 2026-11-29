@@ -30,7 +30,7 @@ pub const RULES: [RuleMeta; 71] = [
     RuleMeta { id: "aria-valid-attr", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "audio-caption", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "autocomplete-valid", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
-    RuleMeta { id: "avoid-inline-spacing", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
+    RuleMeta { id: "avoid-inline-spacing", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "important-letter-spacing", group: Group::All }, CheckRef { id: "important-word-spacing", group: Group::All }, CheckRef { id: "important-line-height", group: Group::All }] },
     RuleMeta { id: "blink", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "is-on-screen", group: Group::None }] },
     RuleMeta { id: "button-name", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "button-has-visible-text", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "implicit-label", group: Group::Any }, CheckRef { id: "explicit-label", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }] },
     RuleMeta { id: "bypass", impact: Impact::Serious, page_level: true, top_window_only: false, implemented: false, checks: &[] },
@@ -81,7 +81,7 @@ pub const RULES: [RuleMeta; 71] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 14] = [
+pub const CHECKS: [CheckMeta; 17] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
@@ -92,6 +92,9 @@ pub const CHECKS: [CheckMeta; 14] = [
     CheckMeta { id: "has-alt", default_options: "null" },
     CheckMeta { id: "has-lang", default_options: "{\"attributes\":[\"lang\",\"xml:lang\"]}" },
     CheckMeta { id: "implicit-label", default_options: "null" },
+    CheckMeta { id: "important-letter-spacing", default_options: "{\"cssProperty\":\"letter-spacing\",\"minValue\":0.12}" },
+    CheckMeta { id: "important-line-height", default_options: "{\"multiLineOnly\":true,\"cssProperty\":\"line-height\",\"minValue\":1.5,\"normalValue\":1}" },
+    CheckMeta { id: "important-word-spacing", default_options: "{\"cssProperty\":\"word-spacing\",\"minValue\":0.16}" },
     CheckMeta { id: "is-on-screen", default_options: "null" },
     CheckMeta { id: "meta-viewport", default_options: "{\"scaleMinimum\":2}" },
     CheckMeta { id: "non-empty-title", default_options: "null" },

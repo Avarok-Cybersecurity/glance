@@ -9,7 +9,7 @@ mod convert;
 mod standards;
 
 use glance_a11y::RunOptions;
-use glance_a11y::host::{Host, HostError, Pseudo, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{Host, HostError, InlineDeclaration, Pseudo, Rect, ScrollBox, Viewport};
 use glance_a11y::snapshot::{NodeId, Snapshot};
 use glance_a11y::style::StyleRow;
 use wasm_bindgen::prelude::*;
@@ -32,6 +32,8 @@ extern "C" {
     fn scroll(this: &JsHost, node: u32) -> Result<Vec<f64>, JsValue>;
     #[wasm_bindgen(method, catch)]
     fn viewport(this: &JsHost) -> Result<Vec<f64>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = inlineStyle)]
+    fn inline_style(this: &JsHost, node: u32) -> Result<String, JsValue>;
 }
 
 fn js_err(method: &'static str) -> impl Fn(JsValue) -> HostError {
@@ -80,6 +82,14 @@ impl Host for WasmHost<'_> {
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         let v = self.0.viewport().map_err(js_err("viewport"))?;
         convert::viewport(&v)
+    }
+    fn inline_style(
+        &mut self,
+        node: NodeId,
+        out: &mut Vec<InlineDeclaration>,
+    ) -> Result<(), HostError> {
+        let joined = self.0.inline_style(node.0).map_err(js_err("inlineStyle"))?;
+        convert::inline_style(&joined, out)
     }
 }
 

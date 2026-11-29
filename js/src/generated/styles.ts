@@ -11,4 +11,12 @@ export const STYLE_PROPERTIES: readonly string[] = [
   "overflow-y",
   "clip",
   "clip-path",
+  "color",
+  "background-color",
+  "background-image",
+  "font-size",
+  "font-weight",
+  "letter-spacing",
+  "word-spacing",
+  "line-height",
 ];

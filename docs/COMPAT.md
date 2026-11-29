@@ -91,7 +91,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `aria-valid-attr` | critical | yes | planned |  |
 | `audio-caption` | critical | no | planned |  |
 | `autocomplete-valid` | serious | yes | planned |  |
-| `avoid-inline-spacing` | serious | yes | planned |  |
+| `avoid-inline-spacing` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `blink` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `button-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `bypass` | serious | yes | planned |  |

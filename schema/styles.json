@@ -9,6 +9,14 @@
     { "name": "overflow-x", "field": "overflow_x", "parse": "keyword", "enum": "Overflow", "open": false, "keywords": ["visible", "hidden", "clip", "scroll", "auto"] },
     { "name": "overflow-y", "field": "overflow_y", "parse": "keyword", "enum": "Overflow", "open": false, "keywords": ["visible", "hidden", "clip", "scroll", "auto"] },
     { "name": "clip", "field": "clip", "parse": "string" },
-    { "name": "clip-path", "field": "clip_path", "parse": "string" }
+    { "name": "clip-path", "field": "clip_path", "parse": "string" },
+    { "name": "color", "field": "color", "parse": "string" },
+    { "name": "background-color", "field": "background_color", "parse": "string" },
+    { "name": "background-image", "field": "background_image", "parse": "string" },
+    { "name": "font-size", "field": "font_size", "parse": "string" },
+    { "name": "font-weight", "field": "font_weight", "parse": "number" },
+    { "name": "letter-spacing", "field": "letter_spacing", "parse": "string" },
+    { "name": "word-spacing", "field": "word_spacing", "parse": "string" },
+    { "name": "line-height", "field": "line_height", "parse": "string" }
   ]
 }
