@@ -44,18 +44,23 @@ pub enum PresentationConflict {
     GlobalAria,
     /// The element is focusable.
     Focusable,
+    /// Both.
+    Both,
 }
 
 /// The conflict that makes a `none`/`presentation` role be ignored, if any (WAI-ARIA 1.2 §7.4).
-/// A global attribute is reported before focusability when both apply.
 pub fn presentation_conflict(
     page: &Page<'_>,
     n: NodeId,
 ) -> Result<Option<PresentationConflict>, HostError> {
-    if has_global_aria_attr(page, n) {
-        return Ok(Some(PresentationConflict::GlobalAria));
-    }
-    Ok(is_focusable(page, n)?.then_some(PresentationConflict::Focusable))
+    Ok(
+        match (has_global_aria_attr(page, n), is_focusable(page, n)?) {
+            (true, true) => Some(PresentationConflict::Both),
+            (true, false) => Some(PresentationConflict::GlobalAria),
+            (false, true) => Some(PresentationConflict::Focusable),
+            (false, false) => None,
+        },
+    )
 }
 
 /// The presentational role the element declares before conflict resolution: an explicit

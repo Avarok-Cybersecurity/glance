@@ -94,7 +94,7 @@ fn conflict_reasons() {
         );
         assert_eq!(
             presentation_conflict(p, both).unwrap(),
-            Some(PresentationConflict::GlobalAria)
+            Some(PresentationConflict::Both)
         );
         assert_eq!(presentation_conflict(p, none).unwrap(), None);
     });
