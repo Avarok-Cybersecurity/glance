@@ -13,22 +13,23 @@ yet); **absent** (not implemented; using it throws, never silently passes).
 
 | Member | Status | Notes |
 |---|---|---|
-| `axe.run(context?, options?, callback?)` | planned | all seven call forms, argument errors, concurrency error, callback timing as in spec/api-run.md |
-| `axe.configure(spec)` | planned | `branding`, `reporter`, `checks` (options replace, as in the reference), `rules`, `locale`, `axeVersion`, `noHtml`, `allowedOrigins` |
+| `axe.run(context?, options?, callback?)` | **same** | all call forms, argument errors, concurrency error and callback timing (vitest; differential suite for results). Frame content is not tested yet: a context that selects inside frames (`fromFrames`, multi-level arrays) throws `glance does not test frame content yet; select elements of this document only` |
+| `axe.configure(spec)` | **same** | `branding`, `reporter`, `checks` (`enabled`, `options`; options replace), `rules` (`enabled`, `impact`, `tags`, `reviewOnFail`, `metadata`), `disableOtherRules`, `axeVersion`/`ver`, `noHtml`, `allowedOrigins`. `locale` **differs**: throws `glance does not support locale yet` |
 | `axe.configure({ standards })` | differs | throws `glance does not support standards overrides yet`; listed so its absence is explicit |
-| `axe.configure` custom checks/rules with JS `evaluate`/`matches` | planned | run in the API layer against real elements after the core pass; same results, not accelerated |
-| `axe.reset()`, `axe.resetLocale()` | planned | |
-| `axe.getRules(tags?)` | planned | returns only rules glance implements |
+| `axe.configure` custom checks/rules with JS `evaluate`/`matches` | differs | throws `glance does not support custom rules (\`id\`) yet` (or custom checks, or an unknown field) until built; planned: run in the API layer after the core pass |
+| `axe.reset()` | **same** | |
+| `axe.resetLocale()` | planned | |
+| `axe.getRules(tags?)` | **same** | returns only rules glance implements |
 | `axe.setup(node?)`, `axe.teardown()` | planned | |
 | `axe.runPartial`, `axe.finishRun` | planned | partial results are glance's own shape; they are opaque to callers in the reference too |
 | `axe.frameMessenger({ open, post })` | planned | |
 | `axe.utils.getFrameContexts` | planned | |
 | `axe.externalAPIs` | planned | |
-| `axe.addReporter`, `getReporter`, `hasReporter`; reporters `v1`, `v2`, `raw`, `rawEnv`, `no-passes` | planned | |
+| `axe.addReporter`, `getReporter`, `hasReporter`; reporters `v1`, `v2`, `raw`, `rawEnv`, `no-passes` | **same** | v1, v2 and no-passes are in the differential suite |
 | `axe.registerPlugin`, `axe.plugins`, `axe.cleanup` | planned | |
 | `axe.version` | differs | `"4.14.1"`, the interface level glance matches, so `configure({ axeVersion })` checks behave the same; glance's own version is in `testEngine` |
 | `results.testEngine` | differs | `{ name: "glance", version: <glance version> }` |
-| `axe.source` | planned | the whole engine as one injectable script, wasm embedded |
+| `axe.source` | **same** | the npm export `source` is dist/glance.min.js: the whole engine as one injectable script, wasm embedded |
 | `axe.utils`: `getElementSource`, `shadowSelect`, `shadowSelectAll`, `getStandards`, `isContextSpec`, `isContextObject`, `isContextProp`, `isLabelledFramesSelector`, `isLabelledShadowDomSelector`, `normalizeRunOptions`, `uuid`, `serializeError`, `RuleError`, `DqElement`, `nodeSerializer`, `querySelectorAll`, `getRule`, `getFlattenedTree`, `getNodeFromTree`, `queue`, `sendCommandToFrame`, `toArray` | planned | |
 | `axe.commons.aria`: `getRoleType`, `implicitRole`, `label` | planned | |
 | `axe.commons.dom`: `isFocusable`, `isNativelyFocusable`, `isVisible`, `getComposedParent`, `getRootNode` | planned | |
@@ -43,6 +44,13 @@ All run options in spec/options-run.md (`runOnly`, `rules`, `reporter`, `resultT
 `pingWaitTime`, `preload`, `performanceTimer`) and every context form in
 spec/options-context.md: **planned**, same behaviour. `performanceTimer` prints glance's
 own phases (collect, evaluate, report), not the reference's per-rule lines.
+
+The utils `getElementSource`, `isContextSpec` and `normalizeRunOptions` are present now;
+the others in the table above are still planned.
+
+The differential suite runs every case twice: with `runOnly` set to the case's rule, and as a
+bare `run()`. A bare run executes more rules in the reference than in glance, so in that mode
+both results objects are first restricted to the rules `getRules()` lists, and then compared.
 
 ## Rules
 
