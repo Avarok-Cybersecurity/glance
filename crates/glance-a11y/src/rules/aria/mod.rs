@@ -1,6 +1,8 @@
 //! ARIA attribute, role, hidden and context rules (docs/spec/rules-aria-*.md), with the
 //! applicability helpers they share.
 
+pub mod allowed_attr;
+pub mod conditional_attr;
 pub mod valid_attr;
 pub mod valid_attr_value;
 
@@ -40,4 +42,14 @@ pub fn name_list<'o>(
             .collect(),
         _ => Err(CheckError::bad_options(check, "expected an array")),
     }
+}
+
+/// An attribute as the ARIA checks report it: `name="value"`, the value verbatim.
+pub fn attr_pair(name: &str, value: &str) -> alloc::string::String {
+    alloc::format!("{name}=\"{value}\"")
+}
+
+/// `singular` for one listed item, `plural` for more.
+pub fn plural_key(count: usize) -> &'static str {
+    if count == 1 { "singular" } else { "plural" }
 }

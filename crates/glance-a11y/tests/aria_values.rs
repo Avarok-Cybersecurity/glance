@@ -52,6 +52,8 @@ const CASES: &[(&str, &str, AttrValueCheck)] = &[
     ("aria-relevant", "  text  ", Valid),
     ("aria-relevant", "additions text", Valid),
     ("aria-relevant", "additions nope", Invalid),
+    ("aria-relevant", "TEXT", Invalid),
+    ("aria-dropeffect", "copy Move", Invalid),
     ("aria-relevant", "", NeedsReview(ReviewKey::Empty)),
     ("aria-dropeffect", "copy move", Valid),
     ("aria-hidden", "TRUE", Valid),

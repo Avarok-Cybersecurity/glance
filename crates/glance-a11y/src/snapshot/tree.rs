@@ -3,6 +3,25 @@
 use super::{NodeId, Snapshot, opt};
 use crate::generated::snapshot_columns::{KIND_ELEMENT, NONE, NS_HTML};
 
+/// The native check state of a checkbox or radio (`indeterminate` wins over `checked`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CheckState {
+    False,
+    True,
+    Mixed,
+}
+
+impl CheckState {
+    /// The ARIA token for this state.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            CheckState::False => "false",
+            CheckState::True => "true",
+            CheckState::Mixed => "mixed",
+        }
+    }
+}
+
 /// Children of a node in flattened order.
 pub struct Children<'a> {
     snap: &'a Snapshot,
@@ -122,6 +141,15 @@ impl Snapshot {
     /// The selectedness of an HTML `option` (false for every other node).
     pub fn selected(&self, n: NodeId) -> bool {
         self.tables.nodes.selected[n.idx()] == 1
+    }
+
+    /// The check state of an HTML `input`: `Mixed` when `indeterminate`, else from `checked`.
+    pub fn check_state(&self, n: NodeId) -> CheckState {
+        match self.tables.nodes.checked[n.idx()] {
+            2 => CheckState::Mixed,
+            1 => CheckState::True,
+            _ => CheckState::False,
+        }
     }
 
     /// Bit 0 of the context flags: the node is in the run's context.

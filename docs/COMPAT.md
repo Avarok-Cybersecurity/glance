@@ -68,10 +68,10 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | Rule | Impact | Default | Status | Notes |
 |---|---|---|---|---|
 | `area-alt` | critical | yes | planned |  |
-| `aria-allowed-attr` | critical | yes | planned |  |
+| `aria-allowed-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-braille-equivalent` | serious | yes | planned |  |
 | `aria-command-name` | serious | yes | planned |  |
-| `aria-conditional-attr` | serious | yes | planned |  |
+| `aria-conditional-attr` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-deprecated-role` | minor | yes | planned |  |
 | `aria-hidden-body` | critical | yes | planned |  |
 | `aria-hidden-focus` | serious | yes | planned |  |

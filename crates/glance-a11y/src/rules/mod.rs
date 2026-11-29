@@ -13,6 +13,8 @@ use crate::engine::rule::Rule;
 
 /// Every implemented rule. Order does not matter: results follow the registry order.
 pub const ALL: &[&Rule] = &[
+    &aria::allowed_attr::RULE,
+    &aria::conditional_attr::RULE,
     &aria::valid_attr::RULE,
     &aria::valid_attr_value::RULE,
     &buttons_links::button_name::RULE,

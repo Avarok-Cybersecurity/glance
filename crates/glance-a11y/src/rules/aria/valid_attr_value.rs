@@ -3,12 +3,11 @@
 //! message and `aria-level` stays within 1..=6 (rules-aria-attrs-valid.md).
 //! all: aria-valid-attr-value, aria-errormessage, aria-level.
 
-use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 use serde_json::json;
 
-use super::{aria_attrs, has_aria_attr_and_visible, name_list};
+use super::{aria_attrs, attr_pair, has_aria_attr_and_visible, name_list};
 use crate::aria::{AttrValueCheck, IdRefPolicy, ReviewKey, idref_policy, validate_attr_value};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::at::is_hidden_for_at;
@@ -16,10 +15,6 @@ use crate::facts::ids::{element_by_id, idrefs};
 use crate::facts::roles::role;
 use crate::page::Page;
 use crate::snapshot::NodeId;
-
-fn pair(name: &str, value: &str) -> String {
-    format!("{name}=\"{value}\"")
-}
 
 /// `aria-controls` on a collapsed combobox may name an element that does not exist yet.
 fn collapsed_combobox(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
@@ -60,17 +55,17 @@ fn valid_value(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<CheckOutc
     for (name, value) in aria_attrs(page, n).filter(|(name, _)| !skipped.contains(name)) {
         match validate_attr_value(name, value) {
             None => {}
-            Some(AttrValueCheck::Invalid) => failed.push(pair(name, value)),
+            Some(AttrValueCheck::Invalid) => failed.push(attr_pair(name, value)),
             Some(AttrValueCheck::NeedsReview(key)) => {
                 let shown = match key {
                     ReviewKey::Empty => String::from(name),
-                    ReviewKey::AriaCurrent => pair(name, value),
+                    ReviewKey::AriaCurrent => attr_pair(name, value),
                 };
                 review = Some((key.message_key(), shown));
             }
             Some(AttrValueCheck::Valid) => match idref_verdict(page, n, name, value)? {
-                Some(true) => failed.push(pair(name, value)),
-                Some(false) => review = Some(("noId", pair(name, value))),
+                Some(true) => failed.push(attr_pair(name, value)),
+                Some(false) => review = Some(("noId", attr_pair(name, value))),
                 None => {}
             },
         }

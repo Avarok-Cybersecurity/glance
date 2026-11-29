@@ -6,7 +6,7 @@ use serde::Deserialize;
 use crate::snapshot::decode::{DecodeError, Reader};
 
 pub const MAGIC: [u8; 4] = *b"GLS1";
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 /// The "no row" value of u32 and string-id columns.
 pub const NONE: u32 = u32::MAX;
 pub const KIND_ELEMENT: u8 = 1;
@@ -59,6 +59,8 @@ pub struct NodesTable {
     pub value: Vec<u32>,
     /// HTML option selectedness (the DOM selected property) as 0/1; other elements and text: 0
     pub selected: Vec<u8>,
+    /// HTML input check state: 2 when the DOM indeterminate property is true, else the DOM checked property as 0/1; other elements and text: 0
+    pub checked: Vec<u8>,
 }
 
 impl NodesTable {
@@ -83,6 +85,7 @@ impl NodesTable {
             content_editable: r.u8s(rows)?,
             value: r.u32s(rows)?,
             selected: r.u8s(rows)?,
+            checked: r.u8s(rows)?,
         })
     }
     /// Number of rows; fails when the columns disagree.
@@ -106,6 +109,7 @@ impl NodesTable {
             self.content_editable.len(),
             self.value.len(),
             self.selected.len(),
+            self.checked.len(),
         ];
         let n = lens[0];
         if lens.iter().all(|&l| l == n) {

@@ -64,7 +64,9 @@ pub fn idref_policy(name: &str) -> Option<IdRefPolicy> {
 }
 
 /// Validates a raw attribute value against its type. `None` when the attribute is unknown.
-/// Values are not trimmed, except that token lists split on ASCII whitespace.
+/// Values are not trimmed, except that token lists split on ASCII whitespace. Single tokens
+/// compare ASCII case-insensitively; tokens of a list compare exactly (`aria-relevant=TEXT`
+/// fails: differential cases aria-allowed-attr/39r and 40n under aria-valid-attr-value).
 pub fn validate_attr_value(name: &str, value: &str) -> Option<AttrValueCheck> {
     let info = attr_info(name)?;
     if value.is_empty() {
@@ -84,7 +86,7 @@ pub fn validate_attr_value(name: &str, value: &str) -> Option<AttrValueCheck> {
         }
         AttrValueType::Tokens(list) => {
             let mut tokens = value.split_ascii_whitespace().peekable();
-            tokens.peek().is_some() && tokens.all(|t| is_token(t, list))
+            tokens.peek().is_some() && tokens.all(|t| list.contains(&t))
         }
         AttrValueType::IdRef => value.split_ascii_whitespace().count() <= 1,
         AttrValueType::IdRefs | AttrValueType::String => true,

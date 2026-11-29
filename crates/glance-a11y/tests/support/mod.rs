@@ -29,6 +29,7 @@ pub struct Builder {
     out_of_context: Vec<u32>,
     values: BTreeMap<u32, String>,
     selected: Vec<u32>,
+    checked: BTreeMap<u32, u8>,
     namespaces: BTreeMap<u32, u8>,
     node_roots: BTreeMap<u32, u32>,
     shadow_hosts: Vec<u32>,
@@ -62,6 +63,11 @@ impl Builder {
     }
 
     /// Sets an element's namespace (`NS_SVG`, `NS_MATHML`, ...); HTML otherwise.
+    /// Sets an input's check state column (1 checked, 2 indeterminate).
+    pub fn check(&mut self, n: NodeId, state: u8) {
+        self.checked.insert(n.0, state);
+    }
+
     pub fn ns(&mut self, n: NodeId, ns: u8) {
         self.namespaces.insert(n.0, ns);
     }
@@ -132,6 +138,7 @@ impl Builder {
                 content_editable: vec![],
                 value: vec![],
                 selected: vec![],
+                checked: vec![],
             },
             attrs: AttrsTable {
                 name: vec![],
@@ -184,6 +191,8 @@ impl Builder {
             nd.content_editable.push(0);
             nd.selected
                 .push(u8::from(self.selected.contains(&(i as u32))));
+            nd.checked
+                .push(self.checked.get(&(i as u32)).copied().unwrap_or(0));
             let tag = self.tags[i].clone();
             let data = self.data[i].clone();
             let tag_id = tag.map_or(NONE, |s| self.intern(&s));

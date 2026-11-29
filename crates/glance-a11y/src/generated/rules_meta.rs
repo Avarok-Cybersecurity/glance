@@ -6,10 +6,10 @@ use crate::engine::meta::{CheckMeta, CheckRef, Group, Impact, RuleMeta};
 #[rustfmt::skip]
 pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "area-alt", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-allowed-attr", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "aria-allowed-attr", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-allowed-attr", group: Group::All }, CheckRef { id: "aria-allowed-attr-elm", group: Group::All }, CheckRef { id: "aria-no-deprecated-attr", group: Group::All }, CheckRef { id: "aria-unsupported-attr", group: Group::None }] },
     RuleMeta { id: "aria-braille-equivalent", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-command-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-conditional-attr", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "aria-conditional-attr", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-conditional-attr", group: Group::All }] },
     RuleMeta { id: "aria-deprecated-role", impact: Impact::Minor, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-hidden-body", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-hidden-focus", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -79,12 +79,17 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 16] = [
+pub const CHECKS: [CheckMeta; 21] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
+    CheckMeta { id: "aria-allowed-attr", default_options: "null" },
+    CheckMeta { id: "aria-allowed-attr-elm", default_options: "null" },
+    CheckMeta { id: "aria-conditional-attr", default_options: "{\"invalidTableRowAttrs\":[\"aria-posinset\",\"aria-setsize\",\"aria-expanded\",\"aria-level\"]}" },
     CheckMeta { id: "aria-errormessage", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
     CheckMeta { id: "aria-level", default_options: "null" },
+    CheckMeta { id: "aria-no-deprecated-attr", default_options: "null" },
+    CheckMeta { id: "aria-unsupported-attr", default_options: "null" },
     CheckMeta { id: "aria-valid-attr", default_options: "[]" },
     CheckMeta { id: "aria-valid-attr-value", default_options: "[]" },
     CheckMeta { id: "button-has-visible-text", default_options: "null" },
