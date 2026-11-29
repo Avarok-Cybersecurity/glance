@@ -1,0 +1,35 @@
+{
+  "name": "glance",
+  "light": {
+    "bg": "#ffffff",
+    "fg": "#1c1917",
+    "muted": "#57534e",
+    "line": "#e7e5e4",
+    "panel": "#faf9f7",
+    "link": "#5b21b6",
+    "accent": "#b45309",
+    "g1": "#6d28d9",
+    "g2": "#b45309",
+    "code": "#f4f2ef"
+  },
+  "dark": {
+    "bg": "#120f17",
+    "fg": "#ede9f3",
+    "muted": "#b3abc0",
+    "line": "#2a2433",
+    "panel": "#1a1622",
+    "link": "#c4b5fd",
+    "accent": "#fbbf24",
+    "g1": "#c4b5fd",
+    "g2": "#fbbf24",
+    "code": "#221c2b"
+  },
+  "themeColor": {
+    "light": "#ffffff",
+    "dark": "#120f17"
+  },
+  "mark": {
+    "light": { "lens": "#6d28d9", "sweep": "#b45309" },
+    "dark": { "lens": "#c4b5fd", "sweep": "#fbbf24" }
+  }
+}
