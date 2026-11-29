@@ -137,3 +137,13 @@ fn css_string_form() {
     assert_eq!(Rgba::new(1.0, 2.0, 3.0, 1.0).to_css(), "rgb(1, 2, 3)");
     assert_eq!(Rgba::new(1.0, 2.0, 3.0, 0.4).to_css(), "rgba(1, 2, 3, 0.4)");
 }
+
+#[test]
+fn named_table_is_sorted_and_complete() {
+    use glance_a11y::css::{NAMED_COLORS, named_color};
+    assert_eq!(NAMED_COLORS.len(), 148);
+    assert!(NAMED_COLORS.windows(2).all(|w| w[0].0 < w[1].0));
+    for (name, _) in NAMED_COLORS {
+        assert!(named_color(name).is_some(), "{name}");
+    }
+}
