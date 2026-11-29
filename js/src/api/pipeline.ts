@@ -8,7 +8,7 @@ import type { Config, EffectiveRule } from './config.js';
 import type { Engine } from './core-types.js';
 import type { ExternalApis } from './external-apis.js';
 import { evaluateJsRules } from './js-rules.js';
-import { normalizeRunOptions, resultTypes, selectRules, type RunOptions } from './options.js';
+import { normalizeRunOptions, selectRules, type RunOptions } from './options.js';
 import type { Reporters } from './reporters.js';
 import type { Environment, RawRule, ReporterFn } from './reporter-types.js';
 import type { PhaseTimer } from './timer.js';
@@ -27,6 +27,8 @@ export interface Prepared {
   split: SplitContext;
   options: RunOptions;
   rules: EffectiveRule[];
+  /** The run started in this window (false when a parent asked this frame to run). */
+  initiator: boolean;
 }
 
 const SHAPED_REPORTERS = new Set(['v1', 'v2', 'no-passes']);
@@ -39,7 +41,7 @@ export function prepare(rt: Runtime, context: unknown, options: RunOptions, inFr
   const normalized = normalizeRunOptions(options, new Set(registry.map((r) => r.id)));
   const rules = selectRules(normalized, registry);
   try {
-    return { split: splitContext(context, rt.win.document), options: normalized, rules };
+    return { split: splitContext(context, rt.win.document), options: normalized, rules, initiator: !inFrame };
   } catch (e) {
     if (inFrame && e instanceof Error && e.message === NO_INCLUDE) throw new Error(FRAME_NO_INCLUDE);
     throw e;
@@ -81,8 +83,8 @@ export function local(rt: Runtime, prep: Prepared, timer: PhaseTimer, flags: Pat
       evaluateJsRules({ config: rt.config, engine: rt.engine(), page, coreEvaluated }, pass, rules),
   }, {
     split: prep.split,
+    initiator: prep.initiator,
     rules: prep.rules,
-    resultTypes: resultTypes(prep.options),
     flags,
     elementRef,
     iframes: prep.options.iframes !== false,

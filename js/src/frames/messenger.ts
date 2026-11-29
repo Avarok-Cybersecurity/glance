@@ -42,7 +42,7 @@ export function decodeError(m: unknown): unknown {
 }
 
 export function originAllowed(origins: readonly string[], own: string, origin: string): boolean {
-  return origins.includes(ALL) || origins.includes(origin) || (origins.includes(SAME) && origin === own);
+  return origins.includes(ALL) || origins.includes(origin) || (origins.includes(SAME) && origin === own && own !== 'null');
 }
 
 /** The default messenger: postMessage, answering and sending only to allowed origins. */
@@ -52,7 +52,13 @@ export function postMessageMessenger(win: Window, origins: () => readonly string
     const wire: Wire = { mark: MARK, reply, ...data, message: encodeError(data.message) };
     target.postMessage(JSON.stringify(wire), targetOrigin);
   };
-  const targets = (): string[] => origins().map((o) => (o === SAME ? win.location.origin : o === ALL ? '*' : o));
+  // An opaque origin ('null': about:blank, srcdoc, sandboxed) is the same origin as nothing,
+  // so `<same_origin>` addresses no frame from it (observed in the differential suite).
+  const targets = (): string[] => {
+    const own = win.location.origin;
+    const list = origins().flatMap((o) => (o === ALL ? ['*'] : o === SAME ? (own === 'null' ? [] : [own]) : [o]));
+    return list.includes('*') ? ['*'] : [...new Set(list)];
+  };
   return {
     open(topicHandler: TopicHandler): () => void {
       const listener = (ev: MessageEvent): void => {

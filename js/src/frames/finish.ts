@@ -5,7 +5,7 @@
 import type { Config, EffectiveRule } from '../api/config.js';
 import type { Engine } from '../api/core-types.js';
 import type { NodeSpec, RawRule } from '../api/reporter-types.js';
-import { FRAME_TESTED } from './frame-tested.js';
+import { FRAME_TESTED, settleFrameTested } from './frame-tested.js';
 import { applyAfter } from './after.js';
 import { toRawRule, type AggregatedRule } from './raw-rule.js';
 import type { PartialNode, PartialResult, PartialRule } from './types.js';
@@ -64,13 +64,8 @@ export function mergeSpec(prefix: readonly NodeSpec[], s: NodeSpec): NodeSpec {
 function placedNode(p: Placed, n: PartialNode): PartialNode {
   const fix = (cs: PartialNode['any']): PartialNode['any'] =>
     cs.map((c) => ({ ...c, relatedNodes: c.relatedNodes.map((r) => mergeSpec(p.prefix, r)) }));
-  const out: PartialNode = { ...n, node: mergeSpec(p.prefix, n.node), any: fix(n.any), all: fix(n.all), none: fix(n.none) };
-  if (n.frame !== undefined) {
-    const tested = p.tested[n.frame] === true;
-    out.all = out.all.map((c) => (c.id === FRAME_TESTED ? { ...c, result: tested ? true : null } : c));
-    delete out.frame;
-  }
-  return out;
+  const own = n.all.some((c) => c.id === FRAME_TESTED) ? settleFrameTested(n, p.partial.frames, p.tested) : n;
+  return { any: fix(own.any), all: fix(own.all), none: fix(own.none), node: mergeSpec(p.prefix, own.node) };
 }
 
 function byPosition(a: PartialNode, b: PartialNode): number {
@@ -110,12 +105,12 @@ export function finishRaw(deps: FinishDeps, partials: unknown, resultTypes: stri
   }
   const request = {
     resultTypes,
-    rules: rules.map(({ first, nodes }) => ({
-      reviewOnFail: first.reviewOnFail,
-      nodes: nodes.map((n) => (n.outcome !== undefined
-        ? { outcome: n.outcome, impact: n.impact ?? null }
-        : { checks: [...n.any.map((c) => ['any', c] as const), ...n.all.map((c) => ['all', c] as const), ...n.none.map((c) => ['none', c] as const)]
-          .map(([group, c]) => ({ group, result: c.result ?? null, impact: c.impact })) })),
+    rules: rules.map(({ rule, nodes }) => ({
+      reviewOnFail: rule.reviewOnFail,
+      nodes: nodes.map((n) => ({
+        checks: [...n.any.map((c) => ['any', c] as const), ...n.all.map((c) => ['all', c] as const), ...n.none.map((c) => ['none', c] as const)]
+          .map(([group, c]) => ({ group, result: c.result ?? null, impact: deps.config.checkImpact(rule, c.id) })),
+      })),
     })),
   };
   const out = JSON.parse(deps.engine.aggregate(JSON.stringify(request))) as { rules: AggregatedRule[] };

@@ -36,6 +36,9 @@ pub struct RuleMeta {
     pub id: &'static str,
     pub impact: Impact,
     pub page_level: bool,
+    /// Applies only in the window the run started in (the initiator), never inside frames:
+    /// observed for document-title and html-has-lang in the differential suite.
+    pub top_window_only: bool,
     pub implemented: bool,
     pub checks: &'static [CheckRef],
 }

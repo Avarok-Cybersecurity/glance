@@ -7,6 +7,7 @@ export interface CoreOptions {
   rules: { id: string; impact: Impact; reviewOnFail: boolean; raw: boolean }[];
   checks: Record<string, { enabled: boolean; options: unknown }>;
   page: boolean;
+  initiator: boolean;
   selectors: boolean;
   ancestry: boolean;
   xpath: boolean;

@@ -42,7 +42,7 @@ function rule(id: string, tags: string[], enabled: boolean): EffectiveRule {
   const builtin = BUILTIN_RULES[0] ?? null;
   return {
     id, builtin, custom: null, layer: 'core', tags, actIds: [], impact: 'serious', enabled, reviewOnFail: false,
-    pageLevel: false, description: '', help: '', helpUrl: undefined, checks: [],
+    pageLevel: false, topWindowOnly: false, description: '', help: '', helpUrl: undefined, checks: [],
   };
 }
 

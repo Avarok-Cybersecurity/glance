@@ -7,7 +7,8 @@ import type { Config, EffectiveRule } from './config.js';
 import type { CoreEvaluated, Engine } from './core-types.js';
 import { evaluateJsCheck } from './js-checks.js';
 import type { CollectedPass } from '../frames/local.js';
-import type { PartialCheck, PartialNode, PartialRule } from '../frames/types.js';
+import { errorNode, partialCheck } from '../frames/from-core.js';
+import { partialRule, type PartialCheck, type PartialNode, type PartialRule } from '../frames/types.js';
 
 export interface JsRuleDeps {
   config: Config;
@@ -62,11 +63,10 @@ async function nodeChecks(
   for (const ref of rule.checks) {
     const conf = deps.config.checks.get(ref.id);
     if (conf?.enabled === false) continue;
-    const impact = rule.impact ?? conf?.impact ?? null;
     if (!deps.config.isJsCheck(ref.id)) {
       const k = core?.checks.find((c) => c.id === ref.id);
       if (k === undefined) continue;
-      const check: PartialCheck = { id: ref.id, data: k.data, impact, relatedNodes: [], result: k.result };
+      const check = partialCheck(ref.id, k.data, k.result, []);
       out.push({ group: ref.group, check, related: [], relatedRows: k.related.map((r) => r.node) });
       continue;
     }
@@ -75,7 +75,7 @@ async function nodeChecks(
       if (fn === undefined) throw new Error(`check ${ref.id} has no evaluate function`);
       const options = rule.custom?.checkOptions.has(ref.id) ? rule.custom.checkOptions.get(ref.id) : conf?.options ?? null;
       const v = await evaluateJsCheck(fn, el, options, vnode);
-      out.push({ group: ref.group, check: { id: ref.id, data: v.data, impact, relatedNodes: [], result: v.result }, related: v.related, relatedRows: [] });
+      out.push({ group: ref.group, check: partialCheck(ref.id, v.data, v.result, []), related: v.related, relatedRows: [] });
     } catch (e) {
       throw new RuleFailure(e, `${ref.id}#evaluate`, row);
     }
@@ -84,7 +84,6 @@ async function nodeChecks(
 }
 
 async function evaluateRule(deps: JsRuleDeps, pass: CollectedPass, rule: EffectiveRule): Promise<PartialRule> {
-  const base = { id: rule.id, pageLevel: rule.pageLevel, reviewOnFail: rule.reviewOnFail };
   try {
     const rows = candidates(deps, pass, rule);
     const core = new Map((deps.coreEvaluated.get(rule.id) ?? []).map((e) => [e.node, e]));
@@ -100,25 +99,23 @@ async function evaluateRule(deps: JsRuleDeps, pass: CollectedPass, rule: Effecti
     const order = [...wanted];
     const specs = new Map(pass.spec(order).map((s, i) => [order[i] as number, s]));
     const nodes: PartialNode[] = evaluated.map((n) => {
-      const lists: Pick<PartialNode, 'any' | 'all' | 'none'> = { any: [], all: [], none: [] };
+      const lists: Pick<PartialNode, 'any' | 'all' | 'none'> = { any: [], all: [], none: [] } satisfies Record<string, PartialCheck[]>;
       for (const c of n.checks) {
         const rel = [...c.relatedRows, ...c.related.flatMap((e) => { const r = pass.collected.rows.get(e); return r === undefined ? [] : [r]; })];
         lists[c.group].push({ ...c.check, relatedNodes: rel.map((r) => specs.get(r) as NonNullable<ReturnType<typeof specs.get>>) });
       }
-      return { node: specs.get(n.row) as NonNullable<ReturnType<typeof specs.get>>, ...lists };
+      return { ...lists, node: specs.get(n.row) as NonNullable<ReturnType<typeof specs.get>> };
     });
-    return { ...base, nodes };
+    return partialRule(rule.id, rule.pageLevel, nodes);
   } catch (e) {
     if (!(e instanceof RuleFailure)) throw e;
     const parts = errorParts(e.cause);
     const message = `${parts.message} Skipping ${rule.id} rule.`;
     const [spec] = pass.spec([e.row]);
-    const errorCheck: PartialCheck = { id: 'error-occurred', data: null, impact: rule.impact, relatedNodes: [] };
-    return {
-      ...base,
-      error: { name: parts.name, message, method: e.method, stack: parts.stack },
-      nodes: [{ node: spec as NonNullable<typeof spec>, outcome: 'cantTell', impact: rule.impact, any: [], all: [], none: [errorCheck] }],
-    };
+    if (spec === undefined) throw new Error(`glance: no element for row ${e.row}`);
+    const out = partialRule(rule.id, rule.pageLevel, [errorNode(spec)]);
+    out.error = { name: parts.name, message, method: e.method, stack: parts.stack };
+    return out;
   }
 }
 

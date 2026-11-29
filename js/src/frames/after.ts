@@ -14,8 +14,8 @@ export function applyAfter(config: Config, nodes: PartialNode[]): PartialNode[] 
     const pairs: { result: AfterResult; check: PartialCheck }[] = [];
     for (const n of current) {
       for (const c of [...n.any, ...n.all, ...n.none]) {
-        if (c.id !== id || n.outcome !== undefined) continue;
-        pairs.push({ check: c, result: { id, data: c.data, result: c.result === null ? undefined : c.result, relatedNodes: c.relatedNodes, node: n.node } });
+        if (c.id !== id) continue;
+        pairs.push({ check: c, result: { id, data: c.data, result: c.result, relatedNodes: c.relatedNodes, node: n.node } });
       }
     }
     const kept = after(pairs.map((p) => p.result), conf?.options ?? null);

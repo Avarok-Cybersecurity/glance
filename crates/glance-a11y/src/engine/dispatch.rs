@@ -52,7 +52,7 @@ pub(crate) fn select(options: &RunOptions) -> Result<Vec<Selected<'_>>, EngineEr
     for run in &options.rules {
         let (rule, meta) =
             registry::lookup(&run.id).ok_or_else(|| EngineError::unknown_rule(&run.id))?;
-        if meta.page_level && !options.page {
+        if (meta.page_level && !options.page) || (meta.top_window_only && !options.initiator) {
             continue;
         }
         let mut checks = Vec::with_capacity(meta.checks.len());

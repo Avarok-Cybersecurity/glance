@@ -47,6 +47,8 @@ pub struct RunOptions {
     pub checks: BTreeMap<String, CheckRun>,
     /// The context is the whole page, so page-level rules run.
     pub page: bool,
+    /// This window is the one the run started in; frames are tested with `false`.
+    pub initiator: bool,
     pub selectors: bool,
     pub ancestry: bool,
     pub xpath: bool,
@@ -94,6 +96,7 @@ impl RunOptions {
             rules,
             checks,
             page: true,
+            initiator: true,
             selectors: true,
             ancestry: false,
             xpath: false,

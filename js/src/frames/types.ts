@@ -1,34 +1,23 @@
 // Partial results (api-frames.md): what one window's pass produces, JSON-serialisable, and what
-// finishRun combines. The shape is glance's own; callers treat it as opaque.
-import type { Impact } from '../generated/rules.js';
+// finishRun combines, in the shape api-frames.md gives.
 import type { Environment, NodeSpec } from '../api/reporter-types.js';
 
 export type Outcome = 'passed' | 'failed' | 'cantTell';
 
+/** One check's value on one node (`result` absent = cannot tell); no message, no impact. */
 export interface PartialCheck {
   id: string;
   data: unknown;
-  /** The check's effective impact; `null` when neither the rule nor the check has one. */
-  impact: Impact | null;
+  result?: boolean;
   relatedNodes: NodeSpec[];
-  /** Only on evaluated nodes: the check's value (`null` = cannot tell). */
-  result?: boolean | null;
 }
 
-/**
- * A node of a rule. A node the core already classified has `outcome`, `impact` and only its
- * listed checks; an evaluated node (checks run in JS, `frame-tested`) has every check with its
- * `result`, and is classified when the partial results are finished.
- */
+/** A node a rule applies to, with every check the rule ran on it; classified at finish. */
 export interface PartialNode {
-  node: NodeSpec;
-  outcome?: Outcome;
-  impact?: Impact | null;
   any: PartialCheck[];
   all: PartialCheck[];
   none: PartialCheck[];
-  /** `frame-tested` only: index of the frame in the window's `frames`. */
-  frame?: number;
+  node: NodeSpec;
 }
 
 export interface PartialError {
@@ -38,13 +27,21 @@ export interface PartialError {
   stack: string;
 }
 
+/** api-frames.md: before finishRun every rule is `inapplicable` with impact `null`. */
 export interface PartialRule {
   id: string;
+  result: 'inapplicable';
   pageLevel: boolean;
-  reviewOnFail: boolean;
-  error?: PartialError;
+  impact: null;
   nodes: PartialNode[];
+  error?: PartialError;
 }
+
+/** A node on which every check of the rule is disabled is not one the rule applies to. */
+export const partialRule = (id: string, pageLevel: boolean, nodes: PartialNode[]): PartialRule => ({
+  id, result: 'inapplicable', pageLevel, impact: null,
+  nodes: nodes.filter((n) => n.any.length + n.all.length + n.none.length > 0),
+});
 
 export interface PartialResult {
   results: PartialRule[];

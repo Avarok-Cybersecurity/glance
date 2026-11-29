@@ -27,9 +27,10 @@ function spec(config: Config, s: NodeSpec): NodeSpec {
   return config.noHtml ? { ...s, source: null } : s;
 }
 
-function check(config: Config, c: PartialCheck, outcome: Outcome, error: RuleError | undefined): RawCheck {
+function check(config: Config, rule: EffectiveRule, c: PartialCheck, outcome: Outcome, error: RuleError | undefined): RawCheck {
   const out: RawCheck = { id: c.id, data: c.data, message: '', relatedNodes: c.relatedNodes.map((r) => spec(config, r)) };
-  if (c.impact !== null) out.impact = c.impact;
+  const impact = config.checkImpact(rule, c.id);
+  if (impact !== null) out.impact = impact;
   if (c.id === ERROR_OCCURRED) {
     out.data = error === undefined ? null : { ...error };
     out.message = render(RULES_FILE.errorOccurred, out.data);
@@ -39,10 +40,10 @@ function check(config: Config, c: PartialCheck, outcome: Outcome, error: RuleErr
   return out;
 }
 
-function node(config: Config, n: PartialNode, a: AggregatedNode, outcome: Outcome, error: RuleError | undefined): RawNode {
+function node(config: Config, rule: EffectiveRule, n: PartialNode, a: AggregatedNode, outcome: Outcome, error: RuleError | undefined): RawNode {
   const pick = (cs: PartialCheck[], gi: number): PartialCheck[] =>
     a.listed === undefined ? cs : (a.listed[gi] ?? []).map((i) => cs[i] as PartialCheck);
-  const lists = [pick(n.any, 0), pick(n.all, 1), pick(n.none, 2)].map((cs) => cs.map((c) => check(config, c, outcome, error)));
+  const lists = [pick(n.any, 0), pick(n.all, 1), pick(n.none, 2)].map((cs) => cs.map((c) => check(config, rule, c, outcome, error)));
   return {
     any: lists[0] as RawCheck[],
     all: lists[1] as RawCheck[],
@@ -64,7 +65,7 @@ export function toRawRule(
     method: first.error.method,
   };
   const group = (as: AggregatedNode[], outcome: Outcome): RawNode[] =>
-    as.map((a) => node(config, nodes[a.index] as PartialNode, a, outcome, error));
+    as.map((a) => node(config, rule, nodes[a.index] as PartialNode, a, outcome, error));
   const raw: RawRule = {
     id: rule.id,
     result: agg.result,

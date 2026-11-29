@@ -17,6 +17,7 @@ function validate() {
     if (seen.has(r.id)) throw new Error(`rules.json: duplicate rule ${r.id}`);
     seen.add(r.id);
     if (!IMPACTS.includes(r.impact)) throw new Error(`rules.json: ${r.id}: bad impact ${r.impact}`);
+    if (typeof r.topWindowOnly !== 'boolean') throw new Error(`rules.json: ${r.id}: topWindowOnly must be a boolean`);
     if (!LAYERS.includes(r.layer)) throw new Error(`rules.json: ${r.id}: bad layer ${r.layer}`);
     if (r.layer === 'api' && !r.implemented) throw new Error(`rules.json: ${r.id}: an api-layer rule must be implemented`);
     if (r.implemented && r.checks.length === 0) throw new Error(`rules.json: ${r.id}: implemented without checks`);
@@ -35,7 +36,7 @@ function validate() {
 function rust() {
   const rules = file.rules.map((r) => {
     const checks = r.checks.map((c) => `CheckRef { id: ${rustStr(c.id)}, group: Group::${pascal(c.group)} }`);
-    return `    RuleMeta { id: ${rustStr(r.id)}, impact: Impact::${pascal(r.impact)}, page_level: ${r.pageLevel}, implemented: ${r.implemented && r.layer === 'core'}, checks: &[${checks.join(', ')}] },`;
+    return `    RuleMeta { id: ${rustStr(r.id)}, impact: Impact::${pascal(r.impact)}, page_level: ${r.pageLevel}, top_window_only: ${r.topWindowOnly}, implemented: ${r.implemented && r.layer === 'core'}, checks: &[${checks.join(', ')}] },`;
   });
   const checks = Object.entries(file.checks).map(
     ([id, c]) => `    CheckMeta { id: ${rustStr(id)}, default_options: ${rustStr(JSON.stringify(c.options))} },`,
@@ -89,6 +90,8 @@ export interface RuleEntry {
   readonly impact: Impact;
   readonly enabled: boolean;
   readonly pageLevel: boolean;
+  /** Applies only in the window the run started in, never inside frames. */
+  readonly topWindowOnly: boolean;
   readonly actIds: readonly string[];
   readonly description: string;
   readonly help: string;

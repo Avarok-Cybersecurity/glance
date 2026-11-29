@@ -2,6 +2,7 @@
 // its ancestry selector and the part of the context that applies inside it.
 import { pack } from '../collector/pack.js';
 import { collect } from '../collector/walk.js';
+import { PageHost } from '../host/host.js';
 import type { CoreRelated, Engine } from '../api/core-types.js';
 import type { SelectorPath } from '../api/reporter-types.js';
 import { splitContext } from './context.js';
@@ -18,10 +19,12 @@ export function getFrameContexts(win: Window, engine: Engine, context: unknown, 
   const doc = win.document;
   const split = splitContext(context ?? doc, doc);
   const collected = collect(doc, split.resolved.sets);
-  const targets = frameTargets(doc, split, collected);
+  const packed = pack(collected.tables, collected.strings);
+  const host = new PageHost(win, collected.nodes, collected.rows);
+  const targets = frameTargets(doc, split, collected, (rows) => engine.hidden(packed, Uint32Array.from(rows), host));
   if (targets.length === 0) return [];
   const flags = { selectors: false, ancestry: true, xpath: false, absolutePaths: false };
-  const paths = JSON.parse(engine.paths(pack(collected.tables, collected.strings), JSON.stringify(flags), Uint32Array.from(targets.map((t) => t.row)))) as CoreRelated[];
+  const paths = JSON.parse(engine.paths(packed, JSON.stringify(flags), Uint32Array.from(targets.map((t) => t.row)))) as CoreRelated[];
   return targets.map((t, i) => {
     const level = paths[i]?.ancestry?.[0];
     if (level === undefined) throw new Error('glance: no ancestry for a frame');

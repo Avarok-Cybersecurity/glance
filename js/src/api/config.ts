@@ -40,6 +40,8 @@ export interface EffectiveRule {
   enabled: boolean;
   reviewOnFail: boolean;
   pageLevel: boolean;
+  /** Applies only in the window the run started in (rules.json `topWindowOnly`). */
+  topWindowOnly: boolean;
   description: string | undefined;
   help: string | undefined;
   helpUrl: string | undefined;
@@ -100,6 +102,7 @@ export class Config {
       enabled: o.enabled ?? entry.enabled,
       reviewOnFail: o.reviewOnFail ?? false,
       pageLevel: entry.pageLevel,
+      topWindowOnly: entry.topWindowOnly,
       description: o.description ?? text?.description ?? entry.description,
       help: o.help ?? text?.help ?? entry.help,
       helpUrl: o.helpUrl,
@@ -120,11 +123,17 @@ export class Config {
       enabled: r.enabled,
       reviewOnFail: r.reviewOnFail,
       pageLevel: r.pageLevel,
+      topWindowOnly: false,
       description: text?.description ?? r.description,
       help: text?.help ?? r.help,
       helpUrl: r.helpUrl,
       checks: r.checks,
     };
+  }
+
+  /** A check's impact on a rule's nodes: the rule's, else the check's own, else none. */
+  checkImpact(rule: EffectiveRule, checkId: string): Impact | null {
+    return rule.impact ?? this.checks.get(checkId)?.impact ?? null;
   }
 
   /** Built-in rules in registry order, then custom rules in the order added. */

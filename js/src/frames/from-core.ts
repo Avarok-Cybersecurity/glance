@@ -1,9 +1,11 @@
-// The core's output for one window -> partial rules: rows become serialised elements (with
+// The core's raw output for one window -> partial rules: rows become serialised elements (with
 // their source, read from the live DOM here, the only place it exists).
-import type { CoreCheck, CoreNode, CoreOutput, CoreRelated } from '../api/core-types.js';
+import type { CoreEvaluated, CoreRelated, CoreRule } from '../api/core-types.js';
 import type { NodeSpec } from '../api/reporter-types.js';
 import { getElementSource } from '../api/source.js';
-import type { PartialCheck, PartialNode, PartialRule } from './types.js';
+import { partialRule, type PartialCheck, type PartialNode, type PartialRule } from './types.js';
+
+export const ERROR_OCCURRED = 'error-occurred';
 
 export interface SpecContext {
   nodes: readonly Node[];
@@ -27,36 +29,36 @@ export function specOf(c: SpecContext, n: CoreRelated): NodeSpec {
   return out;
 }
 
-function check(c: SpecContext, k: CoreCheck): PartialCheck {
-  return { id: k.id, data: k.data, impact: k.impact, relatedNodes: k.related.map((r) => specOf(c, r)) };
+export function partialCheck(id: string, data: unknown, result: boolean | null, relatedNodes: NodeSpec[]): PartialCheck {
+  const out: PartialCheck = { id, data, relatedNodes };
+  if (result !== null) out.result = result;
+  return out;
 }
 
-function node(c: SpecContext, n: CoreNode): PartialNode {
-  return {
-    node: specOf(c, n),
-    outcome: n.result,
-    impact: n.impact,
-    any: n.any.map((k) => check(c, k)),
-    all: n.all.map((k) => check(c, k)),
-    none: n.none.map((k) => check(c, k)),
+function node(c: SpecContext, n: CoreEvaluated): PartialNode {
+  const out: PartialNode = { any: [], all: [], none: [], node: specOf(c, n) };
+  for (const k of n.checks) {
+    out[k.group].push(partialCheck(k.id, k.data, k.result, k.related.map((r) => specOf(c, r))));
+  }
+  return out;
+}
+
+/** The node a rule threw on, listing only `error-occurred` (it cannot tell). */
+export function errorNode(spec: NodeSpec): PartialNode {
+  return { any: [], all: [], none: [partialCheck(ERROR_OCCURRED, null, null, [])], node: spec };
+}
+
+export function fromCore(c: SpecContext, r: CoreRule): PartialRule {
+  if (r.error === undefined) return partialRule(r.id, r.pageLevel, (r.evaluated ?? []).map((n) => node(c, n)));
+  const at = [...r.passes, ...r.incomplete, ...r.violations][0];
+  if (at === undefined) throw new Error(`glance: rule ${r.id} failed on no node`);
+  const message = `${r.error.message} Skipping ${r.id} rule.`;
+  const rule = partialRule(r.id, r.pageLevel, [errorNode(specOf(c, at))]);
+  rule.error = {
+    name: r.error.name,
+    message,
+    method: r.error.method,
+    stack: `${r.error.name}: ${message}\n    at glance core (${r.error.method})`,
   };
-}
-
-export function fromCore(c: SpecContext, out: CoreOutput, reviewOnFail: ReadonlyMap<string, boolean>): PartialRule[] {
-  return out.rules.map((r) => {
-    const nodes = [...r.passes, ...r.incomplete, ...r.violations]
-      .sort((a, b) => a.node - b.node)
-      .map((n) => node(c, n));
-    const rule: PartialRule = { id: r.id, pageLevel: r.pageLevel, reviewOnFail: reviewOnFail.get(r.id) === true, nodes };
-    if (r.error !== undefined) {
-      const message = `${r.error.message} Skipping ${r.id} rule.`;
-      rule.error = {
-        name: r.error.name,
-        message,
-        method: r.error.method,
-        stack: `${r.error.name}: ${message}\n    at glance core (${r.error.method})`,
-      };
-    }
-    return rule;
-  });
+  return rule;
 }

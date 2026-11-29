@@ -27,6 +27,8 @@ export interface RuleEntry {
   readonly impact: Impact;
   readonly enabled: boolean;
   readonly pageLevel: boolean;
+  /** Applies only in the window the run started in, never inside frames. */
+  readonly topWindowOnly: boolean;
   readonly actIds: readonly string[];
   readonly description: string;
   readonly help: string;

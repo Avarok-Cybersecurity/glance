@@ -46,7 +46,7 @@ fn unknown_and_unimplemented_rules_are_errors() {
 #[test]
 fn options_json_requires_every_field() {
     assert!(RunOptions::from_json(r#"{"rules":[]}"#).is_err());
-    let ok = r#"{"rules":[],"checks":{},"page":true,"selectors":true,"ancestry":false,"xpath":false,"absolutePaths":false,"resultTypes":null}"#;
+    let ok = r#"{"rules":[],"checks":{},"page":true,"initiator":true,"selectors":true,"ancestry":false,"xpath":false,"absolutePaths":false,"resultTypes":null}"#;
     assert!(RunOptions::from_json(ok).is_ok());
 }
 
@@ -155,4 +155,28 @@ fn raw_rules_report_applicable_nodes_with_check_values() {
         "a classified rule without checks"
     );
     assert!(json["rules"][0].get("evaluated").is_none());
+}
+
+#[test]
+fn top_window_rules_are_left_out_inside_frames() {
+    let (b, _) = page(None);
+    let snap = b.build();
+    let mut opts = RunOptions::for_rules(&["html-has-lang", "blink"]).unwrap();
+    let ids = |opts: &RunOptions| -> Vec<String> {
+        let out = glance_a11y::run(&snap, &mut ReplayHost::new(), opts).unwrap();
+        let json: Value = serde_json::from_str(&out.to_json().unwrap()).unwrap();
+        json["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(ids(&opts), ["html-has-lang", "blink"]);
+    opts.initiator = false;
+    assert_eq!(
+        ids(&opts),
+        ["blink"],
+        "html-has-lang applies only in the top window"
+    );
 }
