@@ -5,3 +5,4 @@ extern crate alloc;
 
 pub mod aria;
 pub mod css;
+pub mod lang;
