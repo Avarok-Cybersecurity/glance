@@ -25,41 +25,41 @@ Elements in closed shadow roots are never reported (not visible to the engine).
 
 ## Default `target` selector (per level)
 
-Uniqueness is always tested against the element's own root (its document or shadow root).
+The heuristic, with evidence counts, is in `docs/design/10-selectors.md`. In short:
 
-1. **Unique id** — if the element's `id` is non-empty and no other element in the root has it:
-   `#` + the id escaped as by `CSS.escape` (`a b` → `#a\ b`, `1num` → `#\31 num`, `x:y` →
-   `#x\:y`, `q'x` → `#q\'x`). Duplicated ids are never used.
-2. **Own features** — otherwise build a selector from the element's distinguishing features and
-   use the first that is unique in the root:
-   - its tag name alone when the tag is unique (`a`, `img`, `svg`, `circle`, `html`, `body`);
-   - class names, rarest first, without the tag (`.other`, `.d`, `.cls-zzzzz`); several classes
-     are combined when needed (`.b.c.a`, ordered by increasing frequency, ties in attribute order);
-   - attributes combined with the tag: `type`, `name`, `role`, `for`, `title`, `alt`, `lang`,
-     `aria-label`, `data-*` and others, as `tag[attr="value"]` (`input[type="text"]`,
-     `input[name="first"]`, `label[for="zz"]`, `div[role="dialog"]`, `div[data-foo="1"]`,
-     `img[alt="d"]`). An attribute shared by every candidate is not distinguishing and is skipped.
-   - URL attributes (`href`, `src`): when the value ends in a plain path segment, a suffix match on
-     that segment (`a[href$="one"]` for `/one`, `iframe[src$="frame2"]` for `/frame2`); otherwise
-     the full value (`a[href="https://ex.com/p?q=1#h"]`, `img[src="/i/a.png"]`,
-     `img[src="data:image/png;base64,AAAA"]`).
-   - When features alone are not unique, `:nth-child(n)` (1-based position among all element
-     siblings) is appended to the best feature selector: `div[role="tab"]:nth-child(1)`,
-     `a[href$="two"]:nth-child(2)`, `.note:nth-child(7)`, `.b.c.a:nth-child(4)`, or to the tag:
-     `li:nth-child(2)`, `div:nth-child(2)` (duplicate-id siblings), `a:nth-child(5)`.
-3. **Ancestors** — if the result is still not unique in the root, prefix the parent's selector
-   (computed the same way but kept as short as possible) with ` > `, repeating upward:
-   `section:nth-child(11) > span`, `div:nth-child(1) > div > div > span`, `div > inner-el`
-   (inside a shadow root).
+- Feature counts come from the whole flattened tree, shadow roots included. Uniqueness checks
+  run against the element's own root.
+- 1. **Unique id**: `#` plus the id, escaped as by `CSS.escape` (`a b` → `#a\ b`, `1num` →
+  `#\31 num`, `x:y` → `#x\:y`, `q'x` → `#q\'x`). An id is used only when it is non-empty and
+  no other element in the root has it.
+- 2. **Step**: up to three of the element's rarest features, classes and then attributes. A
+  feature is taken only if fewer elements have it than have the element's tag.
+  - Adding stops after a feature found on only that one element.
+  - The tag is written only when no class was chosen: `.x`, `.b.c.a`,
+    `img[data-role="img"][aria-label="x"]`, `input[type="text"]`. A unique tag has no rarer
+    feature, so it stands alone: `a`, `svg`.
+  - `href` and `src` match by URL suffix when one is acceptable (`a[href$="one"]`,
+    `a[href$="#parsing"]`, `a[href$="mozilla.org/"]`). Otherwise they match the full value
+    (`img[src="/i/a.png"]`).
+  - These attributes are never used: `id`, `class`, `style`, `tabindex`, `disabled`, `checked`,
+    `selected`, `xmlns`, `aria-busy`, `aria-checked`, `aria-disabled`, `aria-expanded`,
+    `aria-grabbed`, `aria-invalid`, `aria-pressed`, `aria-selected`, `aria-valuenow` and
+    `aria-activedescendant`. Nor are namespaced names, or values over 30 characters.
+- 3. **Position**: `:nth-child(n)` is added when a DOM sibling also matches the step
+  (`button:nth-child(15)` beside a `button[disabled=""]`).
+- 4. **Ancestors**: positioned ancestor steps are prefixed one at a time until the chain is
+  unique (`body > img[alt=""]`, `section:nth-child(11) > span`). `:root` is used when even the
+  chain from the top is not unique.
 
 All attribute values are double-quoted; selectors use only the supported subset (type, class,
 id, attribute `=`/`$=`, `:nth-child`, child combinator).
 
 ## `absolutePaths: true`
 
-`target` becomes a full child-combinator path from the root's top element, every ancestor step
-written as `#id` (unique id), or the tag name, plus `:nth-child(n)` when a sibling shares its tag;
-the final step is the element's default selector (**obs**):
+`target` becomes a full child-combinator path from the root's top element. Every step is the
+element's step as above, positioned when a sibling matches it, or `:root` when that path is not
+unique. The table was observed on pages where every ancestor is a bare tag or has a unique id
+(**obs**):
 
 | Default | Absolute |
 |---|---|
@@ -75,7 +75,8 @@ the final step is the element's default selector (**obs**):
 
 Full path from the root's top element, every step `tag` or `tag:nth-child(n)`; ids and classes
 never appear. `:nth-child(n)` is present unless the element is the only element child of its
-parent; `html` and `body` are always written bare (**obs**):
+parent; `html`, `head` and `body` are always written bare; tags are lower-case (`clippath`)
+(**obs**):
 
 `html > body > main > div:nth-child(1)`, `html > body > main > ul:nth-child(10) > li:nth-child(1)`,
 `html > body > main > svg:nth-child(17) > circle`, shadow:
@@ -88,7 +89,8 @@ parent; `html` and `body` are always written bare (**obs**):
 One string per frame level (shadow levels collapse into one string, relative to the innermost
 shadow root):
 
-- element with a unique id: `//tag[@id='value']` (single quotes; a quote inside the id is not
+- element whose id exactly one element **of the document** carries, whatever the element's own
+  root (a shadow `ul#q` whose id the document lacks gives `/ul`): `//tag[@id='value']` (single quotes; a quote inside the id is not
   escaped: `//div[@id='q'x']`);
 - otherwise a path of tag steps from the nearest ancestor with a unique id
   (`//div[@id='wrap']/p[2]`, `//div[@id='wrap']/section/span`) or from the root

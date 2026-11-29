@@ -1,13 +1,14 @@
 //! The small selector subset glance generates (type, id, class, attribute `=`/`$=`,
-//! `:nth-child`, child combinator), matched over the arena to test uniqueness.
+//! `:nth-child`, child combinator), matched over the arena to test uniqueness. Attribute
+//! values too long to be features are invisible to matching (feature::visible).
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::escape;
+use super::{escape, feature};
 use crate::snapshot::{NodeId, Snapshot};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AttrOp {
     Equals,
     EndsWith,
@@ -25,10 +26,14 @@ pub struct Compound {
 
 impl Compound {
     pub fn matches(&self, snap: &Snapshot, n: NodeId) -> bool {
-        if !snap.is_element(n) {
+        if !snap.is_element(n) || self.nth_child.is_some_and(|k| snap.nth_child(n) != k) {
             return false;
         }
-        if self.tag.as_deref().is_some_and(|t| t != snap.tag(n)) {
+        if self
+            .tag
+            .as_deref()
+            .is_some_and(|t| !t.eq_ignore_ascii_case(snap.tag(n)))
+        {
             return false;
         }
         if self
@@ -48,12 +53,14 @@ impl Compound {
                 return false;
             }
         }
-        let attr_ok = |(name, op, v): &(String, AttrOp, String)| match (snap.attr(n, name), op) {
-            (Some(a), AttrOp::Equals) => a == v,
-            (Some(a), AttrOp::EndsWith) => !v.is_empty() && a.ends_with(v.as_str()),
-            (None, _) => false,
+        let attr_ok = |(name, op, v): &(String, AttrOp, String)| match snap.attr(n, name) {
+            Some(a) if feature::visible(name, a) => match op {
+                AttrOp::Equals => a == v,
+                AttrOp::EndsWith => !v.is_empty() && a.ends_with(v.as_str()),
+            },
+            _ => false,
         };
-        self.attrs.iter().all(attr_ok) && self.nth_child.is_none_or(|k| snap.nth_child(n) == k)
+        self.attrs.iter().all(attr_ok)
     }
 
     pub fn write(&self, out: &mut String) {
