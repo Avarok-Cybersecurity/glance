@@ -1,34 +1,41 @@
-//! `target`, `ancestry` and `xpath` over the arena (docs/spec/results-selectors.md).
-//! Only top-window levels exist in this slice; frame levels are prefixed by the API layer.
+//! `target`, `ancestry` and `xpath` over the arena (docs/spec/results-selectors.md; the
+//! heuristic, inferred black-box, in docs/design/10-selectors.md). Only top-window levels
+//! exist here; frame levels are prefixed by the API layer.
 
 mod escape;
+mod feature;
+mod index;
 mod lookup;
 mod matcher;
 mod paths;
+mod step;
 mod target;
+mod url;
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
-use core::cell::RefCell;
+use core::cell::{OnceCell, RefCell};
 
+use index::Index;
 pub use lookup::{PathFlags, paths_json};
 pub use matcher::{AttrOp, Complex, Compound};
-use target::RootIndex;
 
 use crate::engine::RunOptions;
 use crate::engine::meta::Impact;
 use crate::results::{CheckOut, NodeOut, NodeResult, RelatedOut, SelectorPath};
 use crate::snapshot::{NodeId, Snapshot};
 
-/// Selector generation for one run, with per-root indexes built on first use.
+/// Selector generation for one run: the index is built on first use, and each element's
+/// positioned step once, since every descendant's target may reuse it.
 pub struct Paths<'a> {
     snap: &'a Snapshot,
     selectors: bool,
     ancestry: bool,
     xpath: bool,
     absolute: bool,
-    roots: RefCell<BTreeMap<u32, RootIndex>>,
+    index: OnceCell<Index<'a>>,
+    steps: RefCell<BTreeMap<u32, Compound>>,
 }
 
 impl<'a> Paths<'a> {
@@ -51,16 +58,22 @@ impl<'a> Paths<'a> {
             ancestry: f.ancestry,
             xpath: f.xpath,
             absolute: f.absolute_paths,
-            roots: RefCell::new(BTreeMap::new()),
+            index: OnceCell::new(),
+            steps: RefCell::new(BTreeMap::new()),
         }
     }
 
-    fn with_root<T>(&self, root: u32, f: impl FnOnce(&RootIndex) -> T) -> T {
-        let mut roots = self.roots.borrow_mut();
-        let ix = roots
-            .entry(root)
-            .or_insert_with(|| RootIndex::build(self.snap, root));
-        f(ix)
+    fn index(&self) -> &Index<'a> {
+        self.index.get_or_init(|| Index::build(self.snap))
+    }
+
+    fn positioned(&self, n: NodeId) -> Compound {
+        if let Some(c) = self.steps.borrow().get(&n.0) {
+            return c.clone();
+        }
+        let c = step::positioned(self.snap, self.index(), n);
+        self.steps.borrow_mut().insert(n.0, c.clone());
+        c
     }
 
     /// The node and its shadow hosts, outermost host first.
@@ -88,11 +101,11 @@ impl<'a> Paths<'a> {
 
     pub fn target(&self, n: NodeId) -> Vec<SelectorPath> {
         self.levels(n, |p, e| {
-            let sel = p.with_root(p.snap.root(e), |ix| target::selector(p.snap, ix, e));
+            let positioned = |x| p.positioned(x);
             if p.absolute {
-                paths::absolute(p.snap, e, &sel, |id| p.id_unique(e, id))
+                target::absolute(p.snap, p.index(), e, positioned)
             } else {
-                sel
+                target::selector(p.snap, p.index(), e, positioned)
             }
         })
     }
@@ -101,12 +114,12 @@ impl<'a> Paths<'a> {
         self.levels(n, |p, e| paths::ancestry(p.snap, e))
     }
 
+    /// An id step is used when exactly one element of the document (not of the element's own
+    /// root) carries the id: observed `//b[@id='x']` for a shadow `b#x` beside a light `p#x`,
+    /// and `/ul` for a shadow `ul#q` whose id the document lacks.
     pub fn xpath(&self, n: NodeId) -> Vec<String> {
-        alloc::vec![paths::xpath(self.snap, n, |e, id| self.id_unique(e, id))]
-    }
-
-    fn id_unique(&self, e: NodeId, id: &str) -> bool {
-        self.with_root(self.snap.root(e), |ix| ix.id_is_unique(id))
+        let ix = self.index();
+        alloc::vec![paths::xpath(self.snap, n, |id| ix.id_is_unique(0, id))]
     }
 
     pub fn node(

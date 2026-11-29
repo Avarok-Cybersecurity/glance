@@ -8,12 +8,13 @@
 // options); `default` runs each case with no options at all, then keeps only the rules glance
 // implements (getRules()) in both results, since glance runs fewer rules than the reference;
 // `partial` is `rule` driven through runPartial/finishRun from outside the page (drivers.mjs).
+// Pages under cases/facts/ belong to no rule and run in the default mode only.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { diff, restrictToRules } from './compare.mjs';
-import { loadCases } from './cases.mjs';
+import { FACTS, loadCases } from './cases.mjs';
 import { load, runMessaging, runPartials } from './drivers.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -44,6 +45,7 @@ let failures = 0;
 let total = 0;
 for (const c of loadCases(resolve(ROOT, 'conformance/cases'), rules)) {
   for (const mode of modes) {
+    if (c.rule === FACTS && mode !== 'default') continue;
     const spec = mode === 'default'
       ? { options: {} }
       : { configure: c.configure, ctx: c.context, options: c.options ?? { runOnly: { type: 'rule', values: c.rules ?? [c.rule] } } };
