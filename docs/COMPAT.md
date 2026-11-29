@@ -70,23 +70,23 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `area-alt` | critical | yes | planned |  |
 | `aria-allowed-attr` | critical | yes | planned |  |
 | `aria-braille-equivalent` | serious | yes | planned |  |
-| `aria-command-name` | serious | yes | planned |  |
+| `aria-command-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-conditional-attr` | serious | yes | planned |  |
 | `aria-deprecated-role` | minor | yes | planned |  |
 | `aria-hidden-body` | critical | yes | planned |  |
 | `aria-hidden-focus` | serious | yes | planned |  |
-| `aria-input-field-name` | serious | yes | planned |  |
-| `aria-meter-name` | serious | yes | planned |  |
-| `aria-progressbar-name` | serious | yes | planned |  |
+| `aria-input-field-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-meter-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-progressbar-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-prohibited-attr` | serious | yes | planned |  |
 | `aria-required-attr` | critical | yes | planned |  |
 | `aria-required-children` | critical | yes | planned |  |
 | `aria-required-parent` | critical | yes | planned |  |
 | `aria-roledescription` | serious | no | planned |  |
 | `aria-roles` | critical | yes | planned |  |
-| `aria-tab-name` | serious | yes | planned |  |
-| `aria-toggle-field-name` | serious | yes | planned |  |
-| `aria-tooltip-name` | serious | yes | planned |  |
+| `aria-tab-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-toggle-field-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-tooltip-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-valid-attr-value` | critical | yes | planned |  |
 | `aria-valid-attr` | critical | yes | planned |  |
 | `audio-caption` | critical | no | planned |  |
