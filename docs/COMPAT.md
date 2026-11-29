@@ -123,7 +123,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `nested-interactive` | serious | yes | planned |  |
 | `no-autoplay-audio` | moderate | yes | planned |  |
 | `object-alt` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `p-as-heading` | serious | no | planned |  |
+| `p-as-heading` | serious | no | **same** | differential suite: 100%; ACT cases not run yet |
 | `role-img-alt` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `scrollable-region-focusable` | serious | yes | planned |  |
 | `select-name` | critical | yes | planned |  |

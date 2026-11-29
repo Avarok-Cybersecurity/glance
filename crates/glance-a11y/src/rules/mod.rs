@@ -39,6 +39,7 @@ pub const ALL: &[&Rule] = &[
     &lists_text::list::RULE,
     &lists_text::listitem::RULE,
     &lists_text::marquee::RULE,
+    &lists_text::p_as_heading::RULE,
     &media::audio_caption::RULE,
     &media::video_caption::RULE,
     &tables::table_fake_caption::RULE,

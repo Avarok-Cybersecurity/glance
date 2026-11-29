@@ -8,3 +8,4 @@ pub mod list;
 pub mod listitem;
 pub mod marquee;
 mod offenders;
+pub mod p_as_heading;

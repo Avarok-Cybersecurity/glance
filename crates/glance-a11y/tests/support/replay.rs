@@ -36,6 +36,9 @@ pub fn style(pairs: &[(&str, &str)]) -> StyleRow {
         ("overflow-y", "visible"),
         ("clip", "auto"),
         ("clip-path", "none"),
+        ("font-weight", "400"),
+        ("font-style", "normal"),
+        ("font-size", "16px"),
     ];
     let values: Vec<&str> = STYLE_PROPERTIES
         .iter()

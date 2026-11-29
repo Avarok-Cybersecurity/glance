@@ -13,6 +13,7 @@ use serde_json::json;
 use super::super::checks::{ARIA_LABEL, ARIA_LABELLEDBY, NON_EMPTY_TITLE};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::at::is_hidden_for_at;
+use crate::facts::name::text_content;
 use crate::generated::snapshot_columns::NS_SVG;
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -30,18 +31,6 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
             Some("img" | "image" | "graphics-document" | "graphics-symbol")
         )
         && !is_hidden_for_at(page, n)?)
-}
-
-/// The concatenated data of every text node under `n`, as `textContent`.
-fn text_content(page: &Page<'_>, n: NodeId, out: &mut String) {
-    let snap = page.snapshot();
-    for c in snap.children(n) {
-        if snap.is_element(c) {
-            text_content(page, c, out);
-        } else {
-            out.push_str(snap.text(c));
-        }
-    }
 }
 
 fn svg_non_empty_title(

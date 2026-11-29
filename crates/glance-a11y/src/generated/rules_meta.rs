@@ -61,7 +61,7 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "nested-interactive", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "no-autoplay-audio", impact: Impact::Moderate, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "object-alt", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }] },
-    RuleMeta { id: "p-as-heading", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "p-as-heading", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "p-as-heading", group: Group::All }] },
     RuleMeta { id: "role-img-alt", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }] },
     RuleMeta { id: "scrollable-region-focusable", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "select-name", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
@@ -79,7 +79,7 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 33] = [
+pub const CHECKS: [CheckMeta; 34] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
@@ -104,6 +104,7 @@ pub const CHECKS: [CheckMeta; 33] = [
     CheckMeta { id: "non-empty-title", default_options: "null" },
     CheckMeta { id: "only-dlitems", default_options: "null" },
     CheckMeta { id: "only-listitems", default_options: "null" },
+    CheckMeta { id: "p-as-heading", default_options: "{\"margins\":[{\"weight\":150,\"italic\":true},{\"weight\":150,\"size\":1.15},{\"italic\":true,\"size\":1.15},{\"size\":1.4}],\"passLength\":1,\"failLength\":0.5}" },
     CheckMeta { id: "presentational-role", default_options: "null" },
     CheckMeta { id: "structured-dlitems", default_options: "null" },
     CheckMeta { id: "svg-non-empty-title", default_options: "null" },

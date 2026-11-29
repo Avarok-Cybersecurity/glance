@@ -124,6 +124,18 @@ pub fn subtree_text(page: &Page<'_>, n: NodeId) -> Result<String, HostError> {
     Ok(collapse_whitespace(&content(page, n, walk)?))
 }
 
+/// The concatenated data of every text node under `n`, as `textContent`.
+pub fn text_content(page: &Page<'_>, n: NodeId, out: &mut String) {
+    let snap = page.snapshot();
+    for c in snap.children(n) {
+        if snap.is_element(c) {
+            text_content(page, c, out);
+        } else {
+            out.push_str(snap.text(c));
+        }
+    }
+}
+
 /// Runs of white space (`&nbsp;` and newlines included) become one space; the ends are trimmed.
 pub fn collapse_whitespace(s: &str) -> String {
     let words: Vec<&str> = s
