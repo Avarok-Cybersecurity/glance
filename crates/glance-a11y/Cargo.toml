@@ -11,6 +11,12 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+# Float maths (pow, cbrt, trig, floor) for colour conversion and contrast: core has none in
+# no_std. MIT, no_std, no dependencies.
+libm = { version = "0.2.15", default-features = false }
+
+[dev-dependencies]
+proptest = { version = "1.11", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true
