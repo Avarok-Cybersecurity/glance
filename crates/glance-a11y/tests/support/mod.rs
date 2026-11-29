@@ -27,6 +27,9 @@ pub struct Builder {
     out_of_context: Vec<u32>,
     values: BTreeMap<u32, String>,
     selected: Vec<u32>,
+    namespaces: BTreeMap<u32, u8>,
+    node_roots: BTreeMap<u32, u32>,
+    shadow_hosts: Vec<u32>,
 }
 
 impl Builder {
@@ -54,6 +57,22 @@ impl Builder {
     /// Marks an option as selected.
     pub fn select(&mut self, n: NodeId) {
         self.selected.push(n.0);
+    }
+
+    /// Sets an element's namespace (`NS_SVG`, `NS_MATHML`, ...); HTML otherwise.
+    pub fn ns(&mut self, n: NodeId, ns: u8) {
+        self.namespaces.insert(n.0, ns);
+    }
+
+    /// Attaches an open shadow root to `host`; returns its root row.
+    pub fn shadow(&mut self, host: NodeId) -> u32 {
+        self.shadow_hosts.push(host.0);
+        self.shadow_hosts.len() as u32
+    }
+
+    /// Places `n` in a shadow root returned by `shadow` (its children must be placed too).
+    pub fn in_root(&mut self, n: NodeId, root: u32) {
+        self.node_roots.insert(n.0, root);
     }
 
     pub fn exclude(&mut self, n: NodeId) {
@@ -116,7 +135,11 @@ impl Builder {
                 name: vec![],
                 value: vec![],
             },
-            roots: RootsTable { host: vec![NONE] },
+            roots: RootsTable {
+                host: std::iter::once(NONE)
+                    .chain(self.shadow_hosts.iter().copied())
+                    .collect(),
+            },
             document: DocumentTable { title: vec![] },
         };
         let title = self.title.clone();
@@ -135,12 +158,19 @@ impl Builder {
             let nd = &mut t.nodes;
             nd.kind.push(if elem { KIND_ELEMENT } else { KIND_TEXT });
             nd.parent.push(parent.unwrap_or(NONE));
-            nd.root.push(0);
-            nd.ns.push(NS_HTML);
+            let root = self.node_roots.get(&(i as u32)).copied().unwrap_or(0);
+            let parent_root = parent.map_or(0, |p| self.node_roots.get(&p).copied().unwrap_or(0));
+            nd.root.push(root);
+            nd.ns
+                .push(self.namespaces.get(&(i as u32)).copied().unwrap_or(NS_HTML));
             nd.attr_start.push(t.attrs.name.len() as u32);
             nd.attr_count.push(self.attrs[i].len() as u32);
-            nd.dom_parent
-                .push(if elem { parent.unwrap_or(NONE) } else { NONE });
+            let same_root = root == parent_root;
+            nd.dom_parent.push(if elem && same_root {
+                parent.unwrap_or(NONE)
+            } else {
+                NONE
+            });
             let pos = |v: &[usize]| v.iter().position(|&j| j == i).map_or(0, |p| p as u32 + 1);
             nd.nth_child.push(if elem { pos(&sibs) } else { 0 });
             nd.nth_of_type.push(if elem { pos(&same) } else { 0 });
@@ -157,18 +187,20 @@ impl Builder {
             let tag_id = tag.map_or(NONE, |s| self.intern(&s));
             let data_id = data.map_or(NONE, |s| self.intern(&s));
             // As the DOM: an input's value defaults to its value attribute, a textarea's to "".
-            let value = self.values.get(&(i as u32)).cloned().or_else(|| {
-                match self.tags[i].as_deref() {
-                    Some("input") => Some(
-                        self.attrs[i]
-                            .iter()
-                            .find(|(k, _)| k == "value")
-                            .map_or(String::new(), |(_, v)| v.clone()),
-                    ),
-                    Some("textarea") => Some(String::new()),
-                    _ => None,
-                }
-            });
+            let value =
+                self.values
+                    .get(&(i as u32))
+                    .cloned()
+                    .or_else(|| match self.tags[i].as_deref() {
+                        Some("input") => Some(
+                            self.attrs[i]
+                                .iter()
+                                .find(|(k, _)| k == "value")
+                                .map_or(String::new(), |(_, v)| v.clone()),
+                        ),
+                        Some("textarea") => Some(String::new()),
+                        _ => None,
+                    });
             let value_id = value.map_or(NONE, |s| self.intern(&s));
             t.nodes.value.push(value_id);
             t.nodes.tag.push(tag_id);
@@ -191,4 +223,14 @@ pub fn page(lang: Option<&str>) -> (Builder, NodeId) {
     b.el(Some(html), "head", &[]);
     let body = b.el(Some(html), "body", &[]);
     (b, body)
+}
+
+/// Runs `f` over a Page of `snap` answered by `host`.
+pub fn with_page<R>(
+    snap: &Snapshot,
+    host: &mut ReplayHost,
+    f: impl FnOnce(&glance_a11y::page::Page<'_>) -> R,
+) -> R {
+    let page = glance_a11y::page::Page::new(snap, host);
+    f(&page)
 }

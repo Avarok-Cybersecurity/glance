@@ -1,0 +1,123 @@
+//! Roles (docs/spec/concepts-roles.md): the explicit role from the `role` attribute, the
+//! implicit role from `aria::implicit_role`, presentational conflict resolution (WAI-ARIA 1.2
+//! §7.4 as observed) and inherited presentation of required owned elements.
+
+use super::cache::memo;
+use super::focus::is_focusable;
+use super::role_context::PageRoleContext;
+use crate::aria::{self, RoleType, is_presentational_role};
+use crate::generated::snapshot_columns::NS_HTML;
+use crate::host::HostError;
+use crate::page::Page;
+use crate::snapshot::NodeId;
+
+/// The first usable token of the `role` attribute (trimmed, case-insensitive, fallback list);
+/// `None` without one. Conflict resolution is not applied.
+pub fn explicit_role(page: &Page<'_>, n: NodeId) -> Option<&'static str> {
+    page.snapshot()
+        .attr(n, "role")
+        .and_then(aria::explicit_role)
+}
+
+/// The native role of an HTML element (`None` for other namespaces and for elements HTML gives
+/// no role the engine reports).
+pub fn implicit_role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, HostError> {
+    let snap = page.snapshot();
+    if !snap.is_element(n) || snap.namespace(n) != NS_HTML {
+        return Ok(None);
+    }
+    let ctx = PageRoleContext::new(page, n)?;
+    Ok(aria::implicit_role(snap.tag(n), &ctx))
+}
+
+/// The element carries a global ARIA attribute (any value, empty included).
+pub fn has_global_aria_attr(page: &Page<'_>, n: NodeId) -> bool {
+    page.snapshot()
+        .attrs(n)
+        .any(|(name, _)| aria::is_global_attr(name))
+}
+
+/// Why a presentational role was not honoured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PresentationConflict {
+    /// The element carries a global ARIA attribute.
+    GlobalAria,
+    /// The element is focusable.
+    Focusable,
+}
+
+/// The conflict that makes a `none`/`presentation` role be ignored, if any (WAI-ARIA 1.2 §7.4).
+/// A global attribute is reported before focusability when both apply.
+pub fn presentation_conflict(
+    page: &Page<'_>,
+    n: NodeId,
+) -> Result<Option<PresentationConflict>, HostError> {
+    if has_global_aria_attr(page, n) {
+        return Ok(Some(PresentationConflict::GlobalAria));
+    }
+    Ok(is_focusable(page, n)?.then_some(PresentationConflict::Focusable))
+}
+
+/// The presentational role the element declares before conflict resolution: an explicit
+/// `none`/`presentation`, one inherited from its owner, or the implicit `presentation` of
+/// `<img alt="">`.
+pub fn declared_presentation(
+    page: &Page<'_>,
+    n: NodeId,
+) -> Result<Option<&'static str>, HostError> {
+    if let Some(r) = explicit_role(page, n) {
+        return Ok(is_presentational_role(r).then_some(r));
+    }
+    if let Some(r) = inherited_presentation(page, n)? {
+        return Ok(Some(r));
+    }
+    Ok(implicit_role(page, n)?.filter(|r| is_presentational_role(r)))
+}
+
+/// The effective role: explicit, else inherited presentation, else implicit, with a
+/// presentational role replaced by the implicit role when a conflict applies.
+pub fn role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, HostError> {
+    memo(&page.facts().role[n.idx()], || {
+        if !page.snapshot().is_element(n) {
+            return Ok(None);
+        }
+        let explicit = explicit_role(page, n);
+        if explicit.is_some_and(|r| !is_presentational_role(r)) {
+            return Ok(explicit);
+        }
+        let implicit = implicit_role(page, n)?;
+        match declared_presentation(page, n)? {
+            Some(p) if presentation_conflict(page, n)?.is_none() => Ok(Some(p)),
+            // An overridden implicit `presentation` (`<img alt="">`) resolves to `img`.
+            Some(_) if implicit.is_some_and(is_presentational_role) => Ok(Some("img")),
+            _ => Ok(implicit),
+        }
+    })
+    .copied()
+}
+
+/// `getRoleType` of the effective role.
+pub fn get_role_type(page: &Page<'_>, n: NodeId) -> Result<Option<RoleType>, HostError> {
+    Ok(role(page, n)?.and_then(aria::role_type))
+}
+
+/// Required owned elements inherit their owner's presentational role (`<ul role=none><li>`,
+/// `<table role=presentation><tr><td>`), unless they have an explicit role.
+fn inherited_presentation(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, HostError> {
+    let snap = page.snapshot();
+    let owners: &[&str] = match snap.tag(n) {
+        _ if snap.namespace(n) != NS_HTML => return Ok(None),
+        "li" => &["ul", "ol", "menu"],
+        "td" | "th" => &["tr"],
+        "tr" => &["table", "thead", "tbody", "tfoot"],
+        "thead" | "tbody" | "tfoot" | "caption" => &["table"],
+        _ => return Ok(None),
+    };
+    let Some(owner) = snap
+        .dom_parent(n)
+        .filter(|&p| owners.iter().any(|t| snap.is_html(p, t)))
+    else {
+        return Ok(None);
+    };
+    Ok(role(page, owner)?.filter(|r| is_presentational_role(r)))
+}
