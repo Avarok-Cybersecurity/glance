@@ -1,0 +1,20 @@
+[package]
+name = "glance-wasm"
+description = "wasm-bindgen bindings of glance-a11y for the in-page engine."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+glance-a11y = { path = "../glance-a11y" }
+
+[lints]
+workspace = true
