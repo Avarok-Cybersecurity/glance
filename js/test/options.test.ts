@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import type { EffectiveRule } from '../src/api/config.js';
+import { normalizeRunOptions, selectRules } from '../src/api/options.js';
+import { BUILTIN_RULES } from '../src/api/meta.js';
+
+const ids = new Set(['image-alt', 'label', 'target-size']);
+
+describe('runOnly normalisation (options-run.md)', () => {
+  it.each([
+    ['image-alt', { type: 'rule', values: ['image-alt'] }],
+    ['wcag2aa', { type: 'tag', values: ['wcag2aa'] }],
+    [['image-alt', 'label'], { type: 'rule', values: ['image-alt', 'label'] }],
+    [['wcag2a', 'wcag2aa'], { type: 'tag', values: ['wcag2a', 'wcag2aa'] }],
+    [{ type: 'rules', values: ['label'] }, { type: 'rule', values: ['label'] }],
+    [{ type: 'tags', values: ['x'] }, { type: 'tag', values: ['x'] }],
+    [['nope-rule'], { type: 'tag', values: ['nope-rule'] }],
+  ])('%j', (runOnly, want) => {
+    expect(normalizeRunOptions({ runOnly }, ids).runOnly).toEqual(want);
+  });
+
+  it.each([
+    [['wcag2a', 'image-alt'], 'runOnly cannot be both rules and tags'],
+    [{ type: 'foo', values: ['a'] }, "Unknown runOnly type 'foo'"],
+    [[], 'runOnly.values must be a non-empty array'],
+    [{ type: 'tag', values: [] }, 'runOnly.values must be a non-empty array'],
+    [{ type: 'tag' }, 'runOnly.values must be a non-empty array'],
+    [{ type: 'rule', values: ['nope-rule'] }, 'unknown rule `nope-rule` in options.runOnly'],
+  ])('%j throws', (runOnly, message) => {
+    expect(() => normalizeRunOptions({ runOnly }, ids)).toThrow(message);
+  });
+
+  it('ignores a runOnly that is not a string, array or object', () => {
+    expect(normalizeRunOptions({ runOnly: 5 }, ids)).toEqual({ runOnly: 5 });
+  });
+
+  it('rejects unknown ids in rules', () => {
+    expect(() => normalizeRunOptions({ rules: { nope: { enabled: true } } }, ids)).toThrow('unknown rule `nope` in options.rules');
+  });
+});
+
+function rule(id: string, tags: string[], enabled: boolean): EffectiveRule {
+  const entry = BUILTIN_RULES[0];
+  return { id, entry, tags, impact: 'serious', enabled, reviewOnFail: false, description: '', help: '', helpUrl: undefined };
+}
+
+describe('rule selection', () => {
+  const registry = [
+    rule('a', ['wcag2a'], true),
+    rule('b', ['wcag2a', 'experimental'], false),
+    rule('c', ['wcag2a', 'deprecated'], false),
+    rule('d', ['wcag22aa'], false),
+    rule('e', ['best-practice'], true),
+  ];
+  const pick = (o: Record<string, unknown>): string[] =>
+    selectRules(normalizeRunOptions(o, new Set(registry.map((r) => r.id))), registry).map((r) => r.id);
+
+  it('runs enabled rules by default, with rules overrides', () => {
+    expect(pick({})).toEqual(['a', 'e']);
+    expect(pick({ rules: { a: { enabled: false }, d: { enabled: true } } })).toEqual(['d', 'e']);
+  });
+
+  it('tag mode ignores enabled but excludes experimental and deprecated unless asked', () => {
+    expect(pick({ runOnly: ['wcag2a'] })).toEqual(['a']);
+    expect(pick({ runOnly: ['wcag2a', 'experimental'] })).toEqual(['a', 'b']);
+    expect(pick({ runOnly: ['deprecated'] })).toEqual(['c']);
+    expect(pick({ runOnly: ['wcag22aa'] })).toEqual(['d']);
+    expect(pick({ runOnly: ['WCAG2A'] })).toEqual([]);
+  });
+
+  it('rule mode runs exactly the listed rules and ignores the rules option', () => {
+    expect(pick({ runOnly: ['d'], rules: { e: { enabled: true }, d: { enabled: false } } })).toEqual(['d']);
+  });
+});

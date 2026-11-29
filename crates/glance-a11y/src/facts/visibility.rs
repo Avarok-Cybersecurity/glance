@@ -1,0 +1,143 @@
+//! Hidden and visible (docs/spec/concepts-visibility.md): "hidden for everyone" (section 1) and
+//! "visible on screen" (section 3). Visibility to assistive technology (section 2) is added by
+//! the agent that implements the ARIA facts.
+
+use crate::host::{HostError, Pseudo, Rect};
+use crate::page::Page;
+use crate::snapshot::NodeId;
+use crate::style::{ContentVisibility, Display, Overflow, Position, StyleRow, Visibility};
+
+/// True when the node is not rendered at all (section 1). Text nodes follow their parent.
+pub fn is_hidden_for_everyone(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    let snap = page.snapshot();
+    if !snap.is_element(n) {
+        return match snap.parent(n) {
+            Some(p) => Ok(is_hidden_for_everyone(page, p)?
+                || page.style(p, Pseudo::None)?.content_visibility == ContentVisibility::Hidden),
+            None => Ok(false),
+        };
+    }
+    let own = page.style(n, Pseudo::None)?;
+    Ok(own.visibility != Visibility::Visible || excluded(page, n)?)
+}
+
+/// True when the element and its whole subtree are skipped: `display: none` on it or a
+/// flattened ancestor, `content-visibility: hidden` on an ancestor, or closed `<details>`
+/// content other than its first summary. Visibility is not inherited this way: a descendant
+/// may set `visibility: visible` again.
+fn excluded(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    let cell = &page.facts().excluded[n.idx()];
+    if let Some(&v) = cell.get() {
+        return Ok(v);
+    }
+    let v = compute_excluded(page, n)?;
+    Ok(*cell.get_or_init(|| v))
+}
+
+fn compute_excluded(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    if page.style(n, Pseudo::None)?.display == Display::None {
+        return Ok(true);
+    }
+    let snap = page.snapshot();
+    let Some(p) = snap.parent(n) else {
+        return Ok(false);
+    };
+    if excluded(page, p)?
+        || page.style(p, Pseudo::None)?.content_visibility == ContentVisibility::Hidden
+    {
+        return Ok(true);
+    }
+    if snap.is_html(p, "details") && snap.attr(p, "open").is_none() {
+        let first_summary = snap.children(p).find(|&c| snap.is_html(c, "summary"));
+        return Ok(first_summary != Some(n));
+    }
+    Ok(false)
+}
+
+/// True when the element is painted somewhere a sighted user can scroll to (section 3).
+pub fn is_visible_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    let cell = &page.facts().on_screen[n.idx()];
+    if let Some(&v) = cell.get() {
+        return Ok(v);
+    }
+    let v = compute_on_screen(page, n)?;
+    Ok(*cell.get_or_init(|| v))
+}
+
+fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    if is_hidden_for_everyone(page, n)? {
+        return Ok(false);
+    }
+    let snap = page.snapshot();
+    let own = page.border_box(n)?;
+    let vp = page.viewport()?;
+    if own.right() + vp.scroll_x <= 0.0 || own.bottom() + vp.scroll_y <= 0.0 {
+        return Ok(false);
+    }
+    for a in core::iter::once(n).chain(snap.ancestors(n)) {
+        let s = page.style(a, Pseudo::None)?;
+        if s.opacity == 0.0 || clipped_to_nothing(s) {
+            return Ok(false);
+        }
+        if a != n && cuts_off(s, page.border_box(a)?, own) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// `clip` on an absolutely positioned box, or `clip-path: inset()`, that leaves no area.
+fn clipped_to_nothing(s: &StyleRow) -> bool {
+    let positioned = matches!(s.position, Position::Absolute | Position::Fixed);
+    (positioned && clip_rect_is_empty(&s.clip)) || inset_is_empty(&s.clip_path)
+}
+
+/// `rect(top, right, bottom, left)` whose width or height is at most 1px.
+fn clip_rect_is_empty(clip: &str) -> bool {
+    let Some(body) = clip
+        .trim()
+        .strip_prefix("rect(")
+        .and_then(|r| r.strip_suffix(')'))
+    else {
+        return false;
+    };
+    let mut v = [0f64; 4];
+    let mut parts = body.split([',', ' ']).filter(|p| !p.is_empty());
+    for slot in &mut v {
+        match parts
+            .next()
+            .map(|p| p.trim_end_matches("px").parse::<f64>())
+        {
+            Some(Ok(x)) => *slot = x,
+            _ => return false,
+        }
+    }
+    v[1] - v[3] <= 1.0 || v[2] - v[0] <= 1.0
+}
+
+/// `inset(<p>%)` with p >= 50 removes the whole box.
+fn inset_is_empty(clip_path: &str) -> bool {
+    let Some(body) = clip_path
+        .trim()
+        .strip_prefix("inset(")
+        .and_then(|r| r.strip_suffix(')'))
+    else {
+        return false;
+    };
+    let first = body.split_whitespace().next().unwrap_or("");
+    first
+        .strip_suffix('%')
+        .and_then(|p| p.parse::<f64>().ok())
+        .is_some_and(|p| p >= 50.0)
+}
+
+/// An ancestor with `overflow: hidden|clip` on an axis hides the element when the element lies
+/// wholly outside it on that axis, or when it has no extent on that axis.
+fn cuts_off(s: &StyleRow, a: Rect, own: Rect) -> bool {
+    let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
+    let outside = |lo: f64, size: f64, alo: f64, asize: f64| {
+        asize <= 0.0 || lo > alo + asize || lo + size < alo
+    };
+    (clips(s.overflow_x) && outside(own.x, own.width, a.x, a.width))
+        || (clips(s.overflow_y) && outside(own.y, own.height, a.y, a.height))
+}

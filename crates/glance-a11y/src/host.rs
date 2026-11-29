@@ -1,0 +1,113 @@
+//! The Host trait: the only way out of the core to the page (docs/design/08-core-contract.md 8.3).
+//! Every method is lazy; `Page` memoises the answers so a fact is fetched at most once per node.
+//! Implemented by glance-wasm with imported JS functions, and in tests by a replay host.
+
+use alloc::string::String;
+use alloc::vec::Vec;
+use core::fmt;
+
+use crate::snapshot::NodeId;
+use crate::style::StyleRow;
+
+/// Which box `styles` reads: the element itself or one of its generated pseudo-elements.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Pseudo {
+    None,
+    Before,
+    After,
+}
+
+impl Pseudo {
+    /// Wire value used by the JS host (0, 1, 2).
+    pub fn code(self) -> u8 {
+        match self {
+            Self::None => 0,
+            Self::Before => 1,
+            Self::After => 2,
+        }
+    }
+}
+
+/// A rectangle in CSS pixels, relative to the viewport (`getBoundingClientRect` coordinates).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl Rect {
+    pub fn right(&self) -> f64 {
+        self.x + self.width
+    }
+    pub fn bottom(&self) -> f64 {
+        self.y + self.height
+    }
+}
+
+/// Scroll-container geometry of an element (client and scroll sizes, current offsets).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScrollBox {
+    pub client_width: f64,
+    pub client_height: f64,
+    pub scroll_width: f64,
+    pub scroll_height: f64,
+    pub scroll_left: f64,
+    pub scroll_top: f64,
+}
+
+/// The top window's viewport size and scroll offsets.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Viewport {
+    pub width: f64,
+    pub height: f64,
+    pub scroll_x: f64,
+    pub scroll_y: f64,
+}
+
+/// A host call failed. `method` names the Host method; `message` is the page's own error text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HostError {
+    pub method: &'static str,
+    pub message: String,
+}
+
+impl HostError {
+    pub fn new(method: &'static str, message: impl Into<String>) -> Self {
+        Self {
+            method,
+            message: message.into(),
+        }
+    }
+}
+
+impl fmt::Display for HostError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "host {} failed: {}", self.method, self.message)
+    }
+}
+
+/// Lazy page facts. Each method is answered from the live page (wasm) or a recording (tests).
+/// Rule agents extend this trait with one method per new fact, documented here.
+pub trait Host {
+    /// Computed style of `node` (an element) or its pseudo-element, for schema/styles.json.
+    fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError>;
+    /// `getBoundingClientRect()` of an element.
+    fn border_box(&mut self, node: NodeId) -> Result<Rect, HostError>;
+    /// `getClientRects()` of an element (one rect per fragment), appended to `out`.
+    fn client_rects(&mut self, node: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError>;
+    /// Client rects of a text node's runs, appended to `out`.
+    fn text_rects(&mut self, text: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError>;
+    /// `document.elementsFromPoint(x, y)`, topmost first, limited to snapshot elements.
+    fn elements_from_point(
+        &mut self,
+        x: f64,
+        y: f64,
+        out: &mut Vec<NodeId>,
+    ) -> Result<(), HostError>;
+    /// Scroll geometry of an element.
+    fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError>;
+    /// The viewport of the top window.
+    fn viewport(&mut self) -> Result<Viewport, HostError>;
+}
