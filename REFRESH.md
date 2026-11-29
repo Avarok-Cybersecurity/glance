@@ -21,6 +21,8 @@ MPL-2.0 (file copyleft) → **full clean room** (references/clean-room.md §1).
 | Phase | Gate | State | Evidence |
 |---|---|---|---|
 | 0 | profiling: rule evaluation dominates unavoidable DOM/layout access | **GO** | bench/phase0/results/phase0.jsonl |
+| 1 | licence verdict recorded; spec committed before implementation | green | docs/spec/, this file |
+| 2 | name free; contrast script passes | green | Phase 2 sections below |
 
 ## Phase 0 — black-box profile (2026-11-29)
 Machine: this Mac (darwin, Node 22.23.2), Playwright 1.65.1, Chrome Headless Shell 159.0.8154.6,
@@ -120,6 +122,17 @@ assets/og-image.png, scripts/brand-mark.mjs, scripts/brand-og.mjs, scripts/brand
 Regenerate: `node scripts/brand-mark.mjs && node scripts/brand-og.mjs && rsvg-convert -w 1200
 -h 630 assets/og-image.svg -o assets/og-image.png && node scripts/brand-contrast.mjs`.
 Launch list: upload assets/og-image.png as the GitHub social preview (no API).
+
+## Clean-room log
+- 2026-11-29, spec agent C: while listing tags it read the runtime object `window.axe._audit`
+  in a page (introspection, not source files) to see which rules are enabled. It reports
+  nothing from that went into docs/spec/; enabled/disabled facts were re-derived from a default
+  `axe.run`. Recorded for completeness; implementer has not seen that output.
+- 2026-11-29, spec agent A: `String(axe.getReporter('nope'))` printed a fragment of a
+  built-in reporter function, and error stacks showed internal function names. It reports it
+  used neither and stopped stringifying functions. Not in docs/spec/; implementer has not seen it.
+- 2026-11-29: docs/spec/ (A, B, C: 48 files, about 5,950 lines) committed before any
+  implementation file exists (git history shows the order).
 
 ## Open
 - Phase 1: spec agent, docs/spec/, SOURCES.md.
