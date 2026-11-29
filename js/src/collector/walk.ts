@@ -104,7 +104,7 @@ export function collect(doc: Document, ctx: ContextSets): Collected {
     nd.nthOfType.push(pos.nthOfType);
     nd.siblings.push(pos.siblings);
     nd.sameType.push(pos.sameType);
-    readElementProps(el, nd);
+    readElementProps(el, nd, s.intern);
     if (el.shadowRoot !== null) {
       roots.set(el.shadowRoot, t.roots.host.length);
       t.roots.host.push(row);

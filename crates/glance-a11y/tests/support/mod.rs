@@ -25,6 +25,8 @@ pub struct Builder {
     attrs: Vec<Vec<(String, String)>>,
     title: String,
     out_of_context: Vec<u32>,
+    values: BTreeMap<u32, String>,
+    selected: Vec<u32>,
 }
 
 impl Builder {
@@ -42,6 +44,16 @@ impl Builder {
 
     pub fn title(&mut self, title: &str) {
         self.title = title.to_string();
+    }
+
+    /// Sets the DOM `value` property of an input or textarea.
+    pub fn value(&mut self, n: NodeId, v: &str) {
+        self.values.insert(n.0, v.to_string());
+    }
+
+    /// Marks an option as selected.
+    pub fn select(&mut self, n: NodeId) {
+        self.selected.push(n.0);
     }
 
     pub fn exclude(&mut self, n: NodeId) {
@@ -97,6 +109,8 @@ impl Builder {
                 ctx: vec![],
                 tab_index: vec![],
                 content_editable: vec![],
+                value: vec![],
+                selected: vec![],
             },
             attrs: AttrsTable {
                 name: vec![],
@@ -136,10 +150,27 @@ impl Builder {
                 .push(u8::from(!self.out_of_context.contains(&(i as u32))));
             nd.tab_index.push(-1);
             nd.content_editable.push(0);
+            nd.selected
+                .push(u8::from(self.selected.contains(&(i as u32))));
             let tag = self.tags[i].clone();
             let data = self.data[i].clone();
             let tag_id = tag.map_or(NONE, |s| self.intern(&s));
             let data_id = data.map_or(NONE, |s| self.intern(&s));
+            // As the DOM: an input's value defaults to its value attribute, a textarea's to "".
+            let value = self.values.get(&(i as u32)).cloned().or_else(|| {
+                match self.tags[i].as_deref() {
+                    Some("input") => Some(
+                        self.attrs[i]
+                            .iter()
+                            .find(|(k, _)| k == "value")
+                            .map_or(String::new(), |(_, v)| v.clone()),
+                    ),
+                    Some("textarea") => Some(String::new()),
+                    _ => None,
+                }
+            });
+            let value_id = value.map_or(NONE, |s| self.intern(&s));
+            t.nodes.value.push(value_id);
             t.nodes.tag.push(tag_id);
             t.nodes.data.push(data_id);
             for (k, v) in self.attrs[i].clone() {
