@@ -15,7 +15,7 @@ pub enum Impact {
 }
 
 /// The check list a check belongs to in its rule.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Group {
     Any,

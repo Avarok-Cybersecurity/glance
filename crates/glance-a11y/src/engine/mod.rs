@@ -1,7 +1,9 @@
 //! The engine: registry, one dispatch walk, check evaluation and result aggregation.
 
 mod aggregate;
+mod classify;
 mod dispatch;
+pub mod external;
 pub mod meta;
 pub mod options;
 pub mod registry;

@@ -120,3 +120,39 @@ fn malformed_buffers_are_rejected() {
         DecodeError::Header
     );
 }
+
+#[test]
+fn raw_rules_report_applicable_nodes_with_check_values() {
+    let (b, _) = page(Some("en"));
+    let snap = b.build();
+    let mut opts = RunOptions::for_rules(&["html-has-lang"]).unwrap();
+    opts.rules[0].raw = true;
+    let out = glance_a11y::run(&snap, &mut ReplayHost::new(), &opts).unwrap();
+    let json: Value = serde_json::from_str(&out.to_json().unwrap()).unwrap();
+    let rule = &json["rules"][0];
+    assert_eq!(rule["passes"], serde_json::json!([]));
+    let ev = &rule["evaluated"][0];
+    assert_eq!(ev["node"], 0);
+    assert_eq!(ev["target"], serde_json::json!(["html"]));
+    assert_eq!(ev["checks"][0]["id"], "has-lang");
+    assert_eq!(ev["checks"][0]["group"], "any");
+    assert_eq!(ev["checks"][0]["result"], true);
+
+    opts.checks.get_mut("has-lang").unwrap().enabled = false;
+    let out = glance_a11y::run(&snap, &mut ReplayHost::new(), &opts).unwrap();
+    let json: Value = serde_json::from_str(&out.to_json().unwrap()).unwrap();
+    assert_eq!(
+        json["rules"][0]["evaluated"][0]["checks"],
+        serde_json::json!([]),
+        "applies with no checks"
+    );
+
+    opts.rules[0].raw = false;
+    let out = glance_a11y::run(&snap, &mut ReplayHost::new(), &opts).unwrap();
+    let json: Value = serde_json::from_str(&out.to_json().unwrap()).unwrap();
+    assert_eq!(
+        json["rules"][0]["result"], "inapplicable",
+        "a classified rule without checks"
+    );
+    assert!(json["rules"][0].get("evaluated").is_none());
+}

@@ -96,7 +96,7 @@ pub(crate) fn walk(page: &Page<'_>, selected: &[Selected<'_>]) -> Vec<RuleEval> 
         .collect();
     for n in snap.nodes().filter(|&n| snap.in_context(n)) {
         for (sel, eval) in selected.iter().zip(evals.iter_mut()) {
-            if eval.failure.is_some() || sel.checks.is_empty() {
+            if eval.failure.is_some() || (sel.checks.is_empty() && !sel.run.raw) {
                 continue;
             }
             match (sel.rule.applies)(page, n) {

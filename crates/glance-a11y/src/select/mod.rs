@@ -2,6 +2,7 @@
 //! Only top-window levels exist in this slice; frame levels are prefixed by the API layer.
 
 mod escape;
+mod lookup;
 mod matcher;
 mod paths;
 mod target;
@@ -11,6 +12,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::cell::RefCell;
 
+pub use lookup::{PathFlags, paths_json};
 pub use matcher::{AttrOp, Complex, Compound};
 use target::RootIndex;
 
@@ -31,12 +33,24 @@ pub struct Paths<'a> {
 
 impl<'a> Paths<'a> {
     pub fn new(snap: &'a Snapshot, o: &RunOptions) -> Self {
+        Self::from_flags(
+            snap,
+            &PathFlags {
+                selectors: o.selectors,
+                ancestry: o.ancestry,
+                xpath: o.xpath,
+                absolute_paths: o.absolute_paths,
+            },
+        )
+    }
+
+    pub fn from_flags(snap: &'a Snapshot, f: &PathFlags) -> Self {
         Self {
             snap,
-            selectors: o.selectors,
-            ancestry: o.ancestry,
-            xpath: o.xpath,
-            absolute: o.absolute_paths,
+            selectors: f.selectors,
+            ancestry: f.ancestry,
+            xpath: f.xpath,
+            absolute: f.absolute_paths,
             roots: RefCell::new(BTreeMap::new()),
         }
     }

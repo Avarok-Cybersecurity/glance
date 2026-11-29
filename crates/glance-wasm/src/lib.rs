@@ -3,7 +3,10 @@
 //! This crate uses std (allocator and panic handling on wasm32); the core stays no_std.
 #![forbid(unsafe_code)]
 
+mod api;
+mod commons;
 mod convert;
+mod standards;
 
 use glance_a11y::RunOptions;
 use glance_a11y::host::{Host, HostError, Pseudo, Rect, ScrollBox, Viewport};
@@ -35,7 +38,7 @@ fn js_err(method: &'static str) -> impl Fn(JsValue) -> HostError {
     move |e| HostError::new(method, e.as_string().unwrap_or_else(|| format!("{e:?}")))
 }
 
-struct WasmHost<'a>(&'a JsHost);
+pub(crate) struct WasmHost<'a>(pub(crate) &'a JsHost);
 
 impl Host for WasmHost<'_> {
     fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError> {

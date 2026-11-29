@@ -16,6 +16,9 @@ pub struct RuleRun {
     pub id: String,
     pub impact: Impact,
     pub review_on_fail: bool,
+    /// Report every applicable node with its raw check values instead of classifying them,
+    /// for rules whose check list also holds checks evaluated in JS (super::external).
+    pub raw: bool,
 }
 
 /// A check's effective settings.
@@ -71,6 +74,7 @@ impl RunOptions {
                 id: String::from(*id),
                 impact: meta.impact,
                 review_on_fail: false,
+                raw: false,
             });
             for c in meta.checks {
                 let cm = super::meta::check_meta(c.id)
