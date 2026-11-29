@@ -1,0 +1,377 @@
+gather for area-alt (0 nodes): 92.20000004768372ms
+gather for aria-allowed-attr (0 nodes): 135.60000002384186ms
+gather for aria-braille-equivalent (0 nodes): 135.80000001192093ms
+gather for aria-command-name (0 nodes): 135.80000001192093ms
+gather for aria-conditional-attr (0 nodes): 138.20000004768372ms
+gather for aria-deprecated-role (0 nodes): 138.30000001192093ms
+gather for aria-hidden-body (1 nodes): 138.30000001192093ms
+gather for aria-hidden-focus (0 nodes): 141.4000000357628ms
+gather for aria-input-field-name (0 nodes): 141.4000000357628ms
+gather for aria-meter-name (0 nodes): 141.5ms
+gather for aria-progressbar-name (0 nodes): 141.5ms
+gather for aria-prohibited-attr (0 nodes): 143.9000000357628ms
+gather for aria-required-attr (0 nodes): 144ms
+gather for aria-required-children (0 nodes): 144.10000002384186ms
+gather for aria-required-parent (0 nodes): 144.10000002384186ms
+gather for aria-roles (0 nodes): 144.10000002384186ms
+gather for aria-tab-name (0 nodes): 144.20000004768372ms
+gather for aria-toggle-field-name (0 nodes): 144.20000004768372ms
+gather for aria-tooltip-name (0 nodes): 144.20000004768372ms
+gather for aria-valid-attr-value (0 nodes): 146.60000002384186ms
+gather for aria-valid-attr (0 nodes): 148.80000001192093ms
+gather for autocomplete-valid (0 nodes): 151.10000002384186ms
+gather for avoid-inline-spacing (0 nodes): 151.10000002384186ms
+gather for blink (0 nodes): 151.10000002384186ms
+gather for button-name (1 nodes): 151.20000004768372ms
+gather for bypass (1 nodes): 151.5ms
+gather for color-contrast (10273 nodes): 351.5ms
+gather for definition-list (122 nodes): 966.7000000476837ms
+gather for dlitem (1397 nodes): 971.1000000238419ms
+gather for document-title (1 nodes): 975.7000000476837ms
+gather for duplicate-id-aria (0 nodes): 977.6000000238419ms
+gather for form-field-multiple-labels (0 nodes): 977.6000000238419ms
+gather for frame-focusable-content (0 nodes): 977.7000000476837ms
+gather for frame-title-unique (0 nodes): 977.8000000119209ms
+gather for frame-title (0 nodes): 977.8000000119209ms
+gather for html-has-lang (1 nodes): 977.8000000119209ms
+gather for html-lang-valid (1 nodes): 977.9000000357628ms
+gather for html-xml-lang-mismatch (0 nodes): 978ms
+gather for image-alt (2 nodes): 978.1000000238419ms
+gather for input-button-name (0 nodes): 978.3000000119209ms
+gather for input-image-alt (0 nodes): 978.3000000119209ms
+gather for label-content-name-mismatch (0 nodes): 1022.3000000119209ms
+gather for label (0 nodes): 1022.4000000357628ms
+gather for link-in-text-block (2605 nodes): 1070.300000011921ms
+gather for link-name (4757 nodes): 1131.2000000476837ms
+gather for list (308 nodes): 1191.800000011921ms
+gather for listitem (1195 nodes): 1196.300000011921ms
+gather for marquee (0 nodes): 1200.4000000357628ms
+gather for meta-refresh (0 nodes): 1200.4000000357628ms
+gather for meta-viewport (1 nodes): 1200.4000000357628ms
+gather for nested-interactive (11 nodes): 1210.4000000357628ms
+gather for object-alt (0 nodes): 1210.5ms
+gather for role-img-alt (0 nodes): 1215ms
+gather for scrollable-region-focusable (0 nodes): 1228.800000011921ms
+gather for select-name (0 nodes): 1228.800000011921ms
+gather for server-side-image-map (0 nodes): 1228.9000000357628ms
+gather for summary-name (0 nodes): 1228.9000000357628ms
+gather for svg-img-alt (0 nodes): 1232.7000000476837ms
+gather for target-size (544 nodes): 1292.6000000238419ms
+gather for td-headers-attr (7 nodes): 1318.7000000476837ms
+gather for th-has-data-cells (7 nodes): 1319.300000011921ms
+gather for valid-lang (0 nodes): 1320.2000000476837ms
+gather for video-caption (0 nodes): 1320.300000011921ms
+gather for no-autoplay-audio (0 nodes): 1322ms
+Measure audit_start_to_end took 1235.5ms
+Measure rule_area-alt#gather took 0.10000002384185791ms
+Measure rule_area-alt took 1.100000023841858ms
+Measure rule_area-alt#matches took 0ms
+Measure runchecks_area-alt took 0ms
+Measure rule_aria-allowed-attr#gather took 41.40000003576279ms
+Measure rule_aria-allowed-attr took 42.40000003576279ms
+Measure rule_aria-allowed-attr#gather_axe.utils.isVisibleToScreenReaders took 40.10000002384186ms
+Measure rule_aria-allowed-attr#matches took 0.8999999761581421ms
+Measure runchecks_aria-allowed-attr took 0ms
+Measure rule_aria-braille-equivalent#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-braille-equivalent#gather took 0ms
+Measure rule_aria-braille-equivalent#matches took 0.09999996423721313ms
+Measure rule_aria-braille-equivalent took 0.09999996423721313ms
+Measure runchecks_aria-braille-equivalent took 0ms
+Measure rule_aria-command-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-command-name#gather took 0ms
+Measure rule_aria-command-name#matches took 0ms
+Measure runchecks_aria-command-name took 0ms
+Measure rule_aria-command-name took 0ms
+Measure rule_aria-conditional-attr#gather_axe.utils.isVisibleToScreenReaders took 1.800000011920929ms
+Measure rule_aria-conditional-attr#gather took 1.9000000357627869ms
+Measure rule_aria-conditional-attr took 2.400000035762787ms
+Measure rule_aria-conditional-attr#matches took 0.5ms
+Measure runchecks_aria-conditional-attr took 0ms
+Measure rule_aria-deprecated-role#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-deprecated-role#gather took 0ms
+Measure rule_aria-deprecated-role#matches took 0ms
+Measure runchecks_aria-deprecated-role took 0ms
+Measure rule_aria-deprecated-role took 0ms
+Measure rule_aria-hidden-body#gather took 0ms
+Measure rule_aria-hidden-body#matches took 0ms
+Measure runchecks_aria-hidden-body took 3.100000023841858ms
+Measure rule_aria-hidden-body took 3.100000023841858ms
+Measure rule_aria-hidden-focus#gather took 0ms
+Measure rule_aria-hidden-focus#matches took 0ms
+Measure runchecks_aria-hidden-focus took 0ms
+Measure rule_aria-hidden-focus took 0ms
+Measure rule_aria-input-field-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-input-field-name#gather took 0ms
+Measure rule_aria-input-field-name#matches took 0ms
+Measure rule_aria-input-field-name took 0.09999996423721313ms
+Measure runchecks_aria-input-field-name took 0ms
+Measure rule_aria-meter-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-meter-name#gather took 0ms
+Measure rule_aria-meter-name#matches took 0ms
+Measure runchecks_aria-meter-name took 0ms
+Measure rule_aria-meter-name took 0ms
+Measure rule_aria-progressbar-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-progressbar-name#gather took 0ms
+Measure rule_aria-progressbar-name#matches took 0ms
+Measure rule_aria-progressbar-name took 0.10000002384185791ms
+Measure runchecks_aria-progressbar-name took 0ms
+Measure rule_aria-prohibited-attr#gather_axe.utils.isVisibleToScreenReaders took 1.800000011920929ms
+Measure rule_aria-prohibited-attr#gather took 1.800000011920929ms
+Measure rule_aria-prohibited-attr took 2.300000011920929ms
+Measure rule_aria-prohibited-attr#matches took 0.5ms
+Measure runchecks_aria-prohibited-attr took 0ms
+Measure rule_aria-required-attr#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-required-attr#gather took 0ms
+Measure rule_aria-required-attr#matches took 0ms
+Measure runchecks_aria-required-attr took 0ms
+Measure rule_aria-required-attr took 0ms
+Measure rule_aria-required-children#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-required-children#gather took 0.10000002384185791ms
+Measure rule_aria-required-children took 0.10000002384185791ms
+Measure rule_aria-required-children#matches took 0ms
+Measure runchecks_aria-required-children took 0ms
+Measure rule_aria-required-parent#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-required-parent#gather took 0ms
+Measure rule_aria-required-parent#matches took 0ms
+Measure runchecks_aria-required-parent took 0ms
+Measure rule_aria-required-parent took 0ms
+Measure rule_aria-roles#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-roles#gather took 0ms
+Measure rule_aria-roles#matches took 0ms
+Measure runchecks_aria-roles took 0ms
+Measure rule_aria-roles took 0ms
+Measure rule_aria-tab-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-tab-name#gather took 0ms
+Measure rule_aria-tab-name#matches took 0ms
+Measure runchecks_aria-tab-name took 0ms
+Measure rule_aria-tab-name took 0ms
+Measure rule_aria-toggle-field-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-toggle-field-name#gather took 0ms
+Measure rule_aria-toggle-field-name#matches took 0ms
+Measure runchecks_aria-toggle-field-name took 0ms
+Measure rule_aria-toggle-field-name took 0ms
+Measure rule_aria-tooltip-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_aria-tooltip-name#gather took 0ms
+Measure rule_aria-tooltip-name#matches took 0ms
+Measure rule_aria-tooltip-name took 0.09999996423721313ms
+Measure runchecks_aria-tooltip-name took 0ms
+Measure rule_aria-valid-attr-value#gather_axe.utils.isVisibleToScreenReaders took 1.5ms
+Measure rule_aria-valid-attr-value#gather took 1.5ms
+Measure rule_aria-valid-attr-value took 2.300000011920929ms
+Measure rule_aria-valid-attr-value#matches took 0.800000011920929ms
+Measure runchecks_aria-valid-attr-value took 0ms
+Measure rule_aria-valid-attr#gather_axe.utils.isVisibleToScreenReaders took 1.5ms
+Measure rule_aria-valid-attr#gather took 1.5ms
+Measure rule_aria-valid-attr took 2.199999988079071ms
+Measure rule_aria-valid-attr#matches took 0.699999988079071ms
+Measure runchecks_aria-valid-attr took 0ms
+Measure rule_autocomplete-valid#gather_axe.utils.isVisibleToScreenReaders took 1.5ms
+Measure rule_autocomplete-valid#gather took 1.5ms
+Measure rule_autocomplete-valid took 2.300000011920929ms
+Measure rule_autocomplete-valid#matches took 0.800000011920929ms
+Measure runchecks_autocomplete-valid took 0ms
+Measure rule_avoid-inline-spacing#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_avoid-inline-spacing#gather took 0ms
+Measure rule_avoid-inline-spacing#matches took 0ms
+Measure runchecks_avoid-inline-spacing took 0ms
+Measure rule_avoid-inline-spacing took 0ms
+Measure rule_blink#gather took 0ms
+Measure rule_blink#matches took 0ms
+Measure rule_blink took 0.10000002384185791ms
+Measure runchecks_blink took 0ms
+Measure rule_button-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_button-name#gather took 0ms
+Measure rule_button-name#matches took 0ms
+Measure runchecks_button-name took 0.19999998807907104ms
+Measure rule_button-name took 0.19999998807907104ms
+Measure rule_bypass#gather took 0.09999996423721313ms
+Measure rule_bypass took 9.199999988079071ms
+Measure rule_bypass#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_bypass#matches took 0ms
+Measure runchecks_bypass took 9.100000023841858ms
+Measure rule_color-contrast#gather took 0ms
+Measure rule_color-contrast#matches took 190.89999997615814ms
+Measure rule_color-contrast took 805.8999999761581ms
+Measure runchecks_color-contrast took 615ms
+Measure rule_definition-list#gather took 0.10000002384185791ms
+Measure rule_definition-list took 4.200000047683716ms
+Measure rule_definition-list#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_definition-list#matches took 0.10000002384185791ms
+Measure runchecks_definition-list took 4ms
+Measure rule_dlitem#gather took 0.2999999523162842ms
+Measure rule_dlitem took 4.899999976158142ms
+Measure rule_dlitem#gather_axe.utils.isVisibleToScreenReaders took 0.09999996423721313ms
+Measure rule_dlitem#matches took 0.10000002384185791ms
+Measure runchecks_dlitem took 4.399999976158142ms
+Measure rule_document-title#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_document-title#gather took 0ms
+Measure rule_document-title#matches took 0ms
+Measure rule_document-title took 0.10000002384185791ms
+Measure runchecks_document-title took 0ms
+Measure rule_duplicate-id-aria#gather took 0.3999999761581421ms
+Measure rule_duplicate-id-aria took 1.899999976158142ms
+Measure rule_duplicate-id-aria#matches took 1.399999976158142ms
+Measure runchecks_duplicate-id-aria took 0ms
+Measure rule_form-field-multiple-labels#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_form-field-multiple-labels#gather took 0ms
+Measure rule_form-field-multiple-labels#matches took 0ms
+Measure runchecks_form-field-multiple-labels took 0ms
+Measure rule_form-field-multiple-labels took 0ms
+Measure rule_frame-focusable-content#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_frame-focusable-content#gather took 0ms
+Measure rule_frame-focusable-content took 0.10000002384185791ms
+Measure rule_frame-focusable-content#matches took 0ms
+Measure runchecks_frame-focusable-content took 0ms
+Measure rule_frame-title-unique#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_frame-title-unique#gather took 0ms
+Measure rule_frame-title-unique#matches took 0ms
+Measure rule_frame-title-unique took 0.09999996423721313ms
+Measure runchecks_frame-title-unique took 0ms
+Measure rule_frame-title#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_frame-title#gather took 0ms
+Measure rule_frame-title#matches took 0ms
+Measure runchecks_frame-title took 0ms
+Measure rule_frame-title took 0ms
+Measure rule_html-has-lang#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_html-has-lang#gather took 0ms
+Measure rule_html-has-lang#matches took 0ms
+Measure runchecks_html-has-lang took 0.10000002384185791ms
+Measure rule_html-has-lang took 0.10000002384185791ms
+Measure rule_html-lang-valid#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_html-lang-valid#gather took 0ms
+Measure rule_html-lang-valid#matches took 0ms
+Measure runchecks_html-lang-valid took 0.09999996423721313ms
+Measure rule_html-lang-valid took 0.09999996423721313ms
+Measure rule_html-xml-lang-mismatch#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_html-xml-lang-mismatch#gather took 0ms
+Measure rule_html-xml-lang-mismatch#matches took 0ms
+Measure runchecks_html-xml-lang-mismatch took 0ms
+Measure rule_html-xml-lang-mismatch took 0ms
+Measure rule_image-alt#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_image-alt#gather took 0ms
+Measure rule_image-alt#matches took 0ms
+Measure rule_image-alt took 0.30000001192092896ms
+Measure runchecks_image-alt took 0.19999998807907104ms
+Measure rule_input-button-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_input-button-name#gather took 0ms
+Measure rule_input-button-name#matches took 0ms
+Measure runchecks_input-button-name took 0ms
+Measure rule_input-button-name took 0ms
+Measure rule_input-image-alt#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_input-image-alt#gather took 0ms
+Measure rule_input-image-alt#matches took 0ms
+Measure runchecks_input-image-alt took 0ms
+Measure rule_input-image-alt took 0ms
+Measure rule_label-content-name-mismatch#gather_axe.utils.isVisibleToScreenReaders took 2.199999988079071ms
+Measure rule_label-content-name-mismatch#gather took 2.199999988079071ms
+Measure rule_label-content-name-mismatch took 44.10000002384186ms
+Measure rule_label-content-name-mismatch#matches took 41.80000001192093ms
+Measure runchecks_label-content-name-mismatch took 0ms
+Measure rule_label#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_label#gather took 0ms
+Measure rule_label#matches took 0ms
+Measure runchecks_label took 0ms
+Measure rule_label took 0ms
+Measure rule_link-in-text-block#gather took 1.5999999642372131ms
+Measure rule_link-in-text-block took 106ms
+Measure rule_link-in-text-block#matches took 46.30000001192093ms
+Measure runchecks_link-in-text-block took 58.10000002384186ms
+Measure rule_link-name#gather took 2.699999988079071ms
+Measure rule_link-name took 63.09999996423721ms
+Measure rule_link-name#gather_axe.utils.isVisibleToScreenReaders took 0.8999999761581421ms
+Measure rule_link-name#matches took 0.10000002384185791ms
+Measure runchecks_link-name took 60.19999998807907ms
+Measure rule_list#gather took 0.20000004768371582ms
+Measure rule_list took 4.5ms
+Measure rule_list#gather_axe.utils.isVisibleToScreenReaders took 0.10000002384185791ms
+Measure rule_list#matches took 0.09999996423721313ms
+Measure runchecks_list took 4.199999988079071ms
+Measure rule_listitem#gather took 0.20000004768371582ms
+Measure rule_listitem took 4.400000035762787ms
+Measure rule_listitem#gather_axe.utils.isVisibleToScreenReaders took 0.10000002384185791ms
+Measure rule_listitem#matches took 0.09999996423721313ms
+Measure runchecks_listitem took 4.100000023841858ms
+Measure rule_marquee#gather took 0ms
+Measure rule_marquee#matches took 0ms
+Measure runchecks_marquee took 0ms
+Measure rule_marquee took 0ms
+Measure rule_meta-refresh#gather took 0ms
+Measure rule_meta-refresh#matches took 0ms
+Measure runchecks_meta-refresh took 0ms
+Measure rule_meta-refresh took 0ms
+Measure rule_meta-viewport#gather took 0ms
+Measure rule_meta-viewport#matches took 0ms
+Measure rule_meta-viewport took 0.09999996423721313ms
+Measure runchecks_meta-viewport took 0ms
+Measure rule_nested-interactive#gather_axe.utils.isVisibleToScreenReaders took 2.100000023841858ms
+Measure rule_nested-interactive#gather took 2.100000023841858ms
+Measure rule_nested-interactive took 10ms
+Measure rule_nested-interactive#matches took 7.800000011920929ms
+Measure runchecks_nested-interactive took 0.09999996423721313ms
+Measure rule_object-alt#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_object-alt#gather took 0ms
+Measure rule_object-alt#matches took 0ms
+Measure runchecks_object-alt took 0ms
+Measure rule_object-alt took 0ms
+Measure rule_role-img-alt#gather took 4.5ms
+Measure rule_role-img-alt took 4.600000023841858ms
+Measure rule_role-img-alt#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_role-img-alt#matches took 0ms
+Measure runchecks_role-img-alt took 0ms
+Measure rule_scrollable-region-focusable#gather took 5ms
+Measure rule_scrollable-region-focusable took 13.699999988079071ms
+Measure rule_scrollable-region-focusable#gather_axe.utils.isVisibleToScreenReaders took 1.699999988079071ms
+Measure rule_scrollable-region-focusable#matches took 8.699999988079071ms
+Measure runchecks_scrollable-region-focusable took 0ms
+Measure rule_select-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_select-name#gather took 0ms
+Measure rule_select-name#matches took 0ms
+Measure rule_select-name took 0.10000002384185791ms
+Measure runchecks_select-name took 0ms
+Measure rule_server-side-image-map#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_server-side-image-map#gather took 0ms
+Measure rule_server-side-image-map#matches took 0ms
+Measure runchecks_server-side-image-map took 0ms
+Measure rule_server-side-image-map took 0ms
+Measure rule_summary-name#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_summary-name#gather took 0ms
+Measure rule_summary-name#matches took 0ms
+Measure rule_summary-name took 0.09999996423721313ms
+Measure runchecks_summary-name took 0ms
+Measure rule_svg-img-alt#gather took 3.700000047683716ms
+Measure rule_svg-img-alt took 3.700000047683716ms
+Measure rule_svg-img-alt#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_svg-img-alt#matches took 0ms
+Measure runchecks_svg-img-alt took 0ms
+Measure rule_target-size#gather_axe.utils.isVisibleToScreenReaders took 1.699999988079071ms
+Measure rule_target-size#gather took 1.699999988079071ms
+Measure rule_target-size took 85.80000001192093ms
+Measure rule_target-size#matches took 58.10000002384186ms
+Measure runchecks_target-size took 25.899999976158142ms
+Measure rule_td-headers-attr#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_td-headers-attr#gather took 0ms
+Measure rule_td-headers-attr#matches took 0ms
+Measure rule_td-headers-attr took 0.5999999642372131ms
+Measure runchecks_td-headers-attr took 0.5ms
+Measure rule_th-has-data-cells#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_th-has-data-cells#gather took 0ms
+Measure rule_th-has-data-cells#matches took 0ms
+Measure runchecks_th-has-data-cells took 0.9000000357627869ms
+Measure rule_th-has-data-cells took 0.9000000357627869ms
+Measure rule_valid-lang#gather_axe.utils.isVisibleToScreenReaders took 0ms
+Measure rule_valid-lang#gather took 0ms
+Measure rule_valid-lang#matches took 0ms
+Measure runchecks_valid-lang took 0ms
+Measure rule_valid-lang took 0ms
+Measure rule_video-caption#gather_axe.utils.isVisibleToScreenReaders took 0.09999996423721313ms
+Measure rule_video-caption#gather took 0.09999996423721313ms
+Measure rule_video-caption took 0.09999996423721313ms
+Measure rule_video-caption#matches took 0ms
+Measure runchecks_video-caption took 0ms
+Measure rule_no-autoplay-audio#gather took 0ms
+Measure rule_no-autoplay-audio took 0.09999996423721313ms
+Measure rule_no-autoplay-audio#matches took 0ms
+Measure runchecks_no-autoplay-audio took 0ms
+Measure audit.after took 2.699999988079071ms
+Measure reporter took 75.69999998807907ms
+Measure axe took 1463ms
