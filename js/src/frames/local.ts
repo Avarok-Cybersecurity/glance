@@ -1,0 +1,142 @@
+// One window's pass (api-run.md lifecycle, steps 2, 4 and 5): the flattened-tree walk, the
+// core's rules, rules evaluated in JS, and the frames this window must have tested. Produces a
+// partial result; frames are contacted by the caller (messaging mode or the runPartial caller).
+import { pack } from '../collector/pack.js';
+import { collect, type Collected } from '../collector/walk.js';
+import { PageHost } from '../host/host.js';
+import type { Config, EffectiveRule } from '../api/config.js';
+import type { CoreEvaluated, CoreOptions, CoreOutput, CoreRelated, Engine } from '../api/core-types.js';
+import { environment } from '../api/environment.js';
+import type { NodeSpec } from '../api/reporter-types.js';
+import type { PhaseTimer } from '../api/timer.js';
+import { buildTree, type Tree } from '../utils/vnode.js';
+import { selectFrames, type FrameItem, type SplitContext } from './context.js';
+import { frameTestedRule } from './frame-tested.js';
+import { fromCore, specOf } from './from-core.js';
+import type { FrameContext, PartialResult, PartialRule } from './types.js';
+
+export interface PathFlags {
+  selectors: boolean;
+  ancestry: boolean;
+  xpath: boolean;
+  absolutePaths: boolean;
+}
+
+/** What the JS-evaluated rules need of the walk. */
+export interface CollectedPass {
+  collected: Collected;
+  packed: Uint8Array;
+  host: PageHost;
+  spec: (rows: readonly number[]) => NodeSpec[];
+  tree: () => Tree;
+}
+
+export interface LocalDeps {
+  win: Window;
+  config: Config;
+  engine: () => Engine;
+  jsRules: (pass: CollectedPass, rules: readonly EffectiveRule[], core: ReadonlyMap<string, CoreEvaluated[]>, page: boolean) => Promise<PartialRule[]>;
+}
+
+export interface FrameTarget {
+  element: Element;
+  context: FrameContext;
+  spec: NodeSpec;
+}
+
+export interface LocalResult {
+  partial: PartialResult;
+  /** The frames to contact, in document order (none with `iframes: false`). */
+  targets: FrameTarget[];
+}
+
+export interface LocalRequest {
+  split: SplitContext;
+  rules: readonly EffectiveRule[];
+  resultTypes: string[] | null;
+  flags: PathFlags;
+  elementRef: boolean;
+  iframes: boolean;
+}
+
+const isFrame = (n: Node): n is Element =>
+  n.nodeType === Node.ELEMENT_NODE && ((n as Element).localName === 'iframe' || (n as Element).localName === 'frame')
+  && (n as Element).namespaceURI === 'http://www.w3.org/1999/xhtml';
+
+function rests(doc: Document, items: readonly FrameItem[], el: Element): unknown[] {
+  return items.filter((f) => selectFrames(doc, f.frame).includes(el)).map((f) => f.rest);
+}
+
+export function frameContext(el: Element, include: unknown[], exclude: unknown[], whole: boolean): FrameContext {
+  const box = el.getBoundingClientRect();
+  return {
+    include: whole ? [] : include,
+    exclude,
+    initiator: false,
+    focusable: (el as HTMLElement).tabIndex >= 0,
+    size: { width: box.width, height: box.height },
+    page: whole,
+  };
+}
+
+/** Frames in context: wholly included frame elements, and frames a frame selector names. */
+export function frameTargets(doc: Document, split: SplitContext, c: Collected): { row: number; element: Element; context: FrameContext }[] {
+  const out: { row: number; element: Element; context: FrameContext }[] = [];
+  c.nodes.forEach((n, row) => {
+    if (!isFrame(n)) return;
+    const whole = c.tables.nodes.ctx[row] === 1;
+    const include = rests(doc, split.frameIncludes, n);
+    if (!whole && include.length === 0) return;
+    out.push({ row, element: n, context: frameContext(n, include, rests(doc, split.frameExcludes, n), whole) });
+  });
+  return out;
+}
+
+export async function localPass(deps: LocalDeps, req: LocalRequest, timer: PhaseTimer): Promise<LocalResult> {
+  const doc = deps.win.document;
+  const collected = timer.phase('collect', () => collect(doc, req.split.resolved.sets));
+  const packed = pack(collected.tables, collected.strings);
+  const host = new PageHost(deps.win, collected.nodes, collected.rows);
+  const engine = deps.engine();
+  const specCtx = { nodes: collected.nodes, noHtml: deps.config.noHtml, elementRef: req.elementRef };
+  const spec = (rows: readonly number[]): NodeSpec[] => {
+    if (rows.length === 0) return [];
+    const out = JSON.parse(engine.paths(packed, JSON.stringify(req.flags), Uint32Array.from(rows))) as CoreRelated[];
+    return out.map((r) => specOf(specCtx, r));
+  };
+  let tree: Tree | null = null;
+  const pass: CollectedPass = {
+    collected, packed, host, spec,
+    tree: () => (tree ??= buildTree(collected, doc.documentElement)),
+  };
+  const toCore = req.rules.filter((r) => r.layer === 'core' || (r.layer === 'js' && r.builtin !== null));
+  const core: CoreOptions = {
+    rules: toCore.map((r) => {
+      if (r.impact === null) throw new Error(`glance: built-in rule ${r.id} without an impact`);
+      return { id: r.id, impact: r.impact, reviewOnFail: r.reviewOnFail, raw: r.layer === 'js' };
+    }),
+    checks: Object.fromEntries(toCore.flatMap((r) => (r.builtin?.checks ?? []).map((c) => [c.id, deps.config.checkSettings(c.id)]))),
+    page: req.split.resolved.page,
+    ...req.flags,
+    resultTypes: req.resultTypes,
+  };
+  const out = timer.phase('evaluate', () => JSON.parse(engine.run(packed, JSON.stringify(core), host)) as CoreOutput);
+  const evaluated = new Map(out.rules.flatMap((r) => (r.evaluated === undefined ? [] : [[r.id, r.evaluated] as const])));
+  const classified = { rules: out.rules.filter((r) => r.evaluated === undefined) };
+  const reviewOnFail = new Map(req.rules.map((r) => [r.id, r.reviewOnFail]));
+  const jsRules = req.rules.filter((r) => r.layer === 'js' && (r.builtin === null || evaluated.has(r.id)));
+  const fromJs = await deps.jsRules(pass, jsRules, evaluated, req.split.resolved.page);
+  const byId = new Map<string, PartialRule>([...fromCore(specCtx, classified, reviewOnFail), ...fromJs].map((r) => [r.id, r]));
+
+  const found = frameTargets(doc, req.split, collected);
+  const specs = spec(found.map((f) => f.row));
+  const all: FrameTarget[] = found.map((f, i) => ({ element: f.element, context: f.context, spec: specs[i] as NodeSpec }));
+  const results: PartialRule[] = [];
+  for (const r of req.rules) {
+    const got = r.layer === 'api' ? frameTestedRule(r, all, req.iframes) : byId.get(r.id);
+    if (got !== undefined) results.push(got);
+  }
+  const tested = req.iframes ? all : [];
+  const partial: PartialResult = { results, frames: tested.map((t) => t.spec), environmentData: environment(deps.win) };
+  return { partial, targets: tested };
+}

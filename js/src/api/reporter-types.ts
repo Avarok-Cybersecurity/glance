@@ -16,7 +16,8 @@ export interface NodeSpec {
 export interface RawCheck {
   id: string;
   data: unknown;
-  impact: string;
+  /** Absent when neither the rule nor the check has an impact. */
+  impact?: string;
   message: string;
   relatedNodes: NodeSpec[];
 }
@@ -44,8 +45,8 @@ export interface RawRule {
   pageLevel: boolean;
   impact: string | null;
   tags: readonly string[];
-  description: string;
-  help: string;
+  description: string | undefined;
+  help: string | undefined;
   helpUrl: string;
   error?: RuleError;
   inapplicable: never[];

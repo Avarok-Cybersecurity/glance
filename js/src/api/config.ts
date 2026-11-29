@@ -1,8 +1,13 @@
-// The engine configuration of this window: rules.json defaults plus configure() overrides.
-import type { Impact, RuleEntry } from '../generated/rules.js';
-import { BUILTIN_RULES, checkEntry } from './meta.js';
+// The engine configuration of this window: rules.json defaults plus configure() overrides,
+// custom rules and checks, and the locale.
+import type { CheckGroup, Impact, RuleEntry } from '../generated/rules.js';
+import type { CustomCheck, CustomRule } from './custom-types.js';
+import { Locale } from './locale.js';
+import { BUILTIN_RULES, RULES_FILE } from './meta.js';
+import type { ResolvedMessages, SummaryHeaders } from './messages.js';
 import type { ReporterFn } from './reporter-types.js';
 
+/** Fields configure() may change on a built-in rule. */
 export interface RuleOverride {
   enabled?: boolean;
   impact?: Impact;
@@ -11,25 +16,38 @@ export interface RuleOverride {
   description?: string;
   help?: string;
   helpUrl?: string;
+  checks?: CheckRef[];
 }
 
-export interface CheckOverride {
-  enabled?: boolean;
-  options?: unknown;
+export interface CheckRef {
+  id: string;
+  group: CheckGroup;
 }
 
-/** A rule as it currently behaves: rules.json merged with its override. */
+/**
+ * A rule as it currently behaves. `layer` says who evaluates it: the core (`core`), the API
+ * layer's own built-in (`api`, frame-tested), or JS checks over nodes the core or the rule's
+ * selector supplies (`js`: custom rules, and built-in rules whose checks include JS ones).
+ */
 export interface EffectiveRule {
   id: string;
-  entry: RuleEntry;
+  builtin: RuleEntry | null;
+  custom: CustomRule | null;
+  layer: 'core' | 'api' | 'js';
   tags: readonly string[];
-  impact: Impact;
+  actIds: readonly string[];
+  impact: Impact | null;
   enabled: boolean;
   reviewOnFail: boolean;
-  description: string;
-  help: string;
+  pageLevel: boolean;
+  description: string | undefined;
+  help: string | undefined;
   helpUrl: string | undefined;
+  checks: readonly CheckRef[];
 }
+
+const sameChecks = (a: readonly CheckRef[], b: readonly CheckRef[]): boolean =>
+  a.length === b.length && a.every((c, i) => c.id === b[i]?.id && c.group === b[i]?.group);
 
 export class Config {
   brand = 'axe';
@@ -38,7 +56,9 @@ export class Config {
   noHtml = false;
   allowedOrigins: string[] = ['<same_origin>'];
   readonly rules = new Map<string, RuleOverride>();
-  readonly checks = new Map<string, CheckOverride>();
+  readonly checks = new Map<string, CustomCheck>();
+  readonly customRules = new Map<string, CustomRule>();
+  readonly locale = new Locale();
 
   reset(): void {
     this.brand = 'axe';
@@ -48,6 +68,8 @@ export class Config {
     this.allowedOrigins = ['<same_origin>'];
     this.rules.clear();
     this.checks.clear();
+    this.customRules.clear();
+    this.locale.reset();
   }
 
   helpUrl(rule: EffectiveRule): string {
@@ -56,25 +78,86 @@ export class Config {
     return `https://dequeuniversity.com/rules/${this.brand}/${major}.${minor}/${rule.id}?application=${this.application}`;
   }
 
-  effectiveRules(): EffectiveRule[] {
-    return BUILTIN_RULES.map((entry) => {
-      const o = this.rules.get(entry.id) ?? {};
-      return {
-        id: entry.id,
-        entry,
-        tags: o.tags ?? entry.tags,
-        impact: o.impact ?? entry.impact,
-        enabled: o.enabled ?? entry.enabled,
-        reviewOnFail: o.reviewOnFail ?? false,
-        description: o.description ?? entry.description,
-        help: o.help ?? entry.help,
-        helpUrl: o.helpUrl,
-      };
-    });
+  /** A check evaluated in JS: a custom check, a built-in given a function, or an unknown id. */
+  isJsCheck(id: string): boolean {
+    return typeof this.checks.get(id)?.evaluate === 'function' || !(id in RULES_FILE.checks);
   }
 
+  private builtin(entry: RuleEntry): EffectiveRule {
+    const o = this.rules.get(entry.id) ?? {};
+    const own: CheckRef[] = entry.checks.map((c) => ({ id: c.id, group: c.group }));
+    const checks = o.checks ?? own;
+    const js = !sameChecks(checks, own) || checks.some((c) => this.isJsCheck(c.id));
+    const text = this.locale.rule(entry.id);
+    return {
+      id: entry.id,
+      builtin: entry,
+      custom: null,
+      layer: entry.layer === 'api' ? 'api' : js ? 'js' : 'core',
+      tags: o.tags ?? entry.tags,
+      actIds: entry.actIds,
+      impact: o.impact ?? entry.impact,
+      enabled: o.enabled ?? entry.enabled,
+      reviewOnFail: o.reviewOnFail ?? false,
+      pageLevel: entry.pageLevel,
+      description: o.description ?? text?.description ?? entry.description,
+      help: o.help ?? text?.help ?? entry.help,
+      helpUrl: o.helpUrl,
+      checks,
+    };
+  }
+
+  private customRule(r: CustomRule): EffectiveRule {
+    const text = this.locale.rule(r.id);
+    return {
+      id: r.id,
+      builtin: null,
+      custom: r,
+      layer: 'js',
+      tags: r.tags,
+      actIds: r.actIds,
+      impact: r.impact,
+      enabled: r.enabled,
+      reviewOnFail: r.reviewOnFail,
+      pageLevel: r.pageLevel,
+      description: text?.description ?? r.description,
+      help: text?.help ?? r.help,
+      helpUrl: r.helpUrl,
+      checks: r.checks,
+    };
+  }
+
+  /** Built-in rules in registry order, then custom rules in the order added. */
+  effectiveRules(): EffectiveRule[] {
+    const custom = [...this.customRules.values()].map((r) => this.customRule(r));
+    return [...BUILTIN_RULES.map((e) => this.builtin(e)), ...custom];
+  }
+
+  /** A check's messages: the locale over configured metadata over rules.json. */
+  checkMessages(id: string): ResolvedMessages {
+    const own = RULES_FILE.checks[id]?.messages;
+    const meta = this.checks.get(id)?.messages;
+    const loc = this.locale.check(id);
+    return {
+      pass: loc?.pass ?? meta?.pass ?? own?.pass,
+      fail: loc?.fail ?? meta?.fail ?? own?.fail,
+      incomplete: loc?.incomplete ?? meta?.incomplete ?? own?.incomplete,
+    };
+  }
+
+  summaryHeaders(): SummaryHeaders {
+    return {
+      all: this.locale.failureSummary('all') ?? RULES_FILE.failureSummaries.all,
+      any: this.locale.failureSummary('any') ?? RULES_FILE.failureSummaries.any,
+    };
+  }
+
+  /** Settings the core needs for a built-in check: enabled flag and options. */
   checkSettings(id: string): { enabled: boolean; options: unknown } {
-    const o = this.checks.get(id) ?? {};
-    return { enabled: o.enabled ?? true, options: 'options' in o ? o.options : checkEntry(id).options };
+    const o = this.checks.get(id);
+    const builtin = RULES_FILE.checks[id];
+    if (builtin === undefined && o === undefined) throw new Error(`glance: no check ${id}`);
+    const options = o !== undefined && 'options' in o ? o.options : (builtin?.options ?? null);
+    return { enabled: o?.enabled ?? true, options };
   }
 }

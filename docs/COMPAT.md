@@ -103,6 +103,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `duplicate-id-aria` | critical | yes | planned |  |
 | `form-field-multiple-labels` | moderate | yes | planned |  |
 | `frame-focusable-content` | serious | yes | planned |  |
+| `frame-tested` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `frame-title-unique` | serious | yes | planned |  |
 | `frame-title` | serious | yes | planned |  |
 | `html-has-lang` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |

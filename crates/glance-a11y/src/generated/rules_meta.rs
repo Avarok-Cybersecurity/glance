@@ -2,9 +2,10 @@
 
 use crate::engine::meta::{CheckMeta, CheckRef, Group, Impact, RuleMeta};
 
-/// Every MVP rule, in registry order.
+/// Every rule in rules.json, in registry order. `implemented` means implemented in the core;
+/// rules of the API layer (`layer: "api"`) are evaluated in JS and never reach the core.
 #[rustfmt::skip]
-pub const RULES: [RuleMeta; 70] = [
+pub const RULES: [RuleMeta; 71] = [
     RuleMeta { id: "area-alt", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-allowed-attr", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-braille-equivalent", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -41,6 +42,7 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "duplicate-id-aria", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "form-field-multiple-labels", impact: Impact::Moderate, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "frame-focusable-content", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "frame-tested", impact: Impact::Critical, page_level: false, implemented: false, checks: &[CheckRef { id: "frame-tested", group: Group::All }] },
     RuleMeta { id: "frame-title-unique", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "frame-title", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "html-has-lang", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "has-lang", group: Group::Any }] },
@@ -79,7 +81,8 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 3] = [
+pub const CHECKS: [CheckMeta; 4] = [
+    CheckMeta { id: "frame-tested", default_options: "null" },
     CheckMeta { id: "doc-has-title", default_options: "null" },
     CheckMeta { id: "has-lang", default_options: "{\"attributes\":[\"lang\",\"xml:lang\"]}" },
     CheckMeta { id: "is-on-screen", default_options: "null" },

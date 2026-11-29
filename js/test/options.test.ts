@@ -39,8 +39,11 @@ describe('runOnly normalisation (options-run.md)', () => {
 });
 
 function rule(id: string, tags: string[], enabled: boolean): EffectiveRule {
-  const entry = BUILTIN_RULES[0];
-  return { id, entry, tags, impact: 'serious', enabled, reviewOnFail: false, description: '', help: '', helpUrl: undefined };
+  const builtin = BUILTIN_RULES[0] ?? null;
+  return {
+    id, builtin, custom: null, layer: 'core', tags, actIds: [], impact: 'serious', enabled, reviewOnFail: false,
+    pageLevel: false, description: '', help: '', helpUrl: undefined, checks: [],
+  };
 }
 
 describe('rule selection', () => {
