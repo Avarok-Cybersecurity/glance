@@ -120,7 +120,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `listitem` | serious | yes | planned |  |
 | `marquee` | serious | yes | planned |  |
 | `meta-refresh` | critical | yes | planned |  |
-| `meta-viewport` | moderate | yes | planned |  |
+| `meta-viewport` | moderate | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `nested-interactive` | serious | yes | planned |  |
 | `no-autoplay-audio` | moderate | yes | planned |  |
 | `object-alt` | serious | yes | planned |  |

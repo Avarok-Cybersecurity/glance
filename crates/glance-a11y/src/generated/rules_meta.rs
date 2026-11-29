@@ -59,7 +59,7 @@ pub const RULES: [RuleMeta; 71] = [
     RuleMeta { id: "listitem", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "marquee", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "meta-refresh", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: false, checks: &[] },
-    RuleMeta { id: "meta-viewport", impact: Impact::Moderate, page_level: false, top_window_only: false, implemented: false, checks: &[] },
+    RuleMeta { id: "meta-viewport", impact: Impact::Moderate, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "meta-viewport", group: Group::Any }] },
     RuleMeta { id: "nested-interactive", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "no-autoplay-audio", impact: Impact::Moderate, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "object-alt", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
@@ -81,7 +81,7 @@ pub const RULES: [RuleMeta; 71] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 13] = [
+pub const CHECKS: [CheckMeta; 14] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
@@ -93,6 +93,7 @@ pub const CHECKS: [CheckMeta; 13] = [
     CheckMeta { id: "has-lang", default_options: "{\"attributes\":[\"lang\",\"xml:lang\"]}" },
     CheckMeta { id: "implicit-label", default_options: "null" },
     CheckMeta { id: "is-on-screen", default_options: "null" },
+    CheckMeta { id: "meta-viewport", default_options: "{\"scaleMinimum\":2}" },
     CheckMeta { id: "non-empty-title", default_options: "null" },
     CheckMeta { id: "presentational-role", default_options: "null" },
 ];

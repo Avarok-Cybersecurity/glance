@@ -2,6 +2,7 @@
 //! by hand or from a recording). Dev-only; never compiled into the library.
 #![allow(dead_code, unused_imports)]
 
+pub mod outcome;
 pub mod replay;
 pub mod text;
 

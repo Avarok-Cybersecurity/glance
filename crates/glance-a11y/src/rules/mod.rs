@@ -6,6 +6,7 @@ pub mod buttons_links;
 pub mod checks;
 pub mod document;
 pub mod images;
+pub mod layout;
 pub mod lists_text;
 
 use crate::engine::rule::Rule;
@@ -16,5 +17,6 @@ pub const ALL: &[&Rule] = &[
     &document::document_title::RULE,
     &document::html_has_lang::RULE,
     &images::image_alt::RULE,
+    &layout::meta_viewport::RULE,
     &lists_text::blink::RULE,
 ];
