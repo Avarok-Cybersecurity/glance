@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAxe } from '../src/api/index.js';
 
-const make = () => createAxe({ win: null, loadEngine: () => Promise.reject(new Error('unused')), log: () => undefined });
+const make = () => createAxe({ win: null, engine: () => { throw new Error('unused'); }, log: () => undefined });
 const helpUrl = (axe: ReturnType<typeof make>): unknown =>
   axe.getRules().find((r) => r.ruleId === 'blink')?.helpUrl;
 
@@ -36,9 +36,10 @@ describe('configure (api-configure.md)', () => {
 
   it('fails fast on what glance cannot honour yet', () => {
     const axe = make();
-    expect(() => axe.configure({ rules: [{ id: 'my-rule', selector: 'p' }] })).toThrow(/does not support custom rules/);
     expect(() => axe.configure({ standards: {} })).toThrow('glance does not support standards overrides yet');
-    expect(() => axe.configure({ locale: {} })).toThrow(/does not support locale/);
+    expect(() => axe.configure({ rules: [{ id: 'blink', selector: 'p' }] })).toThrow(/overriding `selector` of built-in rule `blink`/);
+    expect(() => axe.configure({ checks: [{ id: 'c', evaluate: 'has-alt' }] })).toThrow(ReferenceError);
+    expect(() => axe.configure({ locale: { rules: { 'no-such-rule': { help: 'x' } } } })).toThrow();
   });
 
   it.each([['4.0.0', null], ['4.14.0', null], ['4.14.1', null],
@@ -70,12 +71,25 @@ describe('getRules and reporters (api-reporters.md)', () => {
   it('lists only implemented rules, keys in order, OR tag filter, exact case', () => {
     const axe = make();
     const all = axe.getRules();
-    expect(all.map((r) => r.ruleId)).toEqual(['blink', 'button-name', 'document-title', 'html-has-lang', 'image-alt']);
+    expect(all.map((r) => r.ruleId)).toEqual(['blink', 'button-name', 'document-title', 'frame-tested', 'html-has-lang', 'image-alt']);
     expect(Object.keys(all[1])).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
     expect(Object.keys(all[0])).not.toContain('actIds');
     expect(axe.getRules(['wcag242', 'wcag222']).map((r) => r.ruleId)).toEqual(['blink', 'document-title']);
     expect(axe.getRules(['WCAG2A'])).toEqual([]);
-    expect(axe.getRules([])).toHaveLength(5);
+    expect(axe.getRules([])).toHaveLength(6);
+  });
+
+  it('lists custom rules after the built-ins and applies locale help', () => {
+    const axe = make();
+    axe.configure({ checks: [{ id: 'my-check', evaluate: () => true }], rules: [{ id: 'my-rule', selector: 'p', any: ['my-check'], tags: ['custom'], metadata: { help: 'Mine' } }] });
+    expect(axe.getRules().map((r) => r.ruleId).at(-1)).toBe('my-rule');
+    expect(axe.getRules(['custom'])[0]?.help).toBe('Mine');
+    axe.configure({ locale: { rules: { blink: { help: 'Pas de blink' } } } });
+    expect(axe.getRules().find((r) => r.ruleId === 'blink')?.help).toBe('Pas de blink');
+    axe.resetLocale();
+    expect(axe.getRules().find((r) => r.ruleId === 'blink')?.help).not.toBe('Pas de blink');
+    axe.reset();
+    expect(axe.getRules().map((r) => r.ruleId)).not.toContain('my-rule');
   });
 
   it('registers the five built-in reporters and falls back for unknown names', () => {

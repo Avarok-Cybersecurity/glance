@@ -143,4 +143,10 @@ Launch list: upload assets/og-image.png as the GitHub social preview (no API).
 - Phase 4 build (started 2026-11-29). Implementers (clean side, Opus, brief:
   docs/design/implementer-brief.md): V = vertical slice (schema, engine, wasm, JS API, harness,
   3 rules) in ~/avarok/glance-wt/slice; T = ARIA tables, colour maths, language tags in
-  ~/avarok/glance-wt/tables. Next: facts agent, then rule agents in parallel.
+  ~/avarok/glance-wt/tables. Both merged (T into main locally; V's slice plus CI fix PR #1, CI green
+  on first run). F = shared facts + image-alt, button-name (PR #5, green first run, merged).
+  Running 2026-11-29: A2 (rest of JS API, frames) on `api`; rule agents r-aria (14), r-names (16),
+  r-struct (28), r-contrast (color-contrast + speed), r-select (target fidelity). Queued: r-visual
+  (target-size, link-in-text-block, avoid-inline-spacing, css-orientation-lock,
+  scrollable-region-focusable, meta-viewport).
+- Repo: github.com/Avarok-Cybersecurity/glance, PRIVATE, created 2026-11-29.

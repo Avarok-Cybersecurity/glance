@@ -5,6 +5,7 @@
 mod escape;
 mod feature;
 mod index;
+mod lookup;
 mod matcher;
 mod paths;
 mod step;
@@ -17,6 +18,7 @@ use alloc::vec::Vec;
 use core::cell::{OnceCell, RefCell};
 
 use index::Index;
+pub use lookup::{PathFlags, paths_json};
 pub use matcher::{AttrOp, Complex, Compound};
 
 use crate::engine::RunOptions;
@@ -38,12 +40,24 @@ pub struct Paths<'a> {
 
 impl<'a> Paths<'a> {
     pub fn new(snap: &'a Snapshot, o: &RunOptions) -> Self {
+        Self::from_flags(
+            snap,
+            &PathFlags {
+                selectors: o.selectors,
+                ancestry: o.ancestry,
+                xpath: o.xpath,
+                absolute_paths: o.absolute_paths,
+            },
+        )
+    }
+
+    pub fn from_flags(snap: &'a Snapshot, f: &PathFlags) -> Self {
         Self {
             snap,
-            selectors: o.selectors,
-            ancestry: o.ancestry,
-            xpath: o.xpath,
-            absolute: o.absolute_paths,
+            selectors: f.selectors,
+            ancestry: f.ancestry,
+            xpath: f.xpath,
+            absolute: f.absolute_paths,
             index: OnceCell::new(),
             steps: RefCell::new(BTreeMap::new()),
         }

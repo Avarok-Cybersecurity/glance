@@ -1,6 +1,8 @@
 // Loads conformance/cases/<rule>/<name>.html, each with an optional <name>.json sidecar
-// { configure?, context?, options? } used in the per-rule mode. conformance/cases/facts/ is not
-// a rule: it holds pages recorded for the core's facts tests (crates/glance-a11y/tests/
+// { configure?, context?, options?, rules?, frames? } used in the per-rule modes. `rules` names the
+// rules a directory that is not a rule id (frames/) runs; `frames` maps URLs to the HTML served
+// for them, so a case can hold same-origin and cross-origin frames. conformance/cases/facts/ is
+// not a rule: it holds pages recorded for the core's facts tests (crates/glance-a11y/tests/
 // facts_recorded.rs, browser-free), so its pages run in the default mode only (run.mjs), where
 // every rule glance implements reports on them, selectors included. `--rule facts` selects them.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
