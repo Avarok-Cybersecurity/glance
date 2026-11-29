@@ -16,6 +16,9 @@ pub struct RuleRun {
     pub id: String,
     pub impact: Impact,
     pub review_on_fail: bool,
+    /// Report every applicable node with its raw check values instead of classifying them,
+    /// for rules whose check list also holds checks evaluated in JS (super::external).
+    pub raw: bool,
 }
 
 /// A check's effective settings.
@@ -44,6 +47,8 @@ pub struct RunOptions {
     pub checks: BTreeMap<String, CheckRun>,
     /// The context is the whole page, so page-level rules run.
     pub page: bool,
+    /// This window is the one the run started in; frames are tested with `false`.
+    pub initiator: bool,
     pub selectors: bool,
     pub ancestry: bool,
     pub xpath: bool,
@@ -71,6 +76,7 @@ impl RunOptions {
                 id: String::from(*id),
                 impact: meta.impact,
                 review_on_fail: false,
+                raw: false,
             });
             for c in meta.checks {
                 let cm = super::meta::check_meta(c.id)
@@ -90,6 +96,7 @@ impl RunOptions {
             rules,
             checks,
             page: true,
+            initiator: true,
             selectors: true,
             ancestry: false,
             xpath: false,

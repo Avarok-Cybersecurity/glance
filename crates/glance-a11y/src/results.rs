@@ -4,7 +4,7 @@
 
 use alloc::string::String;
 use alloc::vec::Vec;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::engine::meta::Impact;
@@ -27,7 +27,7 @@ pub enum RuleResult {
     Inapplicable,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum NodeResult {
     Passed,
@@ -79,6 +79,24 @@ pub struct RuleErrorOut {
     pub node: u32,
 }
 
+/// A check's raw value on an applicable node of a `raw` rule (`null` = cannot tell).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct EvaluatedCheckOut {
+    pub id: &'static str,
+    pub group: crate::engine::meta::Group,
+    pub result: Option<bool>,
+    pub data: Value,
+    pub related: Vec<RelatedOut>,
+}
+
+/// An applicable node of a `raw` rule, with every enabled check's value in declared order.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct EvaluatedOut {
+    #[serde(flatten)]
+    pub node: RelatedOut,
+    pub checks: Vec<EvaluatedCheckOut>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuleOut {
@@ -91,6 +109,9 @@ pub struct RuleOut {
     pub passes: Vec<NodeOut>,
     pub incomplete: Vec<NodeOut>,
     pub violations: Vec<NodeOut>,
+    /// `raw` rules only: the applicable nodes, unclassified; the groups stay empty.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub evaluated: Option<Vec<EvaluatedOut>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

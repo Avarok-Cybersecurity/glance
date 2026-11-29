@@ -1,0 +1,1 @@
+{"rules": ["blink", "document-title", "frame-tested", "html-has-lang"], "frames": {"http://main.test/a.html": "<!doctype html><html><head></head><body><blink>in frame</blink></body></html>"}}

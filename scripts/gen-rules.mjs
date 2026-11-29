@@ -8,6 +8,7 @@ const file = readJson('rules.json');
 const out = new Outputs('gen-rules.mjs');
 const IMPACTS = ['minor', 'moderate', 'serious', 'critical'];
 const GROUPS = ['any', 'all', 'none'];
+const LAYERS = ['core', 'api'];
 
 function validate() {
   const seen = new Set();
@@ -16,6 +17,9 @@ function validate() {
     if (seen.has(r.id)) throw new Error(`rules.json: duplicate rule ${r.id}`);
     seen.add(r.id);
     if (!IMPACTS.includes(r.impact)) throw new Error(`rules.json: ${r.id}: bad impact ${r.impact}`);
+    if (typeof r.topWindowOnly !== 'boolean') throw new Error(`rules.json: ${r.id}: topWindowOnly must be a boolean`);
+    if (!LAYERS.includes(r.layer)) throw new Error(`rules.json: ${r.id}: bad layer ${r.layer}`);
+    if (r.layer === 'api' && !r.implemented) throw new Error(`rules.json: ${r.id}: an api-layer rule must be implemented`);
     if (r.implemented && r.checks.length === 0) throw new Error(`rules.json: ${r.id}: implemented without checks`);
     if (!r.implemented && r.checks.length > 0) throw new Error(`rules.json: ${r.id}: checks on an unimplemented rule`);
     for (const c of r.checks) {
@@ -32,7 +36,7 @@ function validate() {
 function rust() {
   const rules = file.rules.map((r) => {
     const checks = r.checks.map((c) => `CheckRef { id: ${rustStr(c.id)}, group: Group::${pascal(c.group)} }`);
-    return `    RuleMeta { id: ${rustStr(r.id)}, impact: Impact::${pascal(r.impact)}, page_level: ${r.pageLevel}, implemented: ${r.implemented}, checks: &[${checks.join(', ')}] },`;
+    return `    RuleMeta { id: ${rustStr(r.id)}, impact: Impact::${pascal(r.impact)}, page_level: ${r.pageLevel}, top_window_only: ${r.topWindowOnly}, implemented: ${r.implemented && r.layer === 'core'}, checks: &[${checks.join(', ')}] },`;
   });
   const checks = Object.entries(file.checks).map(
     ([id, c]) => `    CheckMeta { id: ${rustStr(id)}, default_options: ${rustStr(JSON.stringify(c.options))} },`,
@@ -40,7 +44,8 @@ function rust() {
   return `${banner('scripts/gen-rules.mjs', 'rules.json', '//!')}
 use crate::engine::meta::{CheckMeta, CheckRef, Group, Impact, RuleMeta};
 
-/// Every MVP rule, in registry order.
+/// Every rule in rules.json, in registry order. \`implemented\` means implemented in the core;
+/// rules of the API layer (\`layer: "api"\`) are evaluated in JS and never reach the core.
 #[rustfmt::skip]
 pub const RULES: [RuleMeta; ${file.rules.length}] = [
 ${rules.join('\n')}
@@ -60,6 +65,7 @@ function ts() {
   return `${banner('scripts/gen-rules.mjs', 'rules.json', '//')}
 export type Impact = ${union(IMPACTS)};
 export type CheckGroup = ${union(GROUPS)};
+export type RuleLayer = ${union(LAYERS)};
 export type RuleId = ${union(file.rules.map((r) => r.id))};
 export type ImplementedRuleId = ${union(implemented)};
 export type CheckId = ${union(Object.keys(file.checks))};
@@ -84,9 +90,13 @@ export interface RuleEntry {
   readonly impact: Impact;
   readonly enabled: boolean;
   readonly pageLevel: boolean;
+  /** Applies only in the window the run started in, never inside frames. */
+  readonly topWindowOnly: boolean;
   readonly actIds: readonly string[];
   readonly description: string;
   readonly help: string;
+  /** Where the rule is evaluated: the wasm core, or the JS API layer (frame-tested). */
+  readonly layer: RuleLayer;
   readonly implemented: boolean;
   readonly checks: ReadonlyArray<{ readonly id: CheckId; readonly group: CheckGroup }>;
 }

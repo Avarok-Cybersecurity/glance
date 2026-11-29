@@ -7,7 +7,8 @@ export const NO_INCLUDE = 'No elements found for include in page Context';
 const FROM_FRAMES_SAME_OBJECT =
   `Invalid context; fromFrames must be used inside include or exclude. It should not be on the same object.${SEE}`;
 const SHADOW_IN_FRAME = `Invalid context; shadow selector must be inside fromFrame instead${SEE}`;
-const FRAMES_UNSUPPORTED = 'glance does not test frame content yet; select elements of this document only';
+// Frame selectors are split off by js/src/frames/context.ts before this resolver runs.
+const FRAME_PATH_HERE = 'glance: a frame selector reached the single-document context resolver';
 
 export interface ResolvedContext {
   sets: ContextSets;
@@ -60,13 +61,13 @@ function resolveItem(doc: Document, item: unknown): Node[] {
   if (isNodeLike(item)) return item === doc || (item.isConnected && item.ownerDocument === doc) ? [item] : [];
   if (typeof item === 'string') return Array.from(doc.querySelectorAll(item));
   if (Array.isArray(item)) {
-    if (item.length > 1) throw new Error(FRAMES_UNSUPPORTED);
+    if (item.length > 1) throw new TypeError(FRAME_PATH_HERE);
     return item.length === 0 ? [] : selectorLevel(doc, item[0]);
   }
   if (isObj(item) && 'fromShadowDom' in item) return selectorLevel(doc, item);
   if (isObj(item) && 'fromFrames' in item) {
     const frames = items(item.fromFrames);
-    if (frames.length > 1) throw new Error(FRAMES_UNSUPPORTED);
+    if (frames.length > 1) throw new TypeError(FRAME_PATH_HERE);
     return frames.length === 0 ? [] : selectorLevel(doc, frames[0]);
   }
   // A plain object in a list tested the whole document in the reference (options-context.md).

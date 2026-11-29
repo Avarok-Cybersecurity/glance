@@ -1,0 +1,1 @@
+{"options": {"iframes": false, "runOnly": {"type": "rule", "values": ["blink", "document-title", "frame-tested", "html-has-lang"]}}}

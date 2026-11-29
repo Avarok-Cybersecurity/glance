@@ -1,0 +1,1 @@
+{"rules": ["blink", "document-title", "frame-tested", "html-has-lang"], "frames": {"http://other.test/b.html": "<!doctype html><html><head></head><body><blink>in frame</blink></body></html>"}, "configure": {"allowedOrigins": ["<unsafe_all_origins>"]}}

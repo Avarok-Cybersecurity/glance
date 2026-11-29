@@ -1,7 +1,7 @@
 // Message templates (results-semantics.md): ${data}, ${data.prop}, singular/plural by array
 // length, and messageKey maps with a default.
 import type { MessageTemplate } from '../generated/rules.js';
-import { RULES_FILE, checkEntry } from './meta.js';
+import { RULES_FILE } from './meta.js';
 
 export type Outcome = 'passed' | 'failed' | 'cantTell';
 
@@ -32,21 +32,33 @@ export function render(t: MessageTemplate, data: unknown): string {
   });
 }
 
-export function checkMessage(checkId: string, outcome: Outcome, data: unknown): string {
-  const m = checkEntry(checkId).messages;
-  if (outcome === 'passed') return render(m.pass, data);
-  if (outcome === 'failed') return render(m.fail, data);
-  return m.incomplete === undefined ? RULES_FILE.incompleteFallback : render(m.incomplete, data);
+export interface ResolvedMessages {
+  pass: MessageTemplate | undefined;
+  fail: MessageTemplate | undefined;
+  incomplete: MessageTemplate | undefined;
+}
+
+/** A check's message for an outcome; a missing message falls back to glance's generic text. */
+export function checkMessage(m: ResolvedMessages, outcome: Outcome, data: unknown): string {
+  const t = outcome === 'passed' ? m.pass : outcome === 'failed' ? m.fail : m.incomplete;
+  return t === undefined ? RULES_FILE.incompleteFallback : render(t, data);
 }
 
 interface Listed { readonly message: string }
 
+export interface SummaryHeaders {
+  readonly all: string;
+  readonly any: string;
+}
+
 /** failureSummary: "fix all" (none, then all) before "fix any", each line indented. */
-export function failureSummary(any: readonly Listed[], all: readonly Listed[], none: readonly Listed[]): string {
+export function failureSummary(
+  headers: SummaryHeaders, any: readonly Listed[], all: readonly Listed[], none: readonly Listed[],
+): string {
   const parts: string[] = [];
   const fixAll = [...none, ...all];
   const lines = (xs: readonly Listed[]): string => xs.map((x) => `\n  ${x.message}`).join('');
-  if (fixAll.length > 0) parts.push(`${RULES_FILE.failureSummaries.all}${lines(fixAll)}`);
-  if (any.length > 0) parts.push(`${RULES_FILE.failureSummaries.any}${lines(any)}`);
+  if (fixAll.length > 0) parts.push(`${headers.all}${lines(fixAll)}`);
+  if (any.length > 0) parts.push(`${headers.any}${lines(any)}`);
   return parts.join('\n\n');
 }

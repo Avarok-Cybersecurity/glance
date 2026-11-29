@@ -65,8 +65,10 @@ jobs:
       - run: npm ci
       - run: sh scripts/build-wasm.sh
       - run: npm run typecheck
-      - run: npm test
+      # The browser tests (js/test/browser) load the built bundle into Chromium.
       - run: node scripts/build-js.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
       - uses: actions/upload-artifact@v4
         with:
           name: dist

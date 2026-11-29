@@ -25,7 +25,7 @@ describe('message templates (results-semantics.md)', () => {
   it('builds failureSummary: none and all first, then any, indented', () => {
     const m = (message: string) => ({ message });
     const { all, any } = RULES_FILE.failureSummaries;
-    expect(failureSummary([m('a1')], [m('l1')], [m('n1'), m('n2')])).toBe(`${all}\n  n1\n  n2\n  l1\n\n${any}\n  a1`);
-    expect(failureSummary([m('a1')], [], [])).toBe(`${any}\n  a1`);
+    expect(failureSummary(RULES_FILE.failureSummaries, [m('a1')], [m('l1')], [m('n1'), m('n2')])).toBe(`${all}\n  n1\n  n2\n  l1\n\n${any}\n  a1`);
+    expect(failureSummary(RULES_FILE.failureSummaries, [m('a1')], [], [])).toBe(`${any}\n  a1`);
   });
 });
