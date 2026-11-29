@@ -103,8 +103,8 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `duplicate-id-aria` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `form-field-multiple-labels` | moderate | yes | planned |  |
 | `frame-focusable-content` | serious | yes | planned |  |
-| `frame-title-unique` | serious | yes | planned |  |
-| `frame-title` | serious | yes | planned |  |
+| `frame-title-unique` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `frame-title` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `html-has-lang` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `html-lang-valid` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `html-xml-lang-mismatch` | moderate | yes | **same** | differential suite: 100%; ACT cases not run yet |
@@ -130,11 +130,11 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `server-side-image-map` | minor | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `summary-name` | serious | yes | planned |  |
 | `svg-img-alt` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `table-fake-caption` | serious | no | planned |  |
+| `table-fake-caption` | serious | no | **same** | differential suite: 100%; ACT cases not run yet |
 | `target-size` | serious | no | planned |  |
-| `td-has-header` | critical | no | planned |  |
-| `td-headers-attr` | serious | yes | planned |  |
-| `th-has-data-cells` | serious | yes | planned |  |
+| `td-has-header` | critical | no | **same** | differential suite: 100%; ACT cases not run yet |
+| `td-headers-attr` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `th-has-data-cells` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `valid-lang` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `video-caption` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 <!-- rules:end -->

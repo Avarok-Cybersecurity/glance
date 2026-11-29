@@ -41,8 +41,8 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "duplicate-id-aria", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "duplicate-id-aria", group: Group::Any }] },
     RuleMeta { id: "form-field-multiple-labels", impact: Impact::Moderate, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "frame-focusable-content", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "frame-title-unique", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "frame-title", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "frame-title-unique", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "unique-frame-title", group: Group::None }] },
+    RuleMeta { id: "frame-title", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }] },
     RuleMeta { id: "html-has-lang", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "has-lang", group: Group::Any }] },
     RuleMeta { id: "html-lang-valid", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "valid-lang", group: Group::None }] },
     RuleMeta { id: "html-xml-lang-mismatch", impact: Impact::Moderate, page_level: false, implemented: true, checks: &[CheckRef { id: "xml-lang-mismatch", group: Group::All }] },
@@ -68,23 +68,24 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "server-side-image-map", impact: Impact::Minor, page_level: false, implemented: true, checks: &[CheckRef { id: "exists", group: Group::None }] },
     RuleMeta { id: "summary-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "svg-img-alt", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "svg-non-empty-title", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }] },
-    RuleMeta { id: "table-fake-caption", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "table-fake-caption", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "caption-faked", group: Group::All }] },
     RuleMeta { id: "target-size", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "td-has-header", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "td-headers-attr", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "th-has-data-cells", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "td-has-header", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "td-has-header", group: Group::All }] },
+    RuleMeta { id: "td-headers-attr", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "td-headers-attr", group: Group::All }] },
+    RuleMeta { id: "th-has-data-cells", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "th-has-data-cells", group: Group::All }] },
     RuleMeta { id: "valid-lang", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "valid-lang", group: Group::None }] },
     RuleMeta { id: "video-caption", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "caption", group: Group::None }] },
 ];
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 28] = [
+pub const CHECKS: [CheckMeta; 33] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
     CheckMeta { id: "button-has-visible-text", default_options: "null" },
     CheckMeta { id: "caption", default_options: "null" },
+    CheckMeta { id: "caption-faked", default_options: "null" },
     CheckMeta { id: "dlitem", default_options: "null" },
     CheckMeta { id: "doc-has-title", default_options: "null" },
     CheckMeta { id: "duplicate-id-aria", default_options: "null" },
@@ -106,6 +107,10 @@ pub const CHECKS: [CheckMeta; 28] = [
     CheckMeta { id: "presentational-role", default_options: "null" },
     CheckMeta { id: "structured-dlitems", default_options: "null" },
     CheckMeta { id: "svg-non-empty-title", default_options: "null" },
+    CheckMeta { id: "td-has-header", default_options: "null" },
+    CheckMeta { id: "td-headers-attr", default_options: "null" },
+    CheckMeta { id: "th-has-data-cells", default_options: "null" },
+    CheckMeta { id: "unique-frame-title", default_options: "null" },
     CheckMeta { id: "valid-lang", default_options: "{\"attributes\":[\"lang\",\"xml:lang\"]}" },
     CheckMeta { id: "xml-lang-mismatch", default_options: "null" },
 ];

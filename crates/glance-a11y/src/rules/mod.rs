@@ -5,9 +5,11 @@
 pub mod buttons_links;
 pub mod checks;
 pub mod document;
+pub mod frames;
 pub mod images;
 pub mod lists_text;
 pub mod media;
+pub mod tables;
 
 use crate::engine::rule::Rule;
 
@@ -21,6 +23,8 @@ pub const ALL: &[&Rule] = &[
     &document::html_xml_lang_mismatch::RULE,
     &document::meta_refresh::RULE,
     &document::valid_lang::RULE,
+    &frames::frame_title::RULE,
+    &frames::frame_title_unique::RULE,
     &images::area_alt::RULE,
     &images::image_alt::RULE,
     &images::input_image_alt::RULE,
@@ -37,4 +41,8 @@ pub const ALL: &[&Rule] = &[
     &lists_text::marquee::RULE,
     &media::audio_caption::RULE,
     &media::video_caption::RULE,
+    &tables::table_fake_caption::RULE,
+    &tables::td_has_header::RULE,
+    &tables::td_headers_attr::RULE,
+    &tables::th_has_data_cells::RULE,
 ];
