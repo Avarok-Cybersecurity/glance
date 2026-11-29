@@ -16,6 +16,8 @@ fn language_is_inherited_from_the_nearest_declaration() {
     let child = b.el(Some(unknown), "b", &[]);
     let xml = b.el(Some(body), "p", &[("lang", "de"), ("xml:lang", "nl")]);
     let plain = b.el(Some(body), "p", &[]);
+    let svg = b.el(Some(body), "svg", &[("lang", "de"), ("xml:lang", "nl")]);
+    b.ns(svg, glance_a11y::generated::snapshot_columns::NS_SVG);
     let snap = b.build();
     with_page(&snap, &mut ReplayHost::new(), |p| {
         assert_eq!(lang_of(p, inner), Some("fr"));
@@ -25,7 +27,16 @@ fn language_is_inherited_from_the_nearest_declaration() {
             Some(""),
             "an empty lang stops the search"
         );
-        assert_eq!(lang_of(p, xml), Some("nl"));
+        assert_eq!(
+            lang_of(p, xml),
+            Some("de"),
+            "xml:lang does not apply to HTML"
+        );
+        assert_eq!(
+            lang_of(p, svg),
+            Some("nl"),
+            "xml:lang wins on foreign elements"
+        );
         assert_eq!(lang_of(p, plain), Some("en"));
     });
     let (b, body) = page(None);

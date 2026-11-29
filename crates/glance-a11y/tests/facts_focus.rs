@@ -35,7 +35,8 @@ fn natively_focusable_elements() {
     assert_eq!(el("input", &[("type", "checkbox")]), (true, true));
     assert_eq!(el("input", &[("type", "HIDDEN")]), (false, false));
     let summaries = focus(|b, body, _| {
-        let d = b.el(Some(body), "details", &[]);
+        // Open, so the second summary is rendered and only its position decides.
+        let d = b.el(Some(body), "details", &[("open", "")]);
         b.el(Some(d), "summary", &[]);
         b.el(Some(d), "summary", &[])
     });

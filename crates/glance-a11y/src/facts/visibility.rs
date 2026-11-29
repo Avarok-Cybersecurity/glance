@@ -67,7 +67,9 @@ pub fn is_hidden_visually(page: &Page<'_>, n: NodeId) -> Result<bool, HostError>
 }
 
 /// True when the element is painted somewhere a sighted user can scroll to (section 3).
-/// `aria-hidden` and `inert` do not matter here. An `<area>` follows its image (or map).
+/// `aria-hidden` and `inert` do not matter here. An `<area>` follows its image (or map), and an
+/// `<option>` its `<select>` (a closed select gives its options no box; the observed matrix
+/// counts them as on screen).
 pub fn is_visible_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     memo(&page.facts().on_screen[n.idx()], || {
         compute_on_screen(page, n)
@@ -75,8 +77,16 @@ pub fn is_visible_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostErro
     .copied()
 }
 
+fn select_of_option(page: &Page<'_>, n: NodeId) -> Option<NodeId> {
+    let snap = page.snapshot();
+    if !snap.is_html(n, "option") {
+        return None;
+    }
+    snap.ancestors(n).find(|&a| snap.is_html(a, "select"))
+}
+
 fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
-    if let Some(proxy) = area_proxy(page, n) {
+    if let Some(proxy) = area_proxy(page, n).or_else(|| select_of_option(page, n)) {
         return is_visible_on_screen(page, proxy);
     }
     if is_hidden_for_everyone(page, n)? {
