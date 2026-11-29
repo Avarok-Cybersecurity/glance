@@ -9,6 +9,7 @@ import { RULES_FILE } from './meta.js';
 const ERROR_OCCURRED = 'error-occurred';
 import type { NodeSpec, RawCheck, RawNode, RawRule } from './reporter-types.js';
 import { getElementSource } from './source.js';
+import { restoreUndefined } from './undefined.js';
 
 export interface RawContext {
   nodes: readonly Node[];
@@ -34,10 +35,11 @@ function spec(c: RawContext, n: CoreRelated): NodeSpec {
 }
 
 function check(c: RawContext, k: CoreCheck, outcome: CoreNode['result']): RawCheck {
-  const message = k.id === ERROR_OCCURRED ? '' : checkMessage(k.id, outcome, k.data);
+  const data = restoreUndefined(k.data);
+  const message = k.id === ERROR_OCCURRED ? '' : checkMessage(k.id, outcome, data);
   return {
     id: k.id,
-    data: k.data,
+    data,
     impact: k.impact,
     message,
     relatedNodes: k.related.map((r) => spec(c, r)),
