@@ -1,5 +1,7 @@
 // Loads conformance/cases/<rule>/<name>.html, each with an optional <name>.json sidecar
-// { configure?, context?, options? } used in the per-rule mode.
+// { configure?, context?, options?, rules?, frames? } used in the per-rule modes. `rules` names the
+// rules a directory that is not a rule id (frames/) runs; `frames` maps URLs to the HTML served
+// for them, so a case can hold same-origin and cross-origin frames.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 

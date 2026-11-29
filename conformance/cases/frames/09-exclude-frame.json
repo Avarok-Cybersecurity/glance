@@ -1,0 +1,1 @@
+{"context": {"exclude": ["iframe"]}, "rules": ["blink", "document-title", "frame-tested", "html-has-lang"]}
