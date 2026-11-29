@@ -1,0 +1,14 @@
+{
+  "$comment": "SSOT for the computed-style properties the core reads through Host::styles, in transfer order. parse: keyword (enum; closed lists reject unknown values, open lists map them to Other), number (CSS <number>), string (kept verbatim). scripts/gen-schema.mjs generates the Rust StyleRow and the TS property list.",
+  "properties": [
+    { "name": "display", "field": "display", "parse": "keyword", "enum": "Display", "open": true, "keywords": ["none", "contents", "inline", "block", "inline-block"] },
+    { "name": "visibility", "field": "visibility", "parse": "keyword", "enum": "Visibility", "open": false, "keywords": ["visible", "hidden", "collapse"] },
+    { "name": "opacity", "field": "opacity", "parse": "number" },
+    { "name": "content-visibility", "field": "content_visibility", "parse": "keyword", "enum": "ContentVisibility", "open": false, "keywords": ["visible", "hidden", "auto"] },
+    { "name": "position", "field": "position", "parse": "keyword", "enum": "Position", "open": false, "keywords": ["static", "relative", "absolute", "fixed", "sticky"] },
+    { "name": "overflow-x", "field": "overflow_x", "parse": "keyword", "enum": "Overflow", "open": false, "keywords": ["visible", "hidden", "clip", "scroll", "auto"] },
+    { "name": "overflow-y", "field": "overflow_y", "parse": "keyword", "enum": "Overflow", "open": false, "keywords": ["visible", "hidden", "clip", "scroll", "auto"] },
+    { "name": "clip", "field": "clip", "parse": "string" },
+    { "name": "clip-path", "field": "clip_path", "parse": "string" }
+  ]
+}

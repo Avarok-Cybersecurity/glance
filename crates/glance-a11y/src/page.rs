@@ -1,0 +1,116 @@
+//! Page = Snapshot + Host + memo caches. Rules and facts read the page only through this type,
+//! so every host answer is fetched at most once per node per run.
+
+use alloc::boxed::Box;
+use alloc::vec::Vec;
+use core::cell::{OnceCell, RefCell};
+
+use crate::facts::FactCache;
+use crate::host::{Host, HostError, Pseudo, Rect, ScrollBox, Viewport};
+use crate::snapshot::{NodeId, Snapshot};
+use crate::style::StyleRow;
+
+type Slots<T> = Vec<OnceCell<T>>;
+
+fn slots<T>(n: usize) -> Slots<T> {
+    (0..n).map(|_| OnceCell::new()).collect()
+}
+
+/// One run's view of the page.
+pub struct Page<'a> {
+    snap: &'a Snapshot,
+    host: RefCell<&'a mut dyn Host>,
+    styles: [Slots<Box<StyleRow>>; 3],
+    border_boxes: Slots<Rect>,
+    client_rects: Slots<Box<[Rect]>>,
+    text_rects: Slots<Box<[Rect]>>,
+    scrolls: Slots<ScrollBox>,
+    viewport: OnceCell<Viewport>,
+    facts: FactCache,
+}
+
+/// Returns the memoised value, or asks the host once and stores a successful answer.
+fn memo<T>(
+    cell: &OnceCell<T>,
+    fetch: impl FnOnce() -> Result<T, HostError>,
+) -> Result<&T, HostError> {
+    if let Some(v) = cell.get() {
+        return Ok(v);
+    }
+    let v = fetch()?;
+    Ok(cell.get_or_init(|| v))
+}
+
+impl<'a> Page<'a> {
+    pub fn new(snap: &'a Snapshot, host: &'a mut dyn Host) -> Self {
+        let n = snap.len();
+        Self {
+            snap,
+            host: RefCell::new(host),
+            styles: [slots(n), slots(n), slots(n)],
+            border_boxes: slots(n),
+            client_rects: slots(n),
+            text_rects: slots(n),
+            scrolls: slots(n),
+            viewport: OnceCell::new(),
+            facts: FactCache::new(n),
+        }
+    }
+
+    pub fn snapshot(&self) -> &'a Snapshot {
+        self.snap
+    }
+
+    pub(crate) fn facts(&self) -> &FactCache {
+        &self.facts
+    }
+
+    /// Computed style of an element (or its pseudo-element).
+    pub fn style(&self, n: NodeId, pseudo: Pseudo) -> Result<&StyleRow, HostError> {
+        let cell = &self.styles[pseudo.code() as usize][n.idx()];
+        memo(cell, || {
+            self.host.borrow_mut().styles(n, pseudo).map(Box::new)
+        })
+        .map(|b| &**b)
+    }
+
+    pub fn border_box(&self, n: NodeId) -> Result<Rect, HostError> {
+        memo(&self.border_boxes[n.idx()], || {
+            self.host.borrow_mut().border_box(n)
+        })
+        .copied()
+    }
+
+    pub fn client_rects(&self, n: NodeId) -> Result<&[Rect], HostError> {
+        let fetch = || {
+            let mut out = Vec::new();
+            self.host.borrow_mut().client_rects(n, &mut out)?;
+            Ok(out.into_boxed_slice())
+        };
+        memo(&self.client_rects[n.idx()], fetch).map(|b| &**b)
+    }
+
+    pub fn text_rects(&self, n: NodeId) -> Result<&[Rect], HostError> {
+        let fetch = || {
+            let mut out = Vec::new();
+            self.host.borrow_mut().text_rects(n, &mut out)?;
+            Ok(out.into_boxed_slice())
+        };
+        memo(&self.text_rects[n.idx()], fetch).map(|b| &**b)
+    }
+
+    pub fn scroll(&self, n: NodeId) -> Result<ScrollBox, HostError> {
+        memo(&self.scrolls[n.idx()], || self.host.borrow_mut().scroll(n)).copied()
+    }
+
+    pub fn viewport(&self) -> Result<Viewport, HostError> {
+        memo(&self.viewport, || self.host.borrow_mut().viewport()).copied()
+    }
+
+    /// Hit test. Not memoised: callers ask for distinct points.
+    pub fn elements_from_point(&self, x: f64, y: f64) -> Result<Vec<NodeId>, HostError> {
+        let mut out = Vec::new();
+        self.host.borrow_mut().elements_from_point(x, y, &mut out)?;
+        Ok(out)
+    }
+}

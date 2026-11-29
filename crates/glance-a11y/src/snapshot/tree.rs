@@ -1,0 +1,118 @@
+//! Per-node accessors over the arena.
+
+use super::{NodeId, Snapshot, opt};
+use crate::generated::snapshot_columns::{KIND_ELEMENT, NONE, NS_HTML};
+
+/// Children of a node in flattened order.
+pub struct Children<'a> {
+    snap: &'a Snapshot,
+    next: u32,
+}
+
+impl Iterator for Children<'_> {
+    type Item = NodeId;
+    fn next(&mut self) -> Option<NodeId> {
+        let cur = opt(self.next)?;
+        self.next = self.snap.next_sibling[cur.idx()];
+        Some(cur)
+    }
+}
+
+impl Snapshot {
+    pub fn is_element(&self, n: NodeId) -> bool {
+        self.tables.nodes.kind[n.idx()] == KIND_ELEMENT
+    }
+
+    /// Element local name (lower-case for HTML); `""` for text nodes.
+    pub fn tag(&self, n: NodeId) -> &str {
+        match self.tables.nodes.tag[n.idx()] {
+            NONE => "",
+            id => self.strings.get(id),
+        }
+    }
+
+    pub fn namespace(&self, n: NodeId) -> u8 {
+        self.tables.nodes.ns[n.idx()]
+    }
+
+    /// True for an HTML-namespace element with this local name.
+    pub fn is_html(&self, n: NodeId, tag: &str) -> bool {
+        self.is_element(n) && self.namespace(n) == NS_HTML && self.tag(n) == tag
+    }
+
+    /// Text data; `""` for elements.
+    pub fn text(&self, n: NodeId) -> &str {
+        match self.tables.nodes.data[n.idx()] {
+            NONE => "",
+            id => self.strings.get(id),
+        }
+    }
+
+    pub fn parent(&self, n: NodeId) -> Option<NodeId> {
+        opt(self.tables.nodes.parent[n.idx()])
+    }
+
+    pub fn children(&self, n: NodeId) -> Children<'_> {
+        Children {
+            snap: self,
+            next: self.first_child[n.idx()],
+        }
+    }
+
+    /// Flattened-tree ancestors, nearest first.
+    pub fn ancestors(&self, n: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+        core::iter::successors(self.parent(n), move |&p| self.parent(p))
+    }
+
+    /// Attributes as (name, value), in source order.
+    pub fn attrs(&self, n: NodeId) -> impl Iterator<Item = (&str, &str)> + '_ {
+        let start = self.tables.nodes.attr_start[n.idx()] as usize;
+        let end = start + self.tables.nodes.attr_count[n.idx()] as usize;
+        (start..end).map(move |i| {
+            (
+                self.strings.get(self.tables.attrs.name[i]),
+                self.strings.get(self.tables.attrs.value[i]),
+            )
+        })
+    }
+
+    pub fn attr(&self, n: NodeId, name: &str) -> Option<&str> {
+        self.attrs(n).find(|(k, _)| *k == name).map(|(_, v)| v)
+    }
+
+    /// Row of the roots table holding the node (0 = the document).
+    pub fn root(&self, n: NodeId) -> u32 {
+        self.tables.nodes.root[n.idx()]
+    }
+
+    /// The shadow host of a root row; `None` for the document.
+    pub fn root_host(&self, root: u32) -> Option<NodeId> {
+        opt(self.tables.roots.host[root as usize])
+    }
+
+    /// DOM parent element (not the flattened parent), when it is in the snapshot.
+    pub fn dom_parent(&self, n: NodeId) -> Option<NodeId> {
+        opt(self.tables.nodes.dom_parent[n.idx()])
+    }
+
+    pub fn nth_child(&self, n: NodeId) -> u32 {
+        self.tables.nodes.nth_child[n.idx()]
+    }
+
+    pub fn nth_of_type(&self, n: NodeId) -> u32 {
+        self.tables.nodes.nth_of_type[n.idx()]
+    }
+
+    pub fn sibling_count(&self, n: NodeId) -> u32 {
+        self.tables.nodes.siblings[n.idx()]
+    }
+
+    pub fn same_type_count(&self, n: NodeId) -> u32 {
+        self.tables.nodes.same_type[n.idx()]
+    }
+
+    /// Bit 0 of the context flags: the node is in the run's context.
+    pub fn in_context(&self, n: NodeId) -> bool {
+        self.tables.nodes.ctx[n.idx()] & 1 == 1
+    }
+}

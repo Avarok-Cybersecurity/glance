@@ -1,0 +1,147 @@
+{
+  "$comment": "SSOT for the snapshot the collector writes and the core reads. scripts/gen-schema.mjs generates the Rust and TS views. Binary layout: magic, version, row counts per table, the string table, then every column of every table in the order below, little-endian.",
+  "magic": "GLS1",
+  "version": 1,
+  "none": 4294967295,
+  "nodeKinds": {
+    "element": 1,
+    "text": 3
+  },
+  "namespaces": {
+    "html": 0,
+    "svg": 1,
+    "mathml": 2,
+    "other": 3
+  },
+  "tables": [
+    {
+      "name": "nodes",
+      "doc": "One row per node of the flattened tree (elements and text), in document order; row 0 is the root element.",
+      "columns": [
+        {
+          "name": "kind",
+          "type": "u8",
+          "doc": "nodeKinds value"
+        },
+        {
+          "name": "parent",
+          "type": "u32",
+          "doc": "flattened-tree parent row, or none"
+        },
+        {
+          "name": "root",
+          "type": "u32",
+          "doc": "row of the roots table this node's DOM root is (0 = the document)"
+        },
+        {
+          "name": "tag",
+          "type": "str",
+          "doc": "element: local name, lower-cased for HTML elements; text: none"
+        },
+        {
+          "name": "ns",
+          "type": "u8",
+          "doc": "element namespace (namespaces value); text: 0"
+        },
+        {
+          "name": "data",
+          "type": "str",
+          "doc": "text: its data; element: none"
+        },
+        {
+          "name": "attrStart",
+          "type": "u32",
+          "doc": "first row of this element's attributes in the attrs table"
+        },
+        {
+          "name": "attrCount",
+          "type": "u32",
+          "doc": "number of attributes"
+        },
+        {
+          "name": "domParent",
+          "type": "u32",
+          "doc": "element: row of its DOM parent element, or none when the parent is a document, shadow root or a node outside the flattened tree"
+        },
+        {
+          "name": "nthChild",
+          "type": "u32",
+          "doc": "element: 1-based index among its DOM parent's element children; text: 0"
+        },
+        {
+          "name": "nthOfType",
+          "type": "u32",
+          "doc": "element: 1-based index among DOM siblings with the same tag; text: 0"
+        },
+        {
+          "name": "siblings",
+          "type": "u32",
+          "doc": "element: number of element children of its DOM parent, itself included; text: 0"
+        },
+        {
+          "name": "sameType",
+          "type": "u32",
+          "doc": "element: number of DOM siblings with its tag, itself included; text: 0"
+        },
+        {
+          "name": "ctx",
+          "type": "u8",
+          "doc": "context flags: bit 0 = in context (options-context.md)"
+        },
+        {
+          "name": "tabIndex",
+          "type": "i32",
+          "read": "'tabIndex' in el ? (el as HTMLElement).tabIndex : -1",
+          "doc": "DOM tabIndex property; elements without one (and text) record -1",
+          "textValue": -1
+        },
+        {
+          "name": "contentEditable",
+          "type": "u8",
+          "read": "(el as HTMLElement).isContentEditable === true ? 1 : 0",
+          "doc": "DOM isContentEditable as 0/1; text: 0",
+          "textValue": 0
+        }
+      ]
+    },
+    {
+      "name": "attrs",
+      "doc": "Element attributes in source order; names lower-cased for HTML elements as the DOM reports them.",
+      "columns": [
+        {
+          "name": "name",
+          "type": "str",
+          "doc": "attribute qualified name"
+        },
+        {
+          "name": "value",
+          "type": "str",
+          "doc": "attribute value"
+        }
+      ]
+    },
+    {
+      "name": "roots",
+      "doc": "DOM roots: row 0 is the document, every further row an open shadow root.",
+      "columns": [
+        {
+          "name": "host",
+          "type": "u32",
+          "doc": "row of the shadow host in nodes, or none for the document"
+        }
+      ]
+    },
+    {
+      "name": "document",
+      "doc": "Exactly one row of document-level properties.",
+      "columns": [
+        {
+          "name": "title",
+          "type": "str",
+          "read": "document.title",
+          "doc": "document.title"
+        }
+      ]
+    }
+  ]
+}

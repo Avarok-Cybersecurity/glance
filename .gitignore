@@ -4,3 +4,6 @@ bench/phase0/har/
 *.log
 !bench/phase0/results/*.perftimer.log
 .DS_Store
+dist/
+js/wasm-pkg/
+conformance/differential/out/
