@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/glance-a11y", "crates/glance-wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Avarok-Cybersecurity/glance"
+homepage = "https://glance.avarok.net/"
+authors = ["Thomas Braun"]
+rust-version = "1.100"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = 3
