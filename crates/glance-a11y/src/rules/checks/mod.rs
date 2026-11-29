@@ -9,14 +9,18 @@
 mod alt;
 mod labels;
 mod names;
+mod non_empty_alt;
 mod role;
+mod valid_lang;
 
 pub use alt::{ALT_SPACE_VALUE, HAS_ALT};
 pub use labels::{EXPLICIT_LABEL, IMPLICIT_LABEL};
 pub use names::{
     ARIA_LABEL, ARIA_LABELLEDBY, BUTTON_HAS_VISIBLE_TEXT, HAS_VISIBLE_TEXT, NON_EMPTY_TITLE,
 };
+pub use non_empty_alt::NON_EMPTY_ALT;
 pub use role::PRESENTATIONAL_ROLE;
+pub use valid_lang::VALID_LANG;
 
 use crate::engine::rule::{CheckOutcome, Tri};
 

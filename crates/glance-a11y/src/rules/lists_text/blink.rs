@@ -16,12 +16,15 @@ fn is_on_screen(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOut
     Ok(CheckOutcome::bare(if on { Tri::True } else { Tri::False }))
 }
 
+/// Shared with marquee.
+pub const IS_ON_SCREEN: Check = Check {
+    id: "is-on-screen",
+    evaluate: is_on_screen,
+};
+
 pub const RULE: Rule = Rule {
     id: "blink",
     applies,
-    checks: &[Check {
-        id: "is-on-screen",
-        evaluate: is_on_screen,
-    }],
+    checks: &[IS_ON_SCREEN],
     after: None,
 };

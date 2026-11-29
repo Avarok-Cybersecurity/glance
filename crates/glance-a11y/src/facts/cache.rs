@@ -30,6 +30,8 @@ pub struct FactCache<'a> {
     pub(crate) name: Slots<String>,
     pub(crate) ids: OnceCell<IdIndex<'a>>,
     pub(crate) label_for: OnceCell<LabelIndex<'a>>,
+    pub(crate) id_groups: OnceCell<super::id_refs::IdGroups<'a>>,
+    pub(crate) referenced_ids: OnceCell<super::id_refs::RefSet<'a>>,
 }
 
 impl FactCache<'_> {
@@ -43,6 +45,8 @@ impl FactCache<'_> {
             name: slots(n),
             ids: OnceCell::new(),
             label_for: OnceCell::new(),
+            id_groups: OnceCell::new(),
+            referenced_ids: OnceCell::new(),
         }
     }
 }

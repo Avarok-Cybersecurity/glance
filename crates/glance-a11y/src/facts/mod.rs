@@ -4,6 +4,7 @@
 pub mod at;
 pub(crate) mod cache;
 pub mod focus;
+pub mod id_refs;
 pub mod ids;
 pub mod images;
 pub mod labels;

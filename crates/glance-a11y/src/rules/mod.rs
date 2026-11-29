@@ -7,14 +7,34 @@ pub mod checks;
 pub mod document;
 pub mod images;
 pub mod lists_text;
+pub mod media;
 
 use crate::engine::rule::Rule;
 
 /// Every implemented rule. Order does not matter: results follow the registry order.
 pub const ALL: &[&Rule] = &[
     &buttons_links::button_name::RULE,
+    &document::bypass::RULE,
     &document::document_title::RULE,
     &document::html_has_lang::RULE,
+    &document::html_lang_valid::RULE,
+    &document::html_xml_lang_mismatch::RULE,
+    &document::meta_refresh::RULE,
+    &document::valid_lang::RULE,
+    &images::area_alt::RULE,
     &images::image_alt::RULE,
+    &images::input_image_alt::RULE,
+    &images::object_alt::RULE,
+    &images::role_img_alt::RULE,
+    &images::server_side_image_map::RULE,
+    &images::svg_img_alt::RULE,
     &lists_text::blink::RULE,
+    &lists_text::definition_list::RULE,
+    &lists_text::dlitem::RULE,
+    &lists_text::duplicate_id_aria::RULE,
+    &lists_text::list::RULE,
+    &lists_text::listitem::RULE,
+    &lists_text::marquee::RULE,
+    &media::audio_caption::RULE,
+    &media::video_caption::RULE,
 ];
