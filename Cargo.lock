@@ -79,6 +79,8 @@ name = "glance-wasm"
 version = "0.1.0"
 dependencies = [
  "glance-a11y",
+ "serde",
+ "serde_json",
  "wasm-bindgen",
 ]
 

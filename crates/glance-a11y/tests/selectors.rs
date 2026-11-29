@@ -78,3 +78,21 @@ fn a_unique_parent_tag_is_preferred_over_its_attributes() {
     let o = paths_opts();
     assert_eq!(plain(&Paths::new(&snap, &o).target(inner)), "a > blink");
 }
+
+#[test]
+fn paths_json_answers_chosen_rows_and_rejects_text_rows() {
+    let (mut b, body) = page(Some("en"));
+    let main = b.el(Some(body), "main", &[("id", "m")]);
+    let snap = b.build();
+    let flags = r#"{"selectors":true,"ancestry":true,"xpath":false,"absolutePaths":false}"#;
+    let json = glance_a11y::select::paths_json(&snap, flags, &[main.0]).unwrap();
+    assert_eq!(
+        json,
+        format!(
+            r##"[{{"node":{},"target":["#m"],"ancestry":["html > body > main"]}}]"##,
+            main.0
+        )
+    );
+    assert!(glance_a11y::select::paths_json(&snap, flags, &[9999]).is_err());
+    assert!(glance_a11y::select::paths_json(&snap, "{}", &[main.0]).is_err());
+}

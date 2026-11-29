@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createAxe } from '../src/api/index.js';
-import { BUILTIN_RULES } from '../src/api/meta.js';
 
-const make = () => createAxe({ win: null, loadEngine: () => Promise.reject(new Error('unused')), log: () => undefined });
+// The implemented rules, read from the SSOT (rules.json) so the test follows each new rule.
+const IMPLEMENTED_RULES = (
+  JSON.parse(readFileSync(new URL('../../rules.json', import.meta.url), 'utf8')) as {
+    rules: { id: string; implemented: boolean; tags: string[] }[];
+  }
+).rules.filter((r) => r.implemented);
+const IMPLEMENTED: string[] = IMPLEMENTED_RULES.map((r) => r.id);
+const tagged = (tags: string[]): string[] =>
+  IMPLEMENTED_RULES.filter((r) => r.tags.some((t) => tags.includes(t))).map((r) => r.id);
+
+const make = () => createAxe({ win: null, engine: () => { throw new Error('unused'); }, log: () => undefined });
 const helpUrl = (axe: ReturnType<typeof make>): unknown =>
   axe.getRules().find((r) => r.ruleId === 'blink')?.helpUrl;
 
@@ -37,9 +47,10 @@ describe('configure (api-configure.md)', () => {
 
   it('fails fast on what glance cannot honour yet', () => {
     const axe = make();
-    expect(() => axe.configure({ rules: [{ id: 'my-rule', selector: 'p' }] })).toThrow(/does not support custom rules/);
     expect(() => axe.configure({ standards: {} })).toThrow('glance does not support standards overrides yet');
-    expect(() => axe.configure({ locale: {} })).toThrow(/does not support locale/);
+    expect(() => axe.configure({ rules: [{ id: 'blink', selector: 'p' }] })).toThrow(/overriding `selector` of built-in rule `blink`/);
+    expect(() => axe.configure({ checks: [{ id: 'c', evaluate: 'has-alt' }] })).toThrow(ReferenceError);
+    expect(() => axe.configure({ locale: { rules: { 'no-such-rule': { help: 'x' } } } })).toThrow();
   });
 
   it.each([['4.0.0', null], ['4.14.0', null], ['4.14.1', null],
@@ -71,16 +82,28 @@ describe('getRules and reporters (api-reporters.md)', () => {
   it('lists only implemented rules, keys in order, OR tag filter, exact case', () => {
     const axe = make();
     const all = axe.getRules();
-    const implemented = BUILTIN_RULES.map((r) => r.id);
-    expect(all.map((r) => r.ruleId)).toEqual(implemented);
-    const byId = (id: string) => all.find((r) => r.ruleId === id);
-    expect(Object.keys(byId('button-name') ?? {})).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
-    expect(Object.keys(byId('blink') ?? {})).not.toContain('actIds');
-    const tagged = BUILTIN_RULES.filter((r) => r.tags.includes('wcag242') || r.tags.includes('wcag222')).map((r) => r.id);
-    expect(tagged).toContain('blink');
-    expect(axe.getRules(['wcag242', 'wcag222']).map((r) => r.ruleId)).toEqual(tagged);
+    expect(all.map((r) => r.ruleId)).toEqual(IMPLEMENTED);
+    expect(IMPLEMENTED).toEqual(expect.arrayContaining(['blink', 'button-name', 'document-title', 'frame-tested', 'html-has-lang', 'image-alt']));
+    const byId = (id: string) => all.find((r) => r.ruleId === id) ?? {};
+    expect(Object.keys(byId('button-name'))).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
+    expect(Object.keys(byId('blink'))).not.toContain('actIds');
+    expect(axe.getRules(['wcag242', 'wcag222']).map((r) => r.ruleId)).toEqual(tagged(['wcag242', 'wcag222']));
+    expect(tagged(['wcag242', 'wcag222'])).toEqual(expect.arrayContaining(['blink', 'document-title']));
     expect(axe.getRules(['WCAG2A'])).toEqual([]);
-    expect(axe.getRules([])).toHaveLength(implemented.length);
+    expect(axe.getRules([])).toHaveLength(IMPLEMENTED.length);
+  });
+
+  it('lists custom rules after the built-ins and applies locale help', () => {
+    const axe = make();
+    axe.configure({ checks: [{ id: 'my-check', evaluate: () => true }], rules: [{ id: 'my-rule', selector: 'p', any: ['my-check'], tags: ['custom'], metadata: { help: 'Mine' } }] });
+    expect(axe.getRules().map((r) => r.ruleId).at(-1)).toBe('my-rule');
+    expect(axe.getRules(['custom'])[0]?.help).toBe('Mine');
+    axe.configure({ locale: { rules: { blink: { help: 'Pas de blink' } } } });
+    expect(axe.getRules().find((r) => r.ruleId === 'blink')?.help).toBe('Pas de blink');
+    axe.resetLocale();
+    expect(axe.getRules().find((r) => r.ruleId === 'blink')?.help).not.toBe('Pas de blink');
+    axe.reset();
+    expect(axe.getRules().map((r) => r.ruleId)).not.toContain('my-rule');
   });
 
   it('registers the five built-in reporters and falls back for unknown names', () => {
