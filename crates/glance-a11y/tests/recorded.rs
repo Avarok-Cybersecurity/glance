@@ -5,28 +5,14 @@
 mod support;
 
 use glance_a11y::RunOptions;
-use glance_a11y::generated::snapshot_columns::Tables;
 use glance_a11y::results::{RuleResult, SelectorPath};
-use glance_a11y::snapshot::{Snapshot, StringTable};
-use serde::Deserialize;
-use support::replay::{Recording, ReplayHost};
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Recorded {
-    strings: Vec<String>,
-    tables: Tables,
-    host: Recording,
-}
+use support::replay::load;
 
 const BLINK_MANY: &str = include_str!("../../../conformance/snapshots/blink-many.json");
 
 #[test]
 fn recorded_page_replays_without_a_browser() {
-    let rec: Recorded = serde_json::from_str(BLINK_MANY).unwrap();
-    let snap =
-        Snapshot::from_parts(rec.tables, StringTable::from_strings(&rec.strings).unwrap()).unwrap();
-    let mut host = ReplayHost::from_recording(&rec.host);
+    let (snap, mut host) = load(BLINK_MANY);
     let mut opts = RunOptions::for_rules(&["blink", "document-title", "html-has-lang"]).unwrap();
     opts.xpath = true;
     let out = glance_a11y::run(&snap, &mut host, &opts).unwrap();

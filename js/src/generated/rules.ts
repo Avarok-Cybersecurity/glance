@@ -3,8 +3,8 @@
 export type Impact = 'minor' | 'moderate' | 'serious' | 'critical';
 export type CheckGroup = 'any' | 'all' | 'none';
 export type RuleId = 'area-alt' | 'aria-allowed-attr' | 'aria-braille-equivalent' | 'aria-command-name' | 'aria-conditional-attr' | 'aria-deprecated-role' | 'aria-hidden-body' | 'aria-hidden-focus' | 'aria-input-field-name' | 'aria-meter-name' | 'aria-progressbar-name' | 'aria-prohibited-attr' | 'aria-required-attr' | 'aria-required-children' | 'aria-required-parent' | 'aria-roledescription' | 'aria-roles' | 'aria-tab-name' | 'aria-toggle-field-name' | 'aria-tooltip-name' | 'aria-valid-attr-value' | 'aria-valid-attr' | 'audio-caption' | 'autocomplete-valid' | 'avoid-inline-spacing' | 'blink' | 'button-name' | 'bypass' | 'color-contrast' | 'css-orientation-lock' | 'definition-list' | 'dlitem' | 'document-title' | 'duplicate-id-aria' | 'form-field-multiple-labels' | 'frame-focusable-content' | 'frame-title-unique' | 'frame-title' | 'html-has-lang' | 'html-lang-valid' | 'html-xml-lang-mismatch' | 'image-alt' | 'input-button-name' | 'input-image-alt' | 'label-content-name-mismatch' | 'label' | 'link-in-text-block' | 'link-name' | 'list' | 'listitem' | 'marquee' | 'meta-refresh' | 'meta-viewport' | 'nested-interactive' | 'no-autoplay-audio' | 'object-alt' | 'p-as-heading' | 'role-img-alt' | 'scrollable-region-focusable' | 'select-name' | 'server-side-image-map' | 'summary-name' | 'svg-img-alt' | 'table-fake-caption' | 'target-size' | 'td-has-header' | 'td-headers-attr' | 'th-has-data-cells' | 'valid-lang' | 'video-caption';
-export type ImplementedRuleId = 'blink' | 'document-title' | 'html-has-lang';
-export type CheckId = 'doc-has-title' | 'has-lang' | 'is-on-screen';
+export type ImplementedRuleId = 'blink' | 'button-name' | 'document-title' | 'html-has-lang' | 'image-alt';
+export type CheckId = 'alt-space-value' | 'aria-label' | 'aria-labelledby' | 'button-has-visible-text' | 'doc-has-title' | 'explicit-label' | 'has-alt' | 'has-lang' | 'implicit-label' | 'is-on-screen' | 'non-empty-title' | 'presentational-role';
 
 /** A message: a template, or a map from data.messageKey to templates with a default. */
 export type MessageTemplate = string | { readonly [key: string]: string };
@@ -41,4 +41,4 @@ export interface RulesFile {
   readonly checks: { readonly [id: string]: CheckEntry };
 }
 
-export const IMPLEMENTED_RULES: readonly ImplementedRuleId[] = ['blink', 'document-title', 'html-has-lang'];
+export const IMPLEMENTED_RULES: readonly ImplementedRuleId[] = ['blink', 'button-name', 'document-title', 'html-has-lang', 'image-alt'];

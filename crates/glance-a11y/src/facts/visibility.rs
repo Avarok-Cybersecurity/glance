@@ -1,13 +1,18 @@
 //! Hidden and visible (docs/spec/concepts-visibility.md): "hidden for everyone" (section 1) and
-//! "visible on screen" (section 3). Visibility to assistive technology (section 2) is added by
-//! the agent that implements the ARIA facts.
+//! "visible on screen" (section 3). Visibility to assistive technology (section 2) is in
+//! `facts::at`.
 
+use super::cache::memo;
+use super::images::area_proxy;
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
 use crate::style::{ContentVisibility, Display, Overflow, Position, StyleRow, Visibility};
 
-/// True when the node is not rendered at all (section 1). Text nodes follow their parent.
+/// True when the node is not rendered at all (section 1). Text nodes follow their parent. An
+/// `<area>` (which the UA style sheet never displays) follows the image that uses its map, or
+/// the map itself when no image does (the observed matrix: an area of a displayed map is
+/// rendered).
 pub fn is_hidden_for_everyone(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     let snap = page.snapshot();
     if !snap.is_element(n) {
@@ -17,21 +22,22 @@ pub fn is_hidden_for_everyone(page: &Page<'_>, n: NodeId) -> Result<bool, HostEr
             None => Ok(false),
         };
     }
+    if let Some(proxy) = area_proxy(page, n) {
+        return is_hidden_for_everyone(page, proxy);
+    }
     let own = page.style(n, Pseudo::None)?;
     Ok(own.visibility != Visibility::Visible || excluded(page, n)?)
 }
 
 /// True when the element and its whole subtree are skipped: `display: none` on it or a
-/// flattened ancestor, `content-visibility: hidden` on an ancestor, or closed `<details>`
-/// content other than its first summary. Visibility is not inherited this way: a descendant
-/// may set `visibility: visible` again.
+/// flattened ancestor, `content-visibility: hidden` on an ancestor, closed `<details>` content
+/// other than its first summary, or content of a `<dialog>` that is not open. Visibility is not
+/// inherited this way: a descendant may set `visibility: visible` again.
 fn excluded(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
-    let cell = &page.facts().excluded[n.idx()];
-    if let Some(&v) = cell.get() {
-        return Ok(v);
-    }
-    let v = compute_excluded(page, n)?;
-    Ok(*cell.get_or_init(|| v))
+    memo(&page.facts().excluded[n.idx()], || {
+        compute_excluded(page, n)
+    })
+    .copied()
 }
 
 fn compute_excluded(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
@@ -44,6 +50,7 @@ fn compute_excluded(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     };
     if excluded(page, p)?
         || page.style(p, Pseudo::None)?.content_visibility == ContentVisibility::Hidden
+        || (snap.is_html(p, "dialog") && snap.attr(p, "open").is_none())
     {
         return Ok(true);
     }
@@ -54,17 +61,34 @@ fn compute_excluded(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     Ok(false)
 }
 
+/// Not visible on screen (the negation of [`is_visible_on_screen`]).
+pub fn is_hidden_visually(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    Ok(!is_visible_on_screen(page, n)?)
+}
+
 /// True when the element is painted somewhere a sighted user can scroll to (section 3).
+/// `aria-hidden` and `inert` do not matter here. An `<area>` follows its image (or map), and an
+/// `<option>` its `<select>` (a closed select gives its options no box; the observed matrix
+/// counts them as on screen).
 pub fn is_visible_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
-    let cell = &page.facts().on_screen[n.idx()];
-    if let Some(&v) = cell.get() {
-        return Ok(v);
+    memo(&page.facts().on_screen[n.idx()], || {
+        compute_on_screen(page, n)
+    })
+    .copied()
+}
+
+fn select_of_option(page: &Page<'_>, n: NodeId) -> Option<NodeId> {
+    let snap = page.snapshot();
+    if !snap.is_html(n, "option") {
+        return None;
     }
-    let v = compute_on_screen(page, n)?;
-    Ok(*cell.get_or_init(|| v))
+    snap.ancestors(n).find(|&a| snap.is_html(a, "select"))
 }
 
 fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    if let Some(proxy) = area_proxy(page, n).or_else(|| select_of_option(page, n)) {
+        return is_visible_on_screen(page, proxy);
+    }
     if is_hidden_for_everyone(page, n)? {
         return Ok(false);
     }

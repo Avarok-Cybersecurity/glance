@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 use core::cell::{OnceCell, RefCell};
 
 use crate::facts::FactCache;
+use crate::facts::cache::memo;
 use crate::host::{Host, HostError, Pseudo, Rect, ScrollBox, Viewport};
 use crate::snapshot::{NodeId, Snapshot};
 use crate::style::StyleRow;
@@ -26,19 +27,7 @@ pub struct Page<'a> {
     text_rects: Slots<Box<[Rect]>>,
     scrolls: Slots<ScrollBox>,
     viewport: OnceCell<Viewport>,
-    facts: FactCache,
-}
-
-/// Returns the memoised value, or asks the host once and stores a successful answer.
-fn memo<T>(
-    cell: &OnceCell<T>,
-    fetch: impl FnOnce() -> Result<T, HostError>,
-) -> Result<&T, HostError> {
-    if let Some(v) = cell.get() {
-        return Ok(v);
-    }
-    let v = fetch()?;
-    Ok(cell.get_or_init(|| v))
+    facts: FactCache<'a>,
 }
 
 impl<'a> Page<'a> {
@@ -61,7 +50,7 @@ impl<'a> Page<'a> {
         self.snap
     }
 
-    pub(crate) fn facts(&self) -> &FactCache {
+    pub(crate) fn facts(&self) -> &FactCache<'a> {
         &self.facts
     }
 

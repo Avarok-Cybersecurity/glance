@@ -30,6 +30,12 @@ pub enum Display {
     Block,
     /// `inline-block`
     InlineBlock,
+    /// `inline-flex`
+    InlineFlex,
+    /// `inline-grid`
+    InlineGrid,
+    /// `inline-table`
+    InlineTable,
     /// any value this table does not list
     Other,
 }
@@ -43,6 +49,9 @@ impl Display {
             "inline" => Ok(Self::Inline),
             "block" => Ok(Self::Block),
             "inline-block" => Ok(Self::InlineBlock),
+            "inline-flex" => Ok(Self::InlineFlex),
+            "inline-grid" => Ok(Self::InlineGrid),
+            "inline-table" => Ok(Self::InlineTable),
             _ => Ok(Self::Other),
         }
     }

@@ -1,7 +1,7 @@
 {
   "$comment": "SSOT for the computed-style properties the core reads through Host::styles, in transfer order. parse: keyword (enum; closed lists reject unknown values, open lists map them to Other), number (CSS <number>), string (kept verbatim). scripts/gen-schema.mjs generates the Rust StyleRow and the TS property list.",
   "properties": [
-    { "name": "display", "field": "display", "parse": "keyword", "enum": "Display", "open": true, "keywords": ["none", "contents", "inline", "block", "inline-block"] },
+    { "name": "display", "field": "display", "parse": "keyword", "enum": "Display", "open": true, "keywords": ["none", "contents", "inline", "block", "inline-block", "inline-flex", "inline-grid", "inline-table"] },
     { "name": "visibility", "field": "visibility", "parse": "keyword", "enum": "Visibility", "open": false, "keywords": ["visible", "hidden", "collapse"] },
     { "name": "opacity", "field": "opacity", "parse": "number" },
     { "name": "content-visibility", "field": "content_visibility", "parse": "keyword", "enum": "ContentVisibility", "open": false, "keywords": ["visible", "hidden", "auto"] },

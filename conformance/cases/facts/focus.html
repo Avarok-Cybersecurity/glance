@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><title>t</title><style>body{margin:8px;font:16px/1.4 Arial;color:#000;background:#fff}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style></head><body>
+<!-- data-focus: focusable, tabbable (1 = yes), docs/spec/concepts-focus-lang.md -->
+<a data-focus="11" href="#">a</a><a data-focus="00">no href</a>
+<button data-focus="11">b</button><select data-focus="11"></select><textarea data-focus="11"></textarea>
+<input data-focus="11" type="checkbox"><input data-focus="00" type="hidden">
+<details open><summary data-focus="11">s1</summary><summary data-focus="00">s2</summary></details>
+<svg width="10" height="10"><a data-focus="11" href="#"><rect width="5" height="5"></rect></a><rect data-focus="11" tabindex="0" width="5" height="5"></rect></svg>
+<div data-focus="11" tabindex=" 0 ">t0</div><div data-focus="10" tabindex="-1">tm</div><div data-focus="11" tabindex="5">t5</div><div data-focus="00" tabindex="abc">ta</div><div data-focus="00" tabindex="">te</div>
+<button data-focus="00" disabled>d</button><button data-focus="11" aria-disabled="true">ad</button>
+<fieldset disabled><input data-focus="00"><legend><input data-focus="11"></legend><legend><input data-focus="00"></legend></fieldset>
+<iframe data-focus="00" srcdoc="x"></iframe><video data-focus="00" controls></video><audio data-focus="00" controls></audio><div data-focus="00" contenteditable="true">ce</div>
+<button data-focus="00" style="display:none">n</button><button data-focus="00" style="visibility:hidden">v</button><div inert><button data-focus="00">i</button></div>
+<button data-focus="11" style="position:absolute;left:-9999px">off</button><button data-focus="11" style="opacity:0">op</button>
+<map name="m"><area data-focus="11" href="#" shape="rect" coords="0,0,5,5" alt="a"></map><img usemap="#m" src="x.png" alt="m" width="10" height="10">
+</body></html>

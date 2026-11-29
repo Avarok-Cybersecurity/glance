@@ -1,7 +1,7 @@
 {
   "$comment": "SSOT for the snapshot the collector writes and the core reads. scripts/gen-schema.mjs generates the Rust and TS views. Binary layout: magic, version, row counts per table, the string table, then every column of every table in the order below, little-endian.",
   "magic": "GLS1",
-  "version": 1,
+  "version": 2,
   "none": 4294967295,
   "nodeKinds": {
     "element": 1,
@@ -100,6 +100,19 @@
           "type": "u8",
           "read": "(el as HTMLElement).isContentEditable === true ? 1 : 0",
           "doc": "DOM isContentEditable as 0/1; text: 0",
+          "textValue": 0
+        },
+        {
+          "name": "value",
+          "type": "str",
+          "read": "el.namespaceURI === 'http://www.w3.org/1999/xhtml' && (el.localName === 'input' || el.localName === 'textarea') ? (el as HTMLInputElement).value : null",
+          "doc": "current value of an HTML input or textarea (the DOM value property); other elements and text: none"
+        },
+        {
+          "name": "selected",
+          "type": "u8",
+          "read": "el.namespaceURI === 'http://www.w3.org/1999/xhtml' && el.localName === 'option' && (el as HTMLOptionElement).selected ? 1 : 0",
+          "doc": "HTML option selectedness (the DOM selected property) as 0/1; other elements and text: 0",
           "textValue": 0
         }
       ]

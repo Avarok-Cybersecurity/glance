@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><title>t</title><style>body{margin:8px;font:16px/1.4 Arial;color:#000;background:#fff}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.pre::before{content:"Pre "}</style></head><body>
+<!-- data-name: the accessible name, docs/spec/concepts-accessible-name.md (observed examples) -->
+<button data-name="Save">Save</button>
+<button data-name="Close" aria-label="Close">X</button>
+<span id="l1">First</span><span id="l2">Second</span><button data-name="First Second" aria-labelledby="l1 l2" aria-label="ignored"></button>
+<span id="c2">c2text</span><span id="c1" aria-labelledby="c2">c1text</span><button data-name="c1text" aria-labelledby="c1"></button>
+<button data-name="fallback" aria-labelledby="nope" aria-label="fallback"></button>
+<div id="hid" style="display:none">Hid<span>den</span></div><button data-name="Hidden" aria-labelledby="hid"></button>
+<div id="vis">Vis<span style="display:none">secret</span></div><button data-name="Vis" aria-labelledby="vis"></button>
+<button id="me" data-name="Me" aria-labelledby="me">Me</button>
+<button data-name="Body" aria-label=" ">Body</button><button data-name="pad" aria-label="  pad  "></button>
+<img data-name="" alt="" src="x.png"><img data-name="" src="x.png"><img data-name="Tip" title="Tip" src="x.png"><img data-name="" role="presentation" alt="x" src="x.png">
+<label>Email <input data-name="Email"></label>
+<label for="i5">Lab</label><input id="i5" data-name="Aria" aria-label="Aria">
+<label for="i6">A</label><label>B <input id="i6" data-name="A B"></label>
+<label>Color <select data-name="Color pick"><option>Red</option></select> pick</label>
+<label for="i7" style="display:none">Gone</label><input id="i7" data-name="">
+<input type="submit" data-name="Submit"><input type="reset" data-name="Reset"><input type="button" data-name=""><input type="image" data-name="Submit" src="x.png"><input type="image" alt="Find" data-name="Find" src="x.png">
+<input data-name="T1" title="T1"><input data-name="Search" placeholder="Search"><input data-name="" aria-placeholder="Search">
+<fieldset data-name="Legend"><legend>Legend</legend>body</fieldset><figure data-name="Cap"><figcaption>Cap</figcaption></figure><table data-name="Tcap"><caption>Tcap</caption><tr><td>c</td></tr></table>
+<svg data-name="Pic" width="10" height="10"><title>Pic</title></svg>
+<label for="b1">LBtn</label><button id="b1" data-name="Content">Content</button>
+<a data-name="Z" href="#"><span aria-hidden="true">X</span><span style="display:none">Y</span>Z</a>
+<h2 data-name="Head ing">Head <span>ing</span></h2><h2 data-name="Logo Title"><img alt="Logo" src="x.png"> Title</h2>
+<div data-name="One Two"><div>One</div><div>Two</div></div><div data-name="OneTwo"><span>One</span><span>Two</span></div><div data-name="Innery"><span aria-label="Inner">x</span>y</div>
+<div data-name="a b">  a
+  b  </div><div data-name="a b">a&nbsp;&nbsp;b</div><div data-name="a b">a<br>b</div>
+<button data-name=""><img alt="" src="x.png"></button><button data-name="Star rated"><span role="img" aria-label="Star rated">*</span></button>
+<button data-name="Item"><div role="list"><div role="listitem">Item</div></div></button><div data-name="WWW"><abbr title="World Wide Web">WWW</abbr></div>
+<a data-name="Tit" href="#" title="Tit"></a><iframe data-name="Frame" title="Frame" srcdoc="x"></iframe>
+<button data-name="Save"><span class="sr">Save</span></button><button data-name=""><span style="visibility:hidden">Save</span></button>
+<a class="pre" data-name="Post" href="#">Post</a>
+<div role="button" data-name="Qty 3">Qty <input value="3"></div>
+<div role="button" data-name="Choose Red">Choose <select><option>Blue</option><option selected>Red</option></select></div>
+<div role="button" data-name="Vol 5">Vol <div role="slider" aria-valuenow="5" aria-valuetext="five"></div></div>
+<textarea data-name="">typed</textarea><select data-name=""><option selected>Opt</option></select>
+<span id="d">Desc</span><button data-name="Name" aria-describedby="d">Name</button>
+<div id="host"></div><div id="sh"></div><span id="docid">Doc</span>
+<script>
+  const r = document.getElementById('host').attachShadow({ mode: 'open' });
+  r.innerHTML = '<button data-name="In" aria-labelledby="docid">In</button>';
+  const s = document.getElementById('sh').attachShadow({ mode: 'open' });
+  s.innerHTML = '<p data-name="Shadow Light text">Shadow <slot></slot> text</p>';
+  document.getElementById('sh').innerHTML = '<span>Light</span>';
+</script>
+</body></html>

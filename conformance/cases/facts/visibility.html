@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><title>t</title><style>body{margin:8px;font:16px/1.4 Arial;color:#000;background:#fff}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style></head><body>
+<!-- data-vis: hidden for everyone, visible to AT, visible on screen (1 = yes), from the observed
+     matrix of docs/spec/concepts-visibility.md -->
+<p><span data-vis="011">plain</span></p>
+<p><span data-vis="100" style="display:none">self none</span><span style="display:none"><span data-vis="100">parent none</span></span></p>
+<p><span data-vis="100" style="visibility:hidden">hidden</span><span style="visibility:hidden"><span data-vis="011" style="visibility:visible">visible again</span></span></p>
+<p><span data-vis="100" style="visibility:collapse">collapse</span></p>
+<p><span data-vis="010" style="opacity:0">op</span><span style="opacity:0"><span data-vis="010">op parent</span></span></p>
+<p><span data-vis="100" hidden>attr</span><span data-vis="011" hidden="until-found">until found</span></p>
+<p><span data-vis="001" aria-hidden="true">ah</span><span aria-hidden="true"><span data-vis="001" aria-hidden="false">ah parent</span></span><span data-vis="011" aria-hidden="false">ahf</span></p>
+<div inert><span data-vis="001">inert</span></div>
+<p><span data-vis="010" class="sr">sr only</span><span data-vis="010" style="clip-path:inset(50%)">clip path</span></p>
+<p><span data-vis="010" style="position:absolute;left:-9999px">left</span><span data-vis="010" style="position:absolute;top:-9999px">top</span><span data-vis="011" style="position:absolute;top:5000px">below</span></p>
+<div style="width:0;height:0;overflow:hidden"><span data-vis="010">zero hidden</span></div>
+<div style="width:0;height:0"><span data-vis="011">zero visible</span></div>
+<p><span data-vis="011" style="font-size:0">fs</span><span data-vis="011" style="display:inline-block;transform:scale(0)">sc</span><span data-vis="011" style="color:transparent">ct</span></p>
+<details><summary data-vis="011">sum</summary><span data-vis="100">closed</span></details>
+<details open><summary>sum</summary><span data-vis="011">open</span></details>
+<div style="content-visibility:hidden"><span data-vis="100">cv</span></div>
+<dialog><span data-vis="100">closed dialog</span></dialog>
+<dialog open><span data-vis="011">open dialog</span></dialog>
+<div style="height:10px;overflow:hidden"><div style="height:30px"></div><span data-vis="010">clipped below</span></div>
+<div style="height:20px;overflow:auto"><div style="height:30px"></div><span data-vis="011">scrolled below</span></div>
+<map name="m"><area data-vis="011" href="#" shape="rect" coords="0,0,10,10" alt="a"></map><img usemap="#m" src="x.png" alt="map" width="50" height="50">
+<select><option data-vis="011">one</option><option data-vis="011">two</option></select>
+</body></html>
