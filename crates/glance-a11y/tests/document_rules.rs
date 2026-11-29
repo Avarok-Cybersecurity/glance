@@ -77,6 +77,23 @@ fn html_has_lang_cases() {
 }
 
 #[test]
+fn html_has_lang_counts_xml_lang_only_when_lang_is_not_listed() {
+    let (b, _) = {
+        let mut b = Builder::new();
+        let html = b.el(None, "html", &[("xml:lang", "en")]);
+        b.el(Some(html), "body", &[]);
+        (b, html)
+    };
+    let mut opts = RunOptions::for_rules(&["html-has-lang"]).unwrap();
+    opts.checks.get_mut("has-lang").unwrap().options = json!({"attributes": ["xml:lang"]});
+    let out = glance_a11y::run(&b.build(), &mut ReplayHost::new(), &opts).unwrap();
+    assert_eq!(
+        out.rules[0].result,
+        glance_a11y::results::RuleResult::Passed
+    );
+}
+
+#[test]
 fn html_has_lang_rejects_malformed_options_as_a_rule_error() {
     let (b, _) = page(Some("en"));
     let mut opts = RunOptions::for_rules(&["html-has-lang"]).unwrap();
@@ -88,4 +105,7 @@ fn html_has_lang_rejects_malformed_options_as_a_rule_error() {
     assert_eq!(r["error"]["method"], "has-lang#evaluate");
     assert_eq!(r["error"]["name"], "TypeError");
     assert_eq!(r["incomplete"][0]["any"], json!([]));
+    assert_eq!(r["incomplete"][0]["none"][0]["id"], "error-occurred");
+    assert_eq!(r["incomplete"][0]["impact"], "serious");
+    assert_eq!(r["impact"], "serious");
 }

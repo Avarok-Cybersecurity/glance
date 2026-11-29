@@ -70,9 +70,6 @@ fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     }
     let snap = page.snapshot();
     let own = page.border_box(n)?;
-    if own.width == 0.0 && own.height == 0.0 {
-        return Ok(false);
-    }
     let vp = page.viewport()?;
     if own.right() + vp.scroll_x <= 0.0 || own.bottom() + vp.scroll_y <= 0.0 {
         return Ok(false);

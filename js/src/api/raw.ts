@@ -2,7 +2,11 @@
 // source, messages rendered from rules.json.
 import type { EffectiveRule } from './config.js';
 import type { CoreCheck, CoreNode, CoreOutput, CoreRelated } from './core-types.js';
-import { checkMessage } from './messages.js';
+import { checkMessage, render } from './messages.js';
+import { RULES_FILE } from './meta.js';
+
+/** The pseudo-check the core lists on the node a rule threw on. */
+const ERROR_OCCURRED = 'error-occurred';
 import type { NodeSpec, RawCheck, RawNode, RawRule } from './reporter-types.js';
 import { getElementSource } from './source.js';
 
@@ -30,11 +34,12 @@ function spec(c: RawContext, n: CoreRelated): NodeSpec {
 }
 
 function check(c: RawContext, k: CoreCheck, outcome: CoreNode['result']): RawCheck {
+  const message = k.id === ERROR_OCCURRED ? '' : checkMessage(k.id, outcome, k.data);
   return {
     id: k.id,
     data: k.data,
     impact: k.impact,
-    message: checkMessage(k.id, outcome, k.data),
+    message,
     relatedNodes: k.related.map((r) => spec(c, r)),
   };
 }
@@ -77,6 +82,13 @@ export function toRaw(c: RawContext, out: CoreOutput): RawRule[] {
         ruleId: r.id,
         method: r.error.method,
       };
+      for (const n of raw.incomplete) {
+        for (const k of n.none) {
+          if (k.id !== ERROR_OCCURRED) continue;
+          k.data = { ...raw.error };
+          k.message = render(RULES_FILE.errorOccurred, k.data);
+        }
+      }
     }
     return raw;
   });

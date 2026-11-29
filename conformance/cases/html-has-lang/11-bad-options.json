@@ -1,0 +1,1 @@
+{"configure": {"checks": [{"id": "has-lang", "options": {"attributes": 5}}]}, "options": {"runOnly": ["html-has-lang"]}}

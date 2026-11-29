@@ -1,0 +1,1 @@
+{"configure": {"rules": [{"id": "html-has-lang", "reviewOnFail": true, "impact": "minor"}]}, "options": {"runOnly": ["html-has-lang"]}}

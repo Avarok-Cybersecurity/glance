@@ -72,11 +72,18 @@ fn attr_feature(name: &str, value: &str) -> (String, AttrOp, String) {
     (String::from(name), AttrOp::Equals, String::from(value))
 }
 
-/// Feature candidates in preference order: classes (rarest first, accumulated), then
-/// `tag[attr]` for each attribute, then the tag alone.
+/// Feature candidates in preference order: the tag when it is unique in the root, classes
+/// (rarest first, accumulated), `tag[attr]` for each attribute, then the tag alone. A unique
+/// tag first was observed for ancestor steps (`a > blink`, not `a[href$="one"] > blink`).
 fn candidates(snap: &Snapshot, ix: &RootIndex, n: NodeId) -> Vec<Compound> {
     let tag = String::from(snap.tag(n));
     let mut out = Vec::new();
+    if ix.tags.get(&tag) == Some(&1) {
+        out.push(Compound {
+            tag: Some(tag.clone()),
+            ..Compound::default()
+        });
+    }
     let mut cls: Vec<(usize, &str)> = classes(snap, n).enumerate().collect();
     cls.sort_by_key(|&(i, c)| (ix.classes.get(c).copied().unwrap_or(0), i));
     let mut acc = Compound::default();

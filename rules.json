@@ -2,6 +2,7 @@
   "$comment": "SSOT for rule and check metadata and glance's own messages (docs/design/08-core-contract.md 8.7). One rule per line, in registry order. scripts/gen-rules.mjs generates the Rust registry metadata, the TS types and the COMPAT.md rule table.",
   "failureSummaries": {"all": "Resolve every one of these:", "any": "Resolve at least one of these:"},
   "incompleteFallback": "glance could not decide this check",
+  "errorOccurred": "glance stopped this rule on an error: ${data.message}",
   "rules": [
     {"id": "area-alt", "tags": ["cat.text-alternatives", "wcag2a", "wcag244", "wcag412", "section508", "section508.22.a", "TTv5", "TT6.a", "EN-301-549", "EN-9.2.4.4", "EN-9.4.1.2", "ACT", "RGAAv4", "RGAA-1.1.2"], "impact": "critical", "enabled": true, "pageLevel": false, "actIds": ["c487ae"], "description": "Each linked area of an image map has a text alternative", "help": "Give every linked area of an image map a text alternative", "implemented": false, "checks": []},
     {"id": "aria-allowed-attr", "tags": ["cat.aria", "wcag2a", "wcag412", "EN-301-549", "EN-9.4.1.2", "RGAAv4", "RGAA-7.1.1"], "impact": "critical", "enabled": true, "pageLevel": false, "actIds": ["5c01ea"], "description": "ARIA attributes used are permitted for the element's role", "help": "Use only ARIA attributes the element's role permits", "implemented": false, "checks": []},

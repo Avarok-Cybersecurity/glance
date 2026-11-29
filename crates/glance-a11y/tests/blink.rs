@@ -68,6 +68,15 @@ fn empty_inline_blink_with_a_line_box_fails() {
 }
 
 #[test]
+fn empty_blink_with_a_zero_box_still_fails() {
+    // Chromium reports an empty inline element as a 0x0 box; the reference still fails it.
+    let (snap, blink) = one_blink(&[]);
+    let mut host = ReplayHost::new().with_default_style();
+    host.boxes.insert(blink.0, rect(8.0, 8.0, 0.0, 0.0));
+    assert_eq!(run(&snap, &mut host)["result"], "failed");
+}
+
+#[test]
 fn no_blink_is_inapplicable_and_needs_no_host() {
     let (b, _) = page(Some("en"));
     let mut host = ReplayHost::new();
@@ -82,4 +91,5 @@ fn a_host_failure_becomes_the_rule_error() {
     assert_eq!(r["result"], "cantTell");
     assert_eq!(r["error"]["method"], "is-on-screen#evaluate");
     assert!(r["error"]["message"].as_str().unwrap().contains("styles"));
+    assert_eq!(r["incomplete"][0]["none"][0]["id"], "error-occurred");
 }
