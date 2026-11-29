@@ -1,0 +1,1 @@
+{"context": {"exclude": "main"}, "options": {"runOnly": {"type": "tag", "values": ["wcag242"]}, "reporter": "v2"}}
