@@ -137,6 +137,9 @@ Launch list: upload assets/og-image.png as the GitHub social preview (no API).
   implementation file exists (git history shows the order).
 
 ## Open
+- Phase 7: live in-browser comparison per references/live-demo.md (owner rule 2026-11-29),
+  plan in docs/design/09-live-demo.md. Measure in bench/browser/ first; no demo if glance loses
+  on the warm path. Small and large page both shown.
 - Phase 4 build (started 2026-11-29). Implementers (clean side, Opus, brief:
   docs/design/implementer-brief.md): V = vertical slice (schema, engine, wasm, JS API, harness,
   3 rules) in ~/avarok/glance-wt/slice; T = ARIA tables, colour maths, language tags in

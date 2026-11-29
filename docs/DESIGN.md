@@ -22,6 +22,7 @@ Behaviour differences: [COMPAT.md](COMPAT.md).
 7. [Benchmark method](design/07-bench.md)
 8. [Module contracts](design/08-core-contract.md): layout, snapshot, Host, facts, rules,
    results, rules.json.
+9. [Live in-browser comparison](design/09-live-demo.md): the site's demo plan.
 
 ## Decisions in one place
 
