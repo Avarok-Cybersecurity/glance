@@ -1,0 +1,10 @@
+{
+  "name": "blackbox-recorder",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only black-box recorder for the reference package. Never shipped.",
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.65.1"
+  }
+}
