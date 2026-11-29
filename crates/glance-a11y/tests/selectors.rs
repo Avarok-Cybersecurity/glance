@@ -66,3 +66,15 @@ fn ancestors_prefix_a_non_unique_element() {
         vec!["/html/body/section[3]/span".to_string()]
     );
 }
+
+#[test]
+fn a_unique_parent_tag_is_preferred_over_its_attributes() {
+    let (mut b, body) = page(Some("en"));
+    let a = b.el(Some(body), "a", &[("href", "/one")]);
+    let inner = b.el(Some(a), "blink", &[]);
+    let div = b.el(Some(body), "div", &[]);
+    b.el(Some(div), "blink", &[]);
+    let snap = b.build();
+    let o = paths_opts();
+    assert_eq!(plain(&Paths::new(&snap, &o).target(inner)), "a > blink");
+}
