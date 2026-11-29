@@ -4,6 +4,7 @@
 mod rule_support;
 mod support;
 
+use glance_a11y::generated::snapshot_columns::NS_SVG;
 use rule_support::{one_el, run};
 use serde_json::{Value, json};
 use support::replay::style;
@@ -76,6 +77,17 @@ fn link_name_needs_href_and_flags_tabbable_unnamed_links() {
     assert!(r.first().iter().all(|c| c.group == "any"));
     let r = one_el("link-name", "a", &[("href", "#")], Some("Home"));
     assert_eq!(r.ids(), ["has-visible-text", "focusable-no-name"]);
+    let svg_link = |attr: &'static str| {
+        run("link-name", move |b, body, _| {
+            let svg = b.el(Some(body), "svg", &[]);
+            b.ns(svg, NS_SVG);
+            let a = b.el(Some(svg), "a", &[(attr, "#")]);
+            b.ns(a, NS_SVG);
+        })
+        .result
+    };
+    assert_eq!(svg_link("href"), "failed");
+    assert_eq!(svg_link("xlink:href"), "inapplicable");
     assert_eq!(
         one_el("link-name", "a", &[("name", "x")], None).result,
         "inapplicable"
