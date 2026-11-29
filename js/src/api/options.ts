@@ -76,3 +76,22 @@ export function selectRules(normalized: RunOptions, registry: readonly Effective
   }
   return registry.filter((r) => toggles.get(r.id) ?? base(r));
 }
+
+/** Frame options with the defaults options-run.md defines. */
+export function frameWaits(o: RunOptions): { iframes: boolean; pingWaitTime: number; frameWaitTime: number } {
+  const num = (v: unknown, def: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : def);
+  return {
+    iframes: o.iframes !== false,
+    pingWaitTime: num(o.pingWaitTime, 500),
+    frameWaitTime: num(o.frameWaitTime, 60000),
+  };
+}
+
+const GROUP_NAMES = ['violations', 'incomplete', 'passes', 'inapplicable'];
+
+/** `resultTypes` as the core takes it: the known group names, or null to keep every node. */
+export function resultTypes(o: RunOptions): string[] | null {
+  return Array.isArray(o.resultTypes)
+    ? o.resultTypes.filter((g): g is string => typeof g === 'string' && GROUP_NAMES.includes(g))
+    : null;
+}

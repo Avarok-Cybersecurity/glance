@@ -13,28 +13,30 @@ yet); **absent** (not implemented; using it throws, never silently passes).
 
 | Member | Status | Notes |
 |---|---|---|
-| `axe.run(context?, options?, callback?)` | **same** | all call forms, argument errors, concurrency error and callback timing (vitest; differential suite for results). Frame content is not tested yet: a context that selects inside frames (`fromFrames`, multi-level arrays) throws `glance does not test frame content yet; select elements of this document only` |
-| `axe.configure(spec)` | **same** | `branding`, `reporter`, `checks` (`enabled`, `options`; options replace), `rules` (`enabled`, `impact`, `tags`, `reviewOnFail`, `metadata`), `disableOtherRules`, `axeVersion`/`ver`, `noHtml`, `allowedOrigins`. `locale` **differs**: throws `glance does not support locale yet` |
+| `axe.run(context?, options?, callback?)` | **same** | all call forms, argument errors, concurrency error and callback timing (vitest; differential suite for results). Frames are tested in messaging mode when the engine is loaded in them: same- and cross-origin, nested, `fromFrames`, excluded and hidden frames (differential `frames/`). The `setup()` tree is discarded when a run ends |
+| `axe.configure(spec)` | **same** | `branding`, `reporter`, `checks` (`enabled`, `options`; options replace), `rules` (`enabled`, `impact`, `tags`, `reviewOnFail`, `metadata`, `any`/`all`/`none`), `disableOtherRules`, `axeVersion`/`ver`, `noHtml`, `allowedOrigins`, `locale` (rule `description`/`help`, check messages and `failureSummaries`, merged over glance's own wording by id). `locale` **differs** in one point: a locale naming a rule or check glance does not know throws `Locale provided for unknown rule: "<id>"` (or check) |
 | `axe.configure({ standards })` | differs | throws `glance does not support standards overrides yet`; listed so its absence is explicit |
-| `axe.configure` custom checks/rules with JS `evaluate`/`matches` | differs | throws `glance does not support custom rules (\`id\`) yet` (or custom checks, or an unknown field) until built; planned: run in the API layer after the core pass |
+| `axe.configure` custom checks/rules with JS `evaluate`/`matches`/`after` | **same** | evaluated in the API layer after the core pass and merged in registry order (built-ins, then custom rules in the order added); `this.data`, `this.relatedNodes`, `this.async`; a throwing `evaluate`/`matches` gives the rule `error` and an `error-occurred` node. A built-in rule whose check list changes or names a JS check runs its core checks raw and its JS checks here. **differs**: a string `evaluate`/`matches` (a built-in function id) throws `ReferenceError` since glance's functions are compiled; overriding `selector`, `matches`, `excludeHidden` or `pageLevel` of a built-in rule, per-rule check `options` on a built-in rule, and check `matches` throw `glance does not support … yet`; `after` steps of built-in checks across frames are not run (no implemented rule has one) |
 | `axe.reset()` | **same** | |
-| `axe.resetLocale()` | planned | |
+| `axe.resetLocale()` | **same** | restores glance's own messages |
 | `axe.getRules(tags?)` | **same** | returns only rules glance implements |
-| `axe.setup(node?)`, `axe.teardown()` | planned | |
-| `axe.runPartial`, `axe.finishRun` | planned | partial results are glance's own shape; they are opaque to callers in the reference too |
-| `axe.frameMessenger({ open, post })` | planned | |
-| `axe.utils.getFrameContexts` | planned | |
-| `axe.externalAPIs` | planned | |
+| `axe.setup(node?)`, `axe.teardown()` | **same** | returns the root virtual node; a second `setup` throws the documented message; `axe._tree` holds the tree until `teardown` or the end of a run |
+| `axe.runPartial`, `axe.finishRun` | **same** | partial results in the documented shape (`{ results: [{ id, result: 'inapplicable', pageLevel, impact: null, nodes: [{ any, all, none, node }] }], frames, environmentData }`, checks `{ id, data, result?, relatedNodes }`); differential suite runs every case through a runPartial-per-frame / finishRun-in-a-blank-page driver. With `elementRef`, finishRun gives top-window nodes `element: null`. Impacts and `reviewOnFail` come from the finishing window's configuration |
+| `axe.frameMessenger({ open, post })` | **same** | default messenger is `postMessage` with JSON strings, checked against each frame's `allowedOrigins`; an opaque origin (`about:blank`, `srcdoc`) matches no `<same_origin>` frame, as observed; `reset()` reinstalls the default |
+| `axe.utils.getFrameContexts` | **same** | frames in context, hidden frames left out; `[]` with `iframes: false` |
+| `axe.externalAPIs` | **same** | `run` waits for `getElementInternals` (timeout `Timeout called for elementInternals`); the answer is held for the core but not yet read by any implemented rule |
 | `axe.addReporter`, `getReporter`, `hasReporter`; reporters `v1`, `v2`, `raw`, `rawEnv`, `no-passes` | **same** | v1, v2 and no-passes are in the differential suite |
-| `axe.registerPlugin`, `axe.plugins`, `axe.cleanup` | planned | |
+| `axe.registerPlugin`, `axe.plugins`, `axe.cleanup` | **same** | plugin commands are registered as frame-messenger topics; `cleanup` runs every instance's `cleanup`, then each frame's |
 | `axe.version` | differs | `"4.14.1"`, the interface level glance matches, so `configure({ axeVersion })` checks behave the same; glance's own version is in `testEngine` |
 | `results.testEngine` | differs | `{ name: "glance", version: <glance version> }` |
 | `axe.source` | **same** | the npm export `source` is dist/glance.min.js: the whole engine as one injectable script, wasm embedded |
-| `axe.utils`: `getElementSource`, `shadowSelect`, `shadowSelectAll`, `getStandards`, `isContextSpec`, `isContextObject`, `isContextProp`, `isLabelledFramesSelector`, `isLabelledShadowDomSelector`, `normalizeRunOptions`, `uuid`, `serializeError`, `RuleError`, `DqElement`, `nodeSerializer`, `querySelectorAll`, `getRule`, `getFlattenedTree`, `getNodeFromTree`, `queue`, `sendCommandToFrame`, `toArray` | planned | |
-| `axe.commons.aria`: `getRoleType`, `implicitRole`, `label` | planned | |
-| `axe.commons.dom`: `isFocusable`, `isNativelyFocusable`, `isVisible`, `getComposedParent`, `getRootNode` | planned | |
+| `axe.utils`: `getElementSource`, `shadowSelect`, `shadowSelectAll`, `getStandards`, `isContextSpec`, `isContextObject`, `isContextProp`, `isLabelledFramesSelector`, `isLabelledShadowDomSelector`, `normalizeRunOptions`, `uuid`, `serializeError`, `RuleError`, `DqElement`, `nodeSerializer`, `querySelectorAll`, `getRule`, `getFlattenedTree`, `getNodeFromTree`, `queue`, `sendCommandToFrame`, `toArray` | **same** | `querySelectorAll` (and custom rule `selector`) supports type, `*`, `#id`, `.class`, attribute selectors (presence, `=`, `^=`, `$=`, `*=`), `:not()`, descendant and child combinators and comma lists over the flattened tree; other syntax throws. **differs**: `getStandards().htmlElms` is `{}` (glance keeps element rules as code); `nodeSerializer.update` with custom functions throws; `getRule` lists `selector`/`matches` only for custom rules |
+| `axe.commons.aria`: `getRoleType`, `implicitRole`, `label` | **same** | answered by the core's facts (concepts-roles.md, concepts-accessible-name.md) for elements of the `setup()` tree; `getRoleType` also takes a role name; `label` is the `aria-labelledby` text, else `aria-label`, else `null`. Chromium vitest covers the documented examples |
+| `axe.commons.dom`: `getComposedParent`, `getRootNode` | **same** | flattened-tree parent; document or open shadow root |
+| `axe.commons.dom`: `isFocusable`, `isNativelyFocusable` | **same** | the core's focus facts (concepts-focus-lang.md) |
+| `axe.commons.dom.isVisible(el, screenReader?)` | differs | without `screenReader` it is the core's "visible on screen" notion, so `visibility:collapse`, closed `<details>` content and `content-visibility:hidden` content read as not visible where the reference's legacy test says visible; with `screenReader` it is rendered and not under `aria-hidden` (opacity, clipping, position and `inert` ignored), as documented |
 | `axe.commons.dom.getNodeGrid` | absent | its cells are opaque in the reference; no documented use |
-| `axe.commons.text.accessibleText` | planned | |
+| `axe.commons.text.accessibleText` | **same** | the core's accessible-name computation with `inControlContext` / `inLabelledByContext` |
 | undocumented `axe.*`, `axe.utils.*`, `axe.commons.*` members | absent | not part of the public interface |
 
 ## Options
@@ -42,14 +44,12 @@ yet); **absent** (not implemented; using it throws, never silently passes).
 All run options in spec/options-run.md (`runOnly`, `rules`, `reporter`, `resultTypes`,
 `selectors`, `ancestry`, `xpath`, `absolutePaths`, `iframes`, `elementRef`, `frameWaitTime`,
 `pingWaitTime`, `preload`, `performanceTimer`) and every context form in
-spec/options-context.md: **planned**, same behaviour. `performanceTimer` prints glance's
-own phases (collect, evaluate, report), not the reference's per-rule lines.
+spec/options-context.md: **same**, including frame contexts. `performanceTimer` prints glance's
+own phases (collect, evaluate, report), not the reference's per-rule lines. `preload` is
+accepted and has no effect: no implemented rule needs preloaded assets.
 
-The utils `getElementSource`, `isContextSpec` and `normalizeRunOptions` are present now;
-the others in the table above are still planned.
-
-The differential suite runs every case twice: with `runOnly` set to the case's rule, and as a
-bare `run()`. A bare run executes more rules in the reference than in glance, so in that mode
+The differential suite runs every case three times: with `runOnly` set to the case's rule (or the
+rules its sidecar names), as a bare `run()`, and with `runOnly` through runPartial/finishRun. A bare run executes more rules in the reference than in glance, so in that mode
 both results objects are first restricted to the rules `getRules()` lists, and then compared.
 
 ## Rules
@@ -103,6 +103,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `duplicate-id-aria` | critical | yes | planned |  |
 | `form-field-multiple-labels` | moderate | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `frame-focusable-content` | serious | yes | planned |  |
+| `frame-tested` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `frame-title-unique` | serious | yes | planned |  |
 | `frame-title` | serious | yes | planned |  |
 | `html-has-lang` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
