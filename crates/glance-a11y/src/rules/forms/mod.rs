@@ -1,7 +1,11 @@
 //! Form rules (docs/spec/rules-names-forms-fields.md, rules-names-forms-misc.md).
 
+pub mod autocomplete_valid;
 pub mod form_field_multiple_labels;
 pub mod label;
+pub mod label_content_name_mismatch;
+mod mismatch_text;
+pub mod nested_interactive;
 pub mod select_name;
 
 use crate::facts::focus::input_type_is;

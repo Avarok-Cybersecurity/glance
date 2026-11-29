@@ -28,7 +28,7 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "aria-valid-attr-value", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-valid-attr", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "audio-caption", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "autocomplete-valid", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "autocomplete-valid", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "autocomplete-valid", group: Group::All }] },
     RuleMeta { id: "avoid-inline-spacing", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "blink", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "is-on-screen", group: Group::None }] },
     RuleMeta { id: "button-name", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "button-has-visible-text", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "implicit-label", group: Group::Any }, CheckRef { id: "explicit-label", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }] },
@@ -49,7 +49,7 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "image-alt", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "has-alt", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }, CheckRef { id: "alt-space-value", group: Group::None }] },
     RuleMeta { id: "input-button-name", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "non-empty-if-present", group: Group::Any }, CheckRef { id: "non-empty-value", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "implicit-label", group: Group::Any }, CheckRef { id: "explicit-label", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }] },
     RuleMeta { id: "input-image-alt", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "label-content-name-mismatch", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "label-content-name-mismatch", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "label-content-name-mismatch", group: Group::Any }] },
     RuleMeta { id: "label", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "implicit-label", group: Group::Any }, CheckRef { id: "explicit-label", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "non-empty-placeholder", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }, CheckRef { id: "hidden-explicit-label", group: Group::None }] },
     RuleMeta { id: "link-in-text-block", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "link-name", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "has-visible-text", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "focusable-no-name", group: Group::None }] },
@@ -58,7 +58,7 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "marquee", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "meta-refresh", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "meta-viewport", impact: Impact::Moderate, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "nested-interactive", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "nested-interactive", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "no-focusable-content", group: Group::Any }] },
     RuleMeta { id: "no-autoplay-audio", impact: Impact::Moderate, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "object-alt", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "p-as-heading", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -79,10 +79,11 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 20] = [
+pub const CHECKS: [CheckMeta; 23] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
+    CheckMeta { id: "autocomplete-valid", default_options: "{\"stateTerms\":[\"none\",\"false\",\"true\",\"disabled\",\"enabled\",\"undefined\",\"null\"],\"ignoredValues\":[\"text\",\"pronouns\",\"gender\",\"message\",\"content\"]}" },
     CheckMeta { id: "button-has-visible-text", default_options: "null" },
     CheckMeta { id: "doc-has-title", default_options: "null" },
     CheckMeta { id: "explicit-label", default_options: "null" },
@@ -93,7 +94,9 @@ pub const CHECKS: [CheckMeta; 20] = [
     CheckMeta { id: "hidden-explicit-label", default_options: "null" },
     CheckMeta { id: "implicit-label", default_options: "null" },
     CheckMeta { id: "is-on-screen", default_options: "null" },
+    CheckMeta { id: "label-content-name-mismatch", default_options: "{\"pixelThreshold\":0.1,\"occurrenceThreshold\":3}" },
     CheckMeta { id: "multiple-label", default_options: "null" },
+    CheckMeta { id: "no-focusable-content", default_options: "null" },
     CheckMeta { id: "no-implicit-explicit-label", default_options: "null" },
     CheckMeta { id: "non-empty-if-present", default_options: "null" },
     CheckMeta { id: "non-empty-placeholder", default_options: "null" },

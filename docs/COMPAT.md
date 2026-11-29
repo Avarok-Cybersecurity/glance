@@ -90,7 +90,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `aria-valid-attr-value` | critical | yes | planned |  |
 | `aria-valid-attr` | critical | yes | planned |  |
 | `audio-caption` | critical | no | planned |  |
-| `autocomplete-valid` | serious | yes | planned |  |
+| `autocomplete-valid` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `avoid-inline-spacing` | serious | yes | planned |  |
 | `blink` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `button-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
@@ -111,7 +111,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `image-alt` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `input-button-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `input-image-alt` | critical | yes | planned |  |
-| `label-content-name-mismatch` | serious | yes | planned |  |
+| `label-content-name-mismatch` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `label` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `link-in-text-block` | serious | yes | planned |  |
 | `link-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
@@ -120,7 +120,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `marquee` | serious | yes | planned |  |
 | `meta-refresh` | critical | yes | planned |  |
 | `meta-viewport` | moderate | yes | planned |  |
-| `nested-interactive` | serious | yes | planned |  |
+| `nested-interactive` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `no-autoplay-audio` | moderate | yes | planned |  |
 | `object-alt` | serious | yes | planned |  |
 | `p-as-heading` | serious | no | planned |  |
