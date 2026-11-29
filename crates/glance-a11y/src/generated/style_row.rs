@@ -2,10 +2,11 @@
 
 use alloc::string::String;
 
+use super::style_keywords::*;
 use crate::style::{StyleParseError, parse_number};
 
 /// The properties of a StyleRow, in transfer order.
-pub const STYLE_PROPERTIES: [&str; 9] = [
+pub const STYLE_PROPERTIES: [&str; 23] = [
     "display",
     "visibility",
     "opacity",
@@ -15,151 +16,21 @@ pub const STYLE_PROPERTIES: [&str; 9] = [
     "overflow-y",
     "clip",
     "clip-path",
+    "color",
+    "background-color",
+    "background-image",
+    "font-size",
+    "font-weight",
+    "text-shadow",
+    "-webkit-text-stroke-width",
+    "-webkit-text-stroke-color",
+    "z-index",
+    "float",
+    "pointer-events",
+    "content",
+    "width",
+    "height",
 ];
-
-/// Values of Display (open list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Display {
-    /// `none`
-    None,
-    /// `contents`
-    Contents,
-    /// `inline`
-    Inline,
-    /// `block`
-    Block,
-    /// `inline-block`
-    InlineBlock,
-    /// `inline-flex`
-    InlineFlex,
-    /// `inline-grid`
-    InlineGrid,
-    /// `inline-table`
-    InlineTable,
-    /// any value this table does not list
-    Other,
-}
-
-impl Display {
-    /// Parses a computed value of `property`.
-    pub fn parse(_property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "none" => Ok(Self::None),
-            "contents" => Ok(Self::Contents),
-            "inline" => Ok(Self::Inline),
-            "block" => Ok(Self::Block),
-            "inline-block" => Ok(Self::InlineBlock),
-            "inline-flex" => Ok(Self::InlineFlex),
-            "inline-grid" => Ok(Self::InlineGrid),
-            "inline-table" => Ok(Self::InlineTable),
-            _ => Ok(Self::Other),
-        }
-    }
-}
-
-/// Values of Visibility (closed list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Visibility {
-    /// `visible`
-    Visible,
-    /// `hidden`
-    Hidden,
-    /// `collapse`
-    Collapse,
-}
-
-impl Visibility {
-    /// Parses a computed value of `property`.
-    pub fn parse(property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "visible" => Ok(Self::Visible),
-            "hidden" => Ok(Self::Hidden),
-            "collapse" => Ok(Self::Collapse),
-            _ => Err(StyleParseError::Keyword(property)),
-        }
-    }
-}
-
-/// Values of ContentVisibility (closed list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ContentVisibility {
-    /// `visible`
-    Visible,
-    /// `hidden`
-    Hidden,
-    /// `auto`
-    Auto,
-}
-
-impl ContentVisibility {
-    /// Parses a computed value of `property`.
-    pub fn parse(property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "visible" => Ok(Self::Visible),
-            "hidden" => Ok(Self::Hidden),
-            "auto" => Ok(Self::Auto),
-            _ => Err(StyleParseError::Keyword(property)),
-        }
-    }
-}
-
-/// Values of Position (closed list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Position {
-    /// `static`
-    Static,
-    /// `relative`
-    Relative,
-    /// `absolute`
-    Absolute,
-    /// `fixed`
-    Fixed,
-    /// `sticky`
-    Sticky,
-}
-
-impl Position {
-    /// Parses a computed value of `property`.
-    pub fn parse(property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "static" => Ok(Self::Static),
-            "relative" => Ok(Self::Relative),
-            "absolute" => Ok(Self::Absolute),
-            "fixed" => Ok(Self::Fixed),
-            "sticky" => Ok(Self::Sticky),
-            _ => Err(StyleParseError::Keyword(property)),
-        }
-    }
-}
-
-/// Values of Overflow (closed list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Overflow {
-    /// `visible`
-    Visible,
-    /// `hidden`
-    Hidden,
-    /// `clip`
-    Clip,
-    /// `scroll`
-    Scroll,
-    /// `auto`
-    Auto,
-}
-
-impl Overflow {
-    /// Parses a computed value of `property`.
-    pub fn parse(property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "visible" => Ok(Self::Visible),
-            "hidden" => Ok(Self::Hidden),
-            "clip" => Ok(Self::Clip),
-            "scroll" => Ok(Self::Scroll),
-            "auto" => Ok(Self::Auto),
-            _ => Err(StyleParseError::Keyword(property)),
-        }
-    }
-}
 
 /// One element's (or pseudo-element's) computed values for the properties in schema/styles.json.
 #[derive(Debug, Clone, PartialEq)]
@@ -182,6 +53,34 @@ pub struct StyleRow {
     pub clip: String,
     /// computed `clip-path`
     pub clip_path: String,
+    /// computed `color`
+    pub color: String,
+    /// computed `background-color`
+    pub background_color: String,
+    /// computed `background-image`
+    pub background_image: String,
+    /// computed `font-size`
+    pub font_size: String,
+    /// computed `font-weight`
+    pub font_weight: f64,
+    /// computed `text-shadow`
+    pub text_shadow: String,
+    /// computed `-webkit-text-stroke-width`
+    pub text_stroke_width: String,
+    /// computed `-webkit-text-stroke-color`
+    pub text_stroke_color: String,
+    /// computed `z-index`
+    pub z_index: String,
+    /// computed `float`
+    pub float: Float,
+    /// computed `pointer-events`
+    pub pointer_events: PointerEvents,
+    /// computed `content`
+    pub content: String,
+    /// computed `width`
+    pub width: String,
+    /// computed `height`
+    pub height: String,
 }
 
 impl StyleRow {
@@ -200,6 +99,20 @@ impl StyleRow {
             overflow_y: Overflow::parse("overflow-y", values[6])?,
             clip: String::from(values[7]),
             clip_path: String::from(values[8]),
+            color: String::from(values[9]),
+            background_color: String::from(values[10]),
+            background_image: String::from(values[11]),
+            font_size: String::from(values[12]),
+            font_weight: parse_number("font-weight", values[13])?,
+            text_shadow: String::from(values[14]),
+            text_stroke_width: String::from(values[15]),
+            text_stroke_color: String::from(values[16]),
+            z_index: String::from(values[17]),
+            float: Float::parse("float", values[18])?,
+            pointer_events: PointerEvents::parse("pointer-events", values[19])?,
+            content: String::from(values[20]),
+            width: String::from(values[21]),
+            height: String::from(values[22]),
         })
     }
 }

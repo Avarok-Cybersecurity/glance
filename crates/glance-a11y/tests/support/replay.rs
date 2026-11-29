@@ -20,7 +20,14 @@ pub struct Recording {
 pub struct ReplayHost {
     pub styles: BTreeMap<u32, StyleRow>,
     pub default_style: Option<StyleRow>,
+    /// The style of every `::before` / `::after`, when set.
+    pub pseudo_style: Option<StyleRow>,
     pub boxes: BTreeMap<u32, Rect>,
+    /// Per-node answers for `client_rects` (elements) and `text_rects` (text nodes).
+    pub rects: BTreeMap<u32, Vec<Rect>>,
+    /// The answer to every `elements_from_point`, and how often it was asked.
+    pub hits: Option<Vec<NodeId>>,
+    pub hit_calls: usize,
     pub viewport: Viewport,
     pub calls: usize,
 }
@@ -36,6 +43,20 @@ pub fn style(pairs: &[(&str, &str)]) -> StyleRow {
         ("overflow-y", "visible"),
         ("clip", "auto"),
         ("clip-path", "none"),
+        ("color", "rgb(0, 0, 0)"),
+        ("background-color", "rgba(0, 0, 0, 0)"),
+        ("background-image", "none"),
+        ("font-size", "16px"),
+        ("font-weight", "400"),
+        ("text-shadow", "none"),
+        ("-webkit-text-stroke-width", "0px"),
+        ("-webkit-text-stroke-color", "rgb(0, 0, 0)"),
+        ("z-index", "auto"),
+        ("float", "none"),
+        ("pointer-events", "auto"),
+        ("content", "normal"),
+        ("width", "100px"),
+        ("height", "20px"),
     ];
     let values: Vec<&str> = STYLE_PROPERTIES
         .iter()
@@ -71,7 +92,11 @@ impl ReplayHost {
         Self {
             styles: BTreeMap::new(),
             default_style: None,
+            pseudo_style: None,
             boxes: BTreeMap::new(),
+            rects: BTreeMap::new(),
+            hits: None,
+            hit_calls: 0,
             viewport,
             calls: 0,
         }
@@ -111,7 +136,10 @@ impl Host for ReplayHost {
     fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError> {
         self.calls += 1;
         if pseudo != Pseudo::None {
-            return Err(missing("styles", node));
+            return self
+                .pseudo_style
+                .clone()
+                .ok_or_else(|| missing("styles", node));
         }
         self.styles
             .get(&node.0)
@@ -131,19 +159,34 @@ impl Host for ReplayHost {
             .or(fallback)
             .ok_or_else(|| missing("borderBox", node))
     }
-    fn client_rects(&mut self, node: NodeId, _: &mut Vec<Rect>) -> Result<(), HostError> {
-        Err(missing("clientRects", node))
+    fn client_rects(&mut self, node: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
+        let r = self
+            .rects
+            .get(&node.0)
+            .ok_or_else(|| missing("clientRects", node))?;
+        out.extend_from_slice(r);
+        Ok(())
     }
-    fn text_rects(&mut self, text: NodeId, _: &mut Vec<Rect>) -> Result<(), HostError> {
-        Err(missing("textRects", text))
+    fn text_rects(&mut self, text: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
+        let r = self
+            .rects
+            .get(&text.0)
+            .ok_or_else(|| missing("textRects", text))?;
+        out.extend_from_slice(r);
+        Ok(())
     }
     fn elements_from_point(
         &mut self,
         _: f64,
         _: f64,
-        _: &mut Vec<NodeId>,
+        out: &mut Vec<NodeId>,
     ) -> Result<(), HostError> {
-        Err(HostError::new("elementsFromPoint", "not recorded"))
+        self.hit_calls += 1;
+        let hits = self.hits.as_ref();
+        out.extend_from_slice(
+            hits.ok_or_else(|| HostError::new("elementsFromPoint", "not recorded"))?,
+        );
+        Ok(())
     }
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError> {
         Err(missing("scroll", node))
