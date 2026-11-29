@@ -23,6 +23,8 @@ MPL-2.0 (file copyleft) → **full clean room** (references/clean-room.md §1).
 | 0 | profiling: rule evaluation dominates unavoidable DOM/layout access | **GO** | bench/phase0/results/phase0.jsonl |
 | 1 | licence verdict recorded; spec committed before implementation | green | docs/spec/, this file |
 | 2 | name free; contrast script passes | green | Phase 2 sections below |
+| 3 | every public function maps to a COMPAT row | green | docs/COMPAT.md, docs/DESIGN.md, docs/design/01-08 |
+| 4 | reference-derived suites pass; CI green on first run of final commit | in progress | branches slice, tables |
 
 ## Phase 0 — black-box profile (2026-11-29)
 Machine: this Mac (darwin, Node 22.23.2), Playwright 1.65.1, Chrome Headless Shell 159.0.8154.6,
@@ -135,4 +137,7 @@ Launch list: upload assets/og-image.png as the GitHub social preview (no API).
   implementation file exists (git history shows the order).
 
 ## Open
-- Phase 1: spec agent, docs/spec/, SOURCES.md.
+- Phase 4 build (started 2026-11-29). Implementers (clean side, Opus, brief:
+  docs/design/implementer-brief.md): V = vertical slice (schema, engine, wasm, JS API, harness,
+  3 rules) in ~/avarok/glance-wt/slice; T = ARIA tables, colour maths, language tags in
+  ~/avarok/glance-wt/tables. Next: facts agent, then rule agents in parallel.
