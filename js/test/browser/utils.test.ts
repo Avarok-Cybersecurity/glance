@@ -1,0 +1,134 @@
+// setup/teardown, the virtual tree, utils, commons, plugins and externalAPIs in Chromium
+// (api-utils.md, api-reporters.md, api-frames.md).
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { doc, harness, inject, type Harness } from './page.js';
+
+let h: Harness;
+beforeAll(async () => { h = await harness(); });
+afterAll(async () => { await h.close(); });
+
+const SHADOW = doc('<main id="m"><p class="x" id="p1">a</p><div id="host"></div></main>'
+  + '<script>const r=document.getElementById("host").attachShadow({mode:"open"});r.innerHTML="<p class=x id=p2>s</p><section><slot></slot></section>";'
+  + 'const s=document.createElement("span");s.id="sl";document.getElementById("host").appendChild(s);</script>');
+
+describe('the virtual tree', () => {
+  it('setup builds it once, teardown clears it, run discards it', async () => {
+    const page = await h.open(SHADOW);
+    await inject(h, page);
+    const out = await page.evaluate(async () => {
+      const axe = window.axe;
+      const root = axe.setup() as { actualNode: Node };
+      let again = '';
+      try { axe.setup(); } catch (e) { again = (e as Error).message; }
+      const found = axe.utils.querySelectorAll(root, 'p.x').map((v) => (v.actualNode as Element).id);
+      const deep = axe.utils.querySelectorAll(root, 'main p').map((v) => (v.actualNode as Element).id);
+      const fromTree = axe.utils.getNodeFromTree(document.getElementById('p1') as Element)?.actualNode === document.getElementById('p1');
+      const hadTree = axe._tree !== undefined;
+      axe.teardown();
+      const afterTeardown = axe._tree === undefined;
+      axe.setup();
+      await axe.run({ runOnly: ['blink'] });
+      return { isRoot: root.actualNode === document.documentElement, again, found, deep, fromTree, hadTree, afterTeardown, afterRun: axe._tree === undefined };
+    });
+    expect(out).toEqual({
+      isRoot: true, again: 'Axe is already setup. Call `axe.teardown()` before calling `axe.setup` again.',
+      found: ['p1', 'p2'], deep: ['p1', 'p2'], fromTree: true, hadTree: true, afterTeardown: true, afterRun: true,
+    });
+  });
+
+  it('serialises elements with DqElement once a tree exists', async () => {
+    const page = await h.open(SHADOW);
+    await inject(h, page);
+    const out = await page.evaluate(() => {
+      const axe = window.axe;
+      let before = '';
+      try { void new axe.utils.DqElement(document.getElementById('p1') as Element).selector; } catch (e) { before = (e as Error).message; }
+      axe.setup();
+      const dq = new axe.utils.DqElement(document.getElementById('p1') as Element);
+      return { before, selector: dq.selector, json: Object.keys(dq.toJSON()) };
+    });
+    expect(out.before).toBe('Expect axe._selectorData to be set up');
+    expect(out.selector).toEqual(['#p1']);
+    expect(out.json).toEqual(['selector', 'source', 'xpath', 'ancestry', 'nodeIndexes', 'fromFrame']);
+  });
+});
+
+describe('utils and commons', () => {
+  it('shadowSelect, getStandards, uuid, toArray, the context predicates and getComposedParent', async () => {
+    const page = await h.open(SHADOW);
+    await inject(h, page);
+    const out = await page.evaluate(() => {
+      const { utils, commons } = window.axe;
+      const std = utils.getStandards() as { ariaRoles: Record<string, { type: string }>; cssColors: Record<string, number[]> };
+      const slotted = document.getElementById('sl') as Element;
+      return {
+        shadow: utils.shadowSelect(['#host', '#p2'])?.id,
+        all: utils.shadowSelectAll(['#host', 'p']).map((e) => e.id),
+        button: std.ariaRoles.button?.type,
+        red: std.cssColors.red,
+        uuid: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(utils.uuid() as string),
+        arr: utils.toArray(document.querySelectorAll('p')).length,
+        preds: [utils.isContextObject({ include: [] }), utils.isContextObject('a'), utils.isLabelledFramesSelector({ fromFrames: [] }),
+          utils.isLabelledShadowDomSelector({ fromShadowDom: [] }), utils.isContextProp('#a'), utils.isContextProp(5)],
+        parent: (commons.dom.getComposedParent(slotted) as Element | null)?.localName,
+        root: commons.dom.getRootNode(document.getElementById('p1') as Element) === document,
+      };
+    });
+    expect(out).toEqual({
+      shadow: 'p2', all: ['p2'], button: 'widget', red: [255, 0, 0, 1], uuid: true, arr: 1,
+      preds: [true, false, true, true, true, false], parent: 'section', root: true,
+    });
+  });
+
+  it('commons members that need the core facts fail clearly', async () => {
+    const page = await h.open(SHADOW);
+    await inject(h, page);
+    const out = await page.evaluate(() => {
+      window.axe.setup();
+      const m = (f: () => unknown): string => { try { f(); return 'ok'; } catch (e) { return (e as Error).message; } };
+      const p = document.getElementById('p1') as Element;
+      return [m(() => window.axe.commons.aria.implicitRole(p)), window.axe.commons.aria.getRoleType('button')];
+    });
+    expect(out).toEqual(['glance: axe.commons.aria.implicitRole is not available yet', 'widget']);
+  });
+});
+
+describe('plugins and externalAPIs', () => {
+  it('registers a plugin, runs it and cleans up', async () => {
+    const page = await h.open(doc('<p>x</p>'));
+    await inject(h, page);
+    const out = await page.evaluate(async () => {
+      const axe = window.axe;
+      const log: string[] = [];
+      axe.registerPlugin({
+        id: 'hello',
+        run(this: { _registry: Record<string, { greet(): string }> }, id: unknown) { return this._registry[String(id)]?.greet(); },
+        commands: [],
+      });
+      const plugin = axe.plugins.hello as { add(i: object): void; run(...a: unknown[]): unknown };
+      plugin.add({ id: 'en', greet: () => 'hi', cleanup: (done: () => void) => { log.push('cleaned'); done(); } });
+      const said = plugin.run('en');
+      await new Promise<void>((resolve, reject) => axe.cleanup(resolve, reject));
+      return { said, log };
+    });
+    expect(out).toEqual({ said: 'hi', log: ['cleaned'] });
+  });
+
+  it('waits for element internals before running, and rejects on timeout', async () => {
+    const page = await h.open(doc('<p>x</p>'));
+    await inject(h, page);
+    const out = await page.evaluate(async () => {
+      const axe = window.axe;
+      let called = 0;
+      axe.externalAPIs({ getElementInternals: () => { called++; return Promise.resolve([]); } });
+      await axe.run({ runOnly: ['blink'] });
+      axe.externalAPIs({ getElementInternals: () => new Promise(() => undefined), elementInternalsTimeout: 20 });
+      let msg = '';
+      try { await axe.run({ runOnly: ['blink'] }); } catch (e) { msg = (e as Error).message; }
+      axe.externalAPIs({});
+      await axe.run({ runOnly: ['blink'] });
+      return { called, msg };
+    });
+    expect(out).toEqual({ called: 1, msg: 'Timeout called for elementInternals' });
+  });
+});

@@ -16,7 +16,15 @@ export function queue(): Queue {
   let started = 0;
   let failed: { err: unknown } | null = null;
   let onDone: ((r: unknown[]) => void) | null = null;
-  let onFail: (err: unknown) => void = (err) => { throw err; };
+  let onFail: ((err: unknown) => void) | null = null;
+  let delivered = false;
+  const fail = (e: unknown): void => {
+    if (failed !== null) return;
+    failed = { err: e };
+    if (onFail !== null) { delivered = true; onFail(e); return; }
+    // Never swallowed: an error nobody catches by the next microtask is thrown from there.
+    queueMicrotask(() => { if (!delivered) throw e; });
+  };
   const settle = (): void => {
     if (failed === null && pending === 0 && onDone !== null) {
       const cb = onDone;
@@ -31,7 +39,7 @@ export function queue(): Queue {
       pending++;
       fn(
         (v) => { results[at] = v; pending--; settle(); },
-        (e) => { if (failed === null) { failed = { err: e }; onFail(e); } },
+        fail,
       );
       return q;
     },
@@ -42,11 +50,12 @@ export function queue(): Queue {
     },
     catch(cb: (err: unknown) => void): Queue {
       onFail = cb;
-      if (failed !== null) cb((failed as { err: unknown }).err);
+      if (failed !== null && !delivered) { delivered = true; cb((failed as { err: unknown }).err); }
       return q;
     },
     abort(err?: unknown): unknown[] {
       failed = { err };
+      delivered = true;
       onDone = null;
       return results;
     },
