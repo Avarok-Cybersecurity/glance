@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use glance_a11y::host::{Host, HostError, InlineDeclaration, Pseudo, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{
+    Host, HostError, InlineDeclaration, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
+};
 use glance_a11y::snapshot::NodeId;
 use glance_a11y::style::{STYLE_PROPERTIES, StyleRow};
 use serde::Deserialize;
@@ -31,6 +33,8 @@ pub struct ReplayHost {
     /// Hit tests: the topmost-first stack at a point is every listed (node, rect) containing
     /// it, in list order; `None` makes every hit test an error.
     pub paint: Option<Vec<(u32, Rect)>>,
+    pub sheets: Option<StyleSheets>,
+    pub selections: BTreeMap<String, Vec<u32>>,
 }
 
 pub fn style(pairs: &[(&str, &str)]) -> StyleRow {
@@ -95,6 +99,8 @@ impl ReplayHost {
             scrolls: BTreeMap::new(),
             inline: BTreeMap::new(),
             paint: None,
+            sheets: None,
+            selections: BTreeMap::new(),
         }
     }
 
@@ -210,26 +216,30 @@ impl Host for ReplayHost {
         out.extend_from_slice(d);
         Ok(())
     }
+    fn style_sheets(&mut self) -> Result<StyleSheets, HostError> {
+        self.calls += 1;
+        self.sheets
+            .clone()
+            .ok_or_else(|| HostError::new("styleSheets", "not recorded"))
+    }
+    fn select_all(
+        &mut self,
+        selector: &str,
+        _scope: Option<NodeId>,
+        out: &mut Vec<NodeId>,
+    ) -> Result<(), HostError> {
+        self.calls += 1;
+        let rows = self
+            .selections
+            .get(selector)
+            .ok_or_else(|| HostError::new("selectAll", format!("no answer for {selector}")))?;
+        out.extend(rows.iter().map(|r| NodeId(*r)));
+        Ok(())
+    }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         self.calls += 1;
         Ok(self.viewport)
     }
 }
 
-/// A snapshot recorded by scripts/record-snapshot.mjs: the collector's tables, its string
-/// table and the eager host answers.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Recorded {
-    pub strings: Vec<String>,
-    pub tables: glance_a11y::generated::snapshot_columns::Tables,
-    pub host: Recording,
-}
-
-/// Decodes a recording into its snapshot and a host that replays it.
-pub fn load(json: &str) -> (glance_a11y::snapshot::Snapshot, ReplayHost) {
-    let rec: Recorded = serde_json::from_str(json).unwrap();
-    let strings = glance_a11y::snapshot::StringTable::from_strings(&rec.strings).unwrap();
-    let snap = glance_a11y::snapshot::Snapshot::from_parts(rec.tables, strings).unwrap();
-    (snap, ReplayHost::from_recording(&rec.host))
-}
+pub use super::recorded::{Recorded, load};

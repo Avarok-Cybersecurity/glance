@@ -7,7 +7,9 @@ use core::cell::{OnceCell, RefCell};
 
 use crate::facts::FactCache;
 use crate::facts::cache::memo;
-use crate::host::{Host, HostError, InlineDeclaration, Pseudo, Rect, ScrollBox, Viewport};
+use crate::host::{
+    Host, HostError, InlineDeclaration, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
+};
 use crate::snapshot::{NodeId, Snapshot};
 use crate::style::StyleRow;
 
@@ -28,6 +30,7 @@ pub struct Page<'a> {
     scrolls: Slots<ScrollBox>,
     inline_styles: Slots<Box<[InlineDeclaration]>>,
     viewport: OnceCell<Viewport>,
+    style_sheets: OnceCell<StyleSheets>,
     facts: FactCache<'a>,
 }
 
@@ -44,6 +47,7 @@ impl<'a> Page<'a> {
             scrolls: slots(n),
             inline_styles: slots(n),
             viewport: OnceCell::new(),
+            style_sheets: OnceCell::new(),
             facts: FactCache::new(n),
         }
     }
@@ -106,6 +110,24 @@ impl<'a> Page<'a> {
 
     pub fn viewport(&self) -> Result<Viewport, HostError> {
         memo(&self.viewport, || self.host.borrow_mut().viewport()).copied()
+    }
+
+    /// The document's style sheets.
+    pub fn style_sheets(&self) -> Result<&StyleSheets, HostError> {
+        memo(&self.style_sheets, || self.host.borrow_mut().style_sheets())
+    }
+
+    /// The elements a selector matches. Not memoised: rules ask for few, distinct selectors.
+    pub fn select_all(
+        &self,
+        selector: &str,
+        scope: Option<NodeId>,
+    ) -> Result<Vec<NodeId>, HostError> {
+        let mut out = Vec::new();
+        self.host
+            .borrow_mut()
+            .select_all(selector, scope, &mut out)?;
+        Ok(out)
     }
 
     /// Hit test. Not memoised: callers ask for distinct points.

@@ -35,7 +35,7 @@ pub const RULES: [RuleMeta; 71] = [
     RuleMeta { id: "button-name", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "button-has-visible-text", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "implicit-label", group: Group::Any }, CheckRef { id: "explicit-label", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }] },
     RuleMeta { id: "bypass", impact: Impact::Serious, page_level: true, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "color-contrast", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
-    RuleMeta { id: "css-orientation-lock", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
+    RuleMeta { id: "css-orientation-lock", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "css-orientation-lock", group: Group::All }] },
     RuleMeta { id: "definition-list", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "dlitem", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "document-title", impact: Impact::Serious, page_level: false, top_window_only: true, implemented: true, checks: &[CheckRef { id: "doc-has-title", group: Group::Any }] },
@@ -81,11 +81,12 @@ pub const RULES: [RuleMeta; 71] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 17] = [
+pub const CHECKS: [CheckMeta; 18] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
     CheckMeta { id: "button-has-visible-text", default_options: "null" },
+    CheckMeta { id: "css-orientation-lock", default_options: "{\"degreeThreshold\":2}" },
     CheckMeta { id: "doc-has-title", default_options: "null" },
     CheckMeta { id: "explicit-label", default_options: "null" },
     CheckMeta { id: "frame-tested", default_options: "null" },

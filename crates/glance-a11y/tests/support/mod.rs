@@ -3,6 +3,7 @@
 #![allow(dead_code, unused_imports)]
 
 pub mod outcome;
+pub mod recorded;
 pub mod replay;
 pub mod text;
 

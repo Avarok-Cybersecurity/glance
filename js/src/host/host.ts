@@ -69,6 +69,68 @@ export class PageHost {
     return out.join(STYLE_SEPARATOR);
   }
 
+  /**
+   * Style sheets of the document and of every open shadow root in the snapshot, as JSON
+   * `{readable, unreadable, mediaRules: [[scope, context[], selector, cssText], …]}`. `scope` is
+   * the shadow host's row (-1 for the document); `context` lists the preludes of the grouping
+   * rules around the style rule (`@media …`, `@supports …`, `@import …`), outermost first.
+   */
+  styleSheets(): string {
+    let readable = 0;
+    let unreadable = 0;
+    const mediaRules: [number, string[], string, string][] = [];
+    const visit = (scope: number, list: CSSRuleList, context: string[]): void => {
+      for (const rule of Array.from(list)) {
+        if (rule.type === CSSRule.STYLE_RULE) {
+          const st = rule as CSSStyleRule;
+          if (context.length > 0) mediaRules.push([scope, context, st.selectorText, st.style.cssText]);
+        } else if (rule.type === CSSRule.MEDIA_RULE) {
+          const m = rule as CSSMediaRule;
+          visit(scope, m.cssRules, [...context, `@media ${m.media.mediaText}`]);
+        } else if (rule.type === CSSRule.IMPORT_RULE) {
+          const imp = rule as CSSImportRule;
+          if (imp.styleSheet !== null) sheet(scope, imp.styleSheet, [...context, `@import ${imp.media.mediaText}`]);
+        } else if ('cssRules' in rule) {
+          const prelude = rule.cssText.slice(0, Math.max(0, rule.cssText.indexOf('{'))).trim();
+          visit(scope, (rule as CSSGroupingRule).cssRules, [...context, prelude]);
+        }
+      }
+    };
+    const sheet = (scope: number, s: CSSStyleSheet, context: string[]): void => {
+      let rules: CSSRuleList;
+      try {
+        rules = s.cssRules;
+      } catch {
+        unreadable++;
+        return;
+      }
+      readable++;
+      visit(scope, rules, context);
+    };
+    const root = (scope: number, r: Document | ShadowRoot): void => {
+      for (const s of Array.from(r.styleSheets)) sheet(scope, s, []);
+      for (const link of Array.from(r.querySelectorAll('link[rel~="stylesheet" i]'))) {
+        if ((link as HTMLLinkElement).sheet === null) unreadable++;
+      }
+    };
+    root(-1, this.win.document);
+    this.nodes.forEach((n, row) => {
+      const sr = n.nodeType === Node.ELEMENT_NODE ? (n as Element).shadowRoot : null;
+      if (sr !== null) root(row, sr);
+    });
+    return JSON.stringify({ readable, unreadable, mediaRules });
+  }
+
+  /** `querySelectorAll` in the document (`scope` -1) or in the open shadow root of `scope`. */
+  selectAll(selector: string, scope: number): number[] {
+    const where: ParentNode | null = scope < 0 ? this.win.document : this.element(scope).shadowRoot;
+    if (where === null) throw new Error(`glance host: row ${scope} has no open shadow root`);
+    return Array.from(where.querySelectorAll(selector)).flatMap((el) => {
+      const row = this.rows.get(el);
+      return row === undefined ? [] : [row];
+    });
+  }
+
   viewport(): number[] {
     return [this.win.innerWidth, this.win.innerHeight, this.win.scrollX, this.win.scrollY];
   }

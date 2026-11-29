@@ -96,7 +96,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `button-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `bypass` | serious | yes | planned |  |
 | `color-contrast` | serious | yes | planned |  |
-| `css-orientation-lock` | serious | no | planned |  |
+| `css-orientation-lock` | serious | no | **same** | differential suite: 100%; ACT cases not run yet |
 | `definition-list` | serious | yes | planned |  |
 | `dlitem` | serious | yes | planned |  |
 | `document-title` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |

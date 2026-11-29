@@ -75,6 +75,30 @@ pub struct InlineDeclaration {
     pub important: bool,
 }
 
+/// A style rule nested in grouping rules (`@media`, `@supports`, …) or an `@import`ed sheet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MediaStyleRule {
+    /// The shadow host whose open shadow root holds the sheet; `None` for the document.
+    pub scope: Option<NodeId>,
+    /// The preludes around the rule, outermost first: `@media <mediaText>`, `@supports <cond>`,
+    /// `@import <mediaText>` and the like.
+    pub context: Vec<String>,
+    pub selector: String,
+    /// The rule's declarations as the CSSOM serialises them (`style.cssText`).
+    pub style: String,
+}
+
+/// What reading the style sheets of the document and of every open shadow root (`@import`s
+/// followed)
+/// gave: how many could be read, how many could not (reading threw, or a `<link>` style sheet
+/// has none because it failed to load), and the media style rules of the readable ones.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StyleSheets {
+    pub readable: u32,
+    pub unreadable: u32,
+    pub media_rules: Vec<MediaStyleRule>,
+}
+
 /// A host call failed. `method` names the Host method; `message` is the page's own error text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HostError {
@@ -124,5 +148,15 @@ pub trait Host {
         &mut self,
         node: NodeId,
         out: &mut Vec<InlineDeclaration>,
+    ) -> Result<(), HostError>;
+    /// The page's style sheets, read once per run.
+    fn style_sheets(&mut self) -> Result<StyleSheets, HostError>;
+    /// `querySelectorAll(selector)` in the document (`scope` `None`) or in the open shadow root
+    /// of `scope`, limited to snapshot elements, in document order.
+    fn select_all(
+        &mut self,
+        selector: &str,
+        scope: Option<NodeId>,
+        out: &mut Vec<NodeId>,
     ) -> Result<(), HostError>;
 }
