@@ -31,11 +31,12 @@ yet); **absent** (not implemented; using it throws, never silently passes).
 | `results.testEngine` | differs | `{ name: "glance", version: <glance version> }` |
 | `axe.source` | **same** | the npm export `source` is dist/glance.min.js: the whole engine as one injectable script, wasm embedded |
 | `axe.utils`: `getElementSource`, `shadowSelect`, `shadowSelectAll`, `getStandards`, `isContextSpec`, `isContextObject`, `isContextProp`, `isLabelledFramesSelector`, `isLabelledShadowDomSelector`, `normalizeRunOptions`, `uuid`, `serializeError`, `RuleError`, `DqElement`, `nodeSerializer`, `querySelectorAll`, `getRule`, `getFlattenedTree`, `getNodeFromTree`, `queue`, `sendCommandToFrame`, `toArray` | **same** | `querySelectorAll` (and custom rule `selector`) supports type, `*`, `#id`, `.class`, attribute selectors (presence, `=`, `^=`, `$=`, `*=`), `:not()`, descendant and child combinators and comma lists over the flattened tree; other syntax throws. **differs**: `getStandards().htmlElms` is `{}` (glance keeps element rules as code); `nodeSerializer.update` with custom functions throws; `getRule` lists `selector`/`matches` only for custom rules |
-| `axe.commons.aria`: `getRoleType`, `implicitRole`, `label` | planned | `getRoleType(roleName)` works; on elements (and `implicitRole`, `label`) they throw `glance: axe.commons.<member> is not available yet` until the facts layer lands |
+| `axe.commons.aria`: `getRoleType`, `implicitRole`, `label` | **same** | answered by the core's facts (concepts-roles.md, concepts-accessible-name.md) for elements of the `setup()` tree; `getRoleType` also takes a role name; `label` is the `aria-labelledby` text, else `aria-label`, else `null`. Chromium vitest covers the documented examples |
 | `axe.commons.dom`: `getComposedParent`, `getRootNode` | **same** | flattened-tree parent; document or open shadow root |
-| `axe.commons.dom`: `isFocusable`, `isNativelyFocusable`, `isVisible` | planned | throw `glance: axe.commons.<member> is not available yet` until the facts layer lands |
+| `axe.commons.dom`: `isFocusable`, `isNativelyFocusable` | **same** | the core's focus facts (concepts-focus-lang.md) |
+| `axe.commons.dom.isVisible(el, screenReader?)` | differs | without `screenReader` it is the core's "visible on screen" notion, so `visibility:collapse`, closed `<details>` content and `content-visibility:hidden` content read as not visible where the reference's legacy test says visible; with `screenReader` it is rendered and not under `aria-hidden` (opacity, clipping, position and `inert` ignored), as documented |
 | `axe.commons.dom.getNodeGrid` | absent | its cells are opaque in the reference; no documented use |
-| `axe.commons.text.accessibleText` | planned | throws `glance: axe.commons.text.accessibleText is not available yet` until the facts layer lands |
+| `axe.commons.text.accessibleText` | **same** | the core's accessible-name computation with `inControlContext` / `inLabelledByContext` |
 | undocumented `axe.*`, `axe.utils.*`, `axe.commons.*` members | absent | not part of the public interface |
 
 ## Options

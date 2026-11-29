@@ -80,16 +80,41 @@ describe('utils and commons', () => {
     });
   });
 
-  it('commons members that need the core facts fail clearly', async () => {
-    const page = await h.open(SHADOW);
+  it('commons over the core facts, on the documented examples (api-utils.md)', async () => {
+    const page = await h.open(doc('<label for="i">L</label><input id="i"><button id="b">Go</button><div id="d">x</div>'
+      + '<a id="a" href="#x">l</a><div id="t0" tabindex="0">t</div><div id="tm" tabindex="-1">t</div>'
+      + '<span id="lb">From labelledby</span><div id="n1" aria-labelledby="lb" aria-label="AL"></div><div id="n2" aria-label=" AL "></div>'
+      + '<p id="op" style="opacity:0">o</p><p id="ah" aria-hidden="true">h</p><p id="dn" style="display:none">n</p>'));
     await inject(h, page);
     const out = await page.evaluate(() => {
+      const { aria, dom, text } = window.axe.commons;
       window.axe.setup();
-      const m = (f: () => unknown): string => { try { f(); return 'ok'; } catch (e) { return (e as Error).message; } };
-      const p = document.getElementById('p1') as Element;
-      return [m(() => window.axe.commons.aria.implicitRole(p)), window.axe.commons.aria.getRoleType('button')];
+      const el = (id: string): Element => document.getElementById(id) as Element;
+      const vis = (id: string): boolean[] => [dom.isVisible(el(id)), dom.isVisible(el(id), true)];
+      const result = {
+        roleTypes: ['button', 'main', 'list', 'nope', null, el('i')].map((x) => aria.getRoleType(x)),
+        implicit: ['b', 'd', 'a', 'i'].map((id) => aria.implicitRole(el(id))),
+        label: ['n1', 'n2', 'd'].map((id) => aria.label(el(id))),
+        focusable: ['b', 'd', 'tm', 't0'].map((id) => dom.isFocusable(el(id))),
+        native: ['a', 't0', 'b'].map((id) => dom.isNativelyFocusable(el(id))),
+        visible: { op: vis('op'), ah: vis('ah'), dn: vis('dn'), b: vis('b') },
+        text: [text.accessibleText(el('i')), text.accessibleText(el('i'), { inControlContext: true })],
+      };
+      window.axe.teardown();
+      let outside = '';
+      try { aria.implicitRole(el('b')); } catch (e) { outside = (e as Error).message; }
+      return { ...result, outside };
     });
-    expect(out).toEqual(['glance: axe.commons.aria.implicitRole is not available yet', 'widget']);
+    expect(out).toEqual({
+      roleTypes: ['widget', 'landmark', 'structure', null, null, 'widget'],
+      implicit: ['button', null, 'link', 'textbox'],
+      label: ['From labelledby', 'AL', null],
+      focusable: [true, false, true, true],
+      native: [true, false, true],
+      visible: { op: [false, true], ah: [true, false], dn: [false, false], b: [true, true] },
+      text: ['L', ''],
+      outside: 'Cannot get implicit role of a node outside the current scope.',
+    });
   });
 });
 
