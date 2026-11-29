@@ -8,7 +8,7 @@ use super::disabled::is_disabled_text;
 use super::px;
 use super::text::{TextClass, classify, own_text, owns_text};
 use crate::facts::at::is_inert;
-use crate::facts::visibility::is_visible_on_screen;
+use crate::facts::visibility::{before_origin, is_visible_on_screen};
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -128,16 +128,13 @@ pub fn text_rects(page: &Page<'_>, n: NodeId) -> Result<alloc::vec::Vec<Rect>, H
     Ok(out)
 }
 
-/// A rect a user could scroll to and that no `overflow: hidden|clip` ancestor cuts away.
+/// A rect a user could scroll to (through the window and every scrolling ancestor) and that no
+/// `overflow: hidden|clip` ancestor cuts away.
 fn rect_painted(page: &Page<'_>, n: NodeId, r: Rect) -> Result<bool, HostError> {
-    let vp = page.viewport()?;
-    if r.width <= 0.0 || r.height <= 0.0 || r.right() + vp.scroll_x <= 0.0 {
-        return Ok(false);
-    }
-    if r.bottom() + vp.scroll_y <= 0.0 {
-        return Ok(false);
-    }
     let snap = page.snapshot();
+    if r.width <= 0.0 || r.height <= 0.0 || before_origin(page, n, r)? {
+        return Ok(false);
+    }
     for a in snap.ancestors(n) {
         let s = page.style(a, Pseudo::None)?;
         let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);

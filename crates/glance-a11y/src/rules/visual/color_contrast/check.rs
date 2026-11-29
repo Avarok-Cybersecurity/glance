@@ -128,22 +128,33 @@ pub fn evaluate(
     };
     let shadow_list = parse_text_shadows(&style.text_shadow)
         .map_err(|e| CheckError::new("Error", alloc::format!("text-shadow: {e:?}")))?;
-    let shadows = sort(&shadow_list, font_size, opts.shadow_outline_em_max);
+    // Shadows are measured against the whole-px font size: at 18.72px every probed blur
+    // matches the 18px curve exactly (rules-visual-color-contrast-2.md § Text shadows).
+    let shadow_fs = libm::trunc(font_size);
+    let shadows = sort(&shadow_list, shadow_fs, opts.shadow_outline_em_max);
     if shadows.complex {
         return Ok(key_only("complexTextShadows"));
     }
-    if !opts.ignore_pseudo && has_large_pseudo(page, n, opts.pseudo_size_threshold)? {
+    if !opts.ignore_pseudo && has_large_pseudo(page, n, n, opts.pseudo_size_threshold)? {
         let data = sized(&sizes, None, Some("pseudoContent"));
         return Ok(outcome(Tri::Undefined, data, alloc::vec![n]));
     }
-    let (page_bg, related) = match background(page, n, subject)? {
+    let pseudo = (!opts.ignore_pseudo).then_some(opts.pseudo_size_threshold);
+    let (page_bg, related) = match background(page, n, subject, pseudo)? {
         Background::Color { color, related } => (color, related),
+        Background::Unknown {
+            key: "pseudoContent",
+            related,
+        } => {
+            let data = sized(&sizes, None, Some("pseudoContent"));
+            return Ok(outcome(Tri::Undefined, data, related));
+        }
         Background::Unknown { key, related } => {
             let data = full(None, 0.0, &sizes, Key::Named(key), None);
             return Ok(outcome(Tri::Undefined, data, related));
         }
     };
-    let bg = shadows.background(page_bg, font_size);
+    let bg = shadows.background(page_bg, shadow_fs);
     let mut own = text_color(page, n, font_size, opts.text_stroke_em_min)?;
     if own.is_transparent()
         && let Some(g) = shadows.glyph
@@ -151,7 +162,7 @@ pub fn evaluate(
         own = g;
     }
     let fg = flatten(own, opacity_until(page, n, related.first().copied())?, bg);
-    let outline = shadows.outline(page_bg, font_size);
+    let outline = shadows.outline(page_bg, shadow_fs);
     let (ratio, key) = contrast_of(fg, bg, outline);
     if expect.excludes(ratio) {
         let data = json!({ "contrastRatio": ratio });
@@ -163,7 +174,7 @@ pub fn evaluate(
         let data = full(colors, shown, &sizes, Key::Undefined, outline);
         return Ok(outcome(Tri::True, data, Vec::new()));
     }
-    let (result, key) = if ratio <= 1.0 {
+    let (result, key) = if shown <= 1.0 {
         (Tri::Undefined, Key::Named("equalRatio"))
     } else if !opts.ignore_length && visible_length(&text) == 1 {
         (Tri::Undefined, Key::Named("shortTextContent"))

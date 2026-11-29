@@ -4,6 +4,7 @@
 mod support;
 
 use glance_a11y::RunOptions;
+use glance_a11y::host::ScrollBox;
 use glance_a11y::snapshot::{NodeId, Snapshot};
 use serde_json::{Value, json};
 use support::replay::{rect, style};
@@ -177,4 +178,54 @@ fn a_clipped_last_text_node_is_inapplicable() {
     host.styles.insert(2, clip);
     host.boxes.insert(2, rect(0.0, 100.0, 1280.0, 800.0));
     assert_eq!(run(&snap, &mut host)["result"], "inapplicable");
+}
+
+fn result_for_text(text: &str) -> Value {
+    let (mut b, body) = page(Some("en"));
+    let p = b.el(Some(body), "p", &[]);
+    let t = b.text(p, text);
+    let mut host = contrast_host();
+    host.rects.insert(t.0, vec![rect(8.0, 8.0, 80.0, 18.0)]);
+    run(&b.build(), &mut host)["result"].clone()
+}
+
+#[test]
+fn punctuation_alone_is_not_text_unless_spaced() {
+    for t in ["—", "!!", "—…", " € ", "、"] {
+        assert_eq!(result_for_text(t), "inapplicable", "{t:?}");
+    }
+    for t in ["! ?", "¿", "«»", "word"] {
+        assert_ne!(result_for_text(t), "inapplicable", "{t:?}");
+    }
+}
+
+#[test]
+fn text_scrolled_up_inside_a_scroller_is_still_tested() {
+    let (mut b, body) = page(Some("en"));
+    let scroller = b.el(Some(body), "div", &[]);
+    let p = b.el(Some(scroller), "p", &[]);
+    let t = b.text(p, "Some text");
+    let snap = b.build();
+    let mut host = contrast_host();
+    let scrolls = style(&[("overflow-x", "auto"), ("overflow-y", "auto")]);
+    host.styles.insert(scroller.0, scrolls);
+    host.boxes.insert(scroller.0, rect(8.0, 8.0, 300.0, 60.0));
+    host.boxes.insert(p.0, rect(8.0, -192.0, 300.0, 18.0));
+    host.rects.insert(t.0, vec![rect(8.0, -192.0, 80.0, 18.0)]);
+    let at_top = ScrollBox {
+        client_width: 300.0,
+        client_height: 60.0,
+        scroll_width: 300.0,
+        scroll_height: 460.0,
+        scroll_left: 0.0,
+        scroll_top: 0.0,
+    };
+    host.scrolls.insert(scroller.0, at_top);
+    assert_eq!(run(&snap, &mut host)["result"], "inapplicable");
+    let back = ScrollBox {
+        scroll_top: 200.0,
+        ..at_top
+    };
+    host.scrolls.insert(scroller.0, back);
+    assert_ne!(run(&snap, &mut host)["result"], "inapplicable");
 }

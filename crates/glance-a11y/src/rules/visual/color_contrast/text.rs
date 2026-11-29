@@ -3,9 +3,9 @@
 //! item 4, -3.md § Text length and Unicode).
 //!
 //! The classes are glance's reading of the observed cases, not a Unicode property table:
-//! ASCII punctuation alone is not text (`!?`); emoji alone is not text (😀); symbol blocks and
-//! private use alone are "symbols" (`→`, `★★★`, `∑∫`, U+E000: `nonBmp`); general punctuation
-//! such as `—` and `…` counts as text (#u-mixed).
+//! punctuation alone is not text (`!?`, `—`, `…`, `、`, `€`); emoji alone is not text (😀);
+//! symbol blocks and private use alone are "symbols" (`→`, `★★★`, `∑∫`, `℃`, `₹`, U+E000:
+//! `nonBmp`). Mixed with letters, all of these are text (#u-mixed).
 
 use alloc::string::String;
 
@@ -17,7 +17,7 @@ use crate::snapshot::NodeId;
 pub enum TextClass {
     /// Nothing but white space.
     Empty,
-    /// Only ASCII punctuation, or only emoji (with or without punctuation): not tested.
+    /// Only punctuation, or only emoji (with or without punctuation): not tested.
     NotText,
     /// Only symbol or private-use characters (punctuation allowed): `nonBmp`.
     Symbols,
@@ -25,8 +25,26 @@ pub enum TextClass {
     Text,
 }
 
+/// Punctuation, and the few common symbols, that are not text on their own (probed one
+/// character at a time, x-punct): ASCII punctuation; the general, supplemental and CJK
+/// punctuation blocks and the katakana middle dot; small-form, fullwidth and halfwidth
+/// punctuation; `¢ £ ¥ € © ® ™ § ±`.
+/// Other Latin-1 signs (`¿ · ° × ¶ « »`) are text.
 fn is_ascii_punct(c: char) -> bool {
     c.is_ascii_punctuation()
+        || matches!(
+            c as u32,
+            0x2000..=0x206F
+                | 0x2E00..=0x2E7F
+                | 0x3000..=0x303F
+                | 0x30FB
+                | 0xFE30..=0xFE6F
+                | 0xFF01..=0xFF0F
+                | 0xFF1A..=0xFF20
+                | 0xFF3B..=0xFF40
+                | 0xFF5B..=0xFF65
+        )
+        || matches!(c, '¢' | '£' | '¥' | '€' | '©' | '®' | '™' | '§' | '±')
 }
 
 fn is_emoji(c: char) -> bool {
@@ -36,15 +54,26 @@ fn is_emoji(c: char) -> bool {
 fn is_symbol(c: char) -> bool {
     matches!(
         c as u32,
-        0x2190..=0x2BFF | 0xE000..=0xF8FF | 0xF0000..=0xFFFFD | 0x100000..=0x10FFFD
+        0x20A0..=0x20CF
+            | 0x2100..=0x218F
+            | 0x2190..=0x2BFF
+            | 0xE000..=0xF8FF
+            | 0xF0000..=0xFFFFD
+            | 0x100000..=0x10FFFD
     )
 }
 
-/// Classes `text` (white space ignored).
+/// Classes `text`, trimmed. White space inside it makes punctuation or emoji text (`! ?` and
+/// `😀 😀` are tested, `!!` and `—…` are not) but leaves symbols symbols (`→ →`: `nonBmp`).
 pub fn classify(text: &str) -> TextClass {
     let (mut any, mut emoji, mut symbol, mut other) = (false, false, false, false);
-    for c in text.chars().filter(|c| !c.is_whitespace()) {
+    let mut space = false;
+    for c in text.trim().chars() {
         any = true;
+        if c.is_whitespace() {
+            space = true;
+            continue;
+        }
         if is_ascii_punct(c) {
             continue;
         }
@@ -60,6 +89,7 @@ pub fn classify(text: &str) -> TextClass {
         (false, ..) => TextClass::Empty,
         (_, true, ..) => TextClass::Text,
         (_, false, true, _) => TextClass::Symbols,
+        _ if space => TextClass::Text,
         _ => TextClass::NotText,
     }
 }

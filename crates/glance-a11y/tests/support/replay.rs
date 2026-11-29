@@ -28,6 +28,8 @@ pub struct ReplayHost {
     /// The answer to every `elements_from_point`, and how often it was asked.
     pub hits: Option<Vec<NodeId>>,
     pub hit_calls: usize,
+    /// Per-element `scroll` answers.
+    pub scrolls: BTreeMap<u32, ScrollBox>,
     pub viewport: Viewport,
     pub calls: usize,
 }
@@ -97,6 +99,7 @@ impl ReplayHost {
             rects: BTreeMap::new(),
             hits: None,
             hit_calls: 0,
+            scrolls: BTreeMap::new(),
             viewport,
             calls: 0,
         }
@@ -189,7 +192,10 @@ impl Host for ReplayHost {
         Ok(())
     }
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError> {
-        Err(missing("scroll", node))
+        self.scrolls
+            .get(&node.0)
+            .copied()
+            .ok_or_else(|| missing("scroll", node))
     }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         self.calls += 1;

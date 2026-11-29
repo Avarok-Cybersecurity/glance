@@ -2,7 +2,8 @@
 //! 2.1 Appendix E with one simplification the observed cases require: every positioned box
 //! orders its own descendants as a stacking context would, whatever its `z-index`. Within a
 //! context: its own background, then negative `z-index` children, then in-flow descendants in
-//! tree order (a later block counts as above an earlier one, cases a5 and a11), then children
+//! tree order (a later block counts as above an earlier one, cases a5 and a11, but content in a
+//! float counts as above the blocks beside it), then children
 //! with `z-index` auto or 0 in tree order, then positive ones. The root element's background
 //! is the canvas, under everything.
 //!
@@ -16,7 +17,7 @@ use core::cmp::Ordering;
 use crate::host::{HostError, Pseudo};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-use crate::style::Position;
+use crate::style::{Float, Position};
 
 fn positioned(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     Ok(page.style(n, Pseudo::None)?.position != Position::Static)
@@ -44,11 +45,32 @@ fn contexts(page: &Page<'_>, n: NodeId) -> Result<Vec<NodeId>, HostError> {
     Ok(out)
 }
 
-/// The sort key of `x` inside the context its chain shares with the other element:
+/// Whether `x` sits in a float that `other` is not in: floats paint over the in-flow blocks
+/// beside them (Wikipedia's infobox over the paragraphs that wrap it).
+fn in_own_float(page: &Page<'_>, x: NodeId, other: NodeId) -> Result<bool, HostError> {
+    let snap = page.snapshot();
+    for a in core::iter::once(x).chain(snap.ancestors(x)) {
+        if a == other || snap.ancestors(other).any(|o| o == a) {
+            return Ok(false);
+        }
+        if snap.is_element(a) && page.style(a, Pseudo::None)?.float != Float::None {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The sort key of `x` inside the context its chain shares with `other`:
 /// (bucket, z-index, tree order).
-fn key(page: &Page<'_>, x: NodeId, is_context: bool) -> Result<(u8, i64, u32), HostError> {
+fn key(
+    page: &Page<'_>,
+    x: NodeId,
+    other: NodeId,
+    is_context: bool,
+) -> Result<(u8, i64, u32), HostError> {
     if !is_context {
-        return Ok((2, 0, x.0));
+        let float = in_own_float(page, x, other)?;
+        return Ok((2, i64::from(float), x.0));
     }
     let z = z_index(page, x)?;
     let bucket = match z.cmp(&0) {
@@ -84,7 +106,7 @@ pub fn compare(page: &Page<'_>, a: NodeId, b: NodeId) -> Result<Ordering, HostEr
             Ordering::Greater
         });
     }
-    Ok(key(page, xa, ctx_a)?.cmp(&key(page, xb, ctx_b)?))
+    Ok(key(page, xa, b, ctx_a)?.cmp(&key(page, xb, a, ctx_b)?))
 }
 
 /// Sorts `items` top first.

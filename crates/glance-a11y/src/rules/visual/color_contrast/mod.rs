@@ -11,6 +11,7 @@ mod foreground;
 mod options;
 mod order;
 mod pseudo;
+mod sample;
 mod shadow;
 mod stack;
 mod subject;

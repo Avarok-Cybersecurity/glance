@@ -7,14 +7,16 @@
 use alloc::vec::Vec;
 
 use super::foreground::opacity;
-use super::stack::stack_at;
-use super::subject::{Subject, text_rects};
+use super::pseudo::has_large_pseudo;
+use super::sample::sample;
+use super::stack::{contains, stack_at};
+use super::subject::Subject;
 use crate::css::{Rgba, parse_color};
 use crate::engine::rule::CheckError;
 use crate::host::{Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-use crate::style::{Overflow, Position};
+use crate::style::Position;
 
 /// The resolved background, or why it could not be resolved.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,66 +44,6 @@ pub(super) fn color_of(v: &str) -> Result<Rgba, CheckError> {
     parse_color(v).map_err(|e| CheckError::new("Error", alloc::format!("color {v:?}: {e:?}")))
 }
 
-fn center(r: Rect) -> (f64, f64) {
-    (r.x + r.width / 2.0, r.y + r.height / 2.0)
-}
-
-/// Where the text is sampled, and the text box the point lies in.
-struct Sample {
-    x: f64,
-    y: f64,
-    text: Rect,
-}
-
-/// The part of `r` that no `overflow: hidden|clip` ancestor of `n` cuts away.
-fn visible_part(page: &Page<'_>, n: NodeId, r: Rect) -> Result<Option<Rect>, CheckError> {
-    let (mut x0, mut y0, mut x1, mut y1) = (r.x, r.y, r.right(), r.bottom());
-    for a in page.snapshot().ancestors(n) {
-        let s = page.style(a, Pseudo::None)?;
-        let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
-        if !(clips(s.overflow_x) || clips(s.overflow_y)) {
-            continue;
-        }
-        let b = page.border_box(a)?;
-        if clips(s.overflow_x) {
-            (x0, x1) = (x0.max(b.x), x1.min(b.right()));
-        }
-        if clips(s.overflow_y) {
-            (y0, y1) = (y0.max(b.y), y1.min(b.bottom()));
-        }
-    }
-    Ok((x1 > x0 && y1 > y0).then_some(Rect {
-        x: x0,
-        y: y0,
-        width: x1 - x0,
-        height: y1 - y0,
-    }))
-}
-
-/// The middle of the visible part of the first text box that has one (of the control's box).
-fn sample(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<Sample, CheckError> {
-    let rects = match subject {
-        Subject::Text => text_rects(page, n)?,
-        Subject::Control => alloc::vec![page.border_box(n)?],
-    };
-    let rects: Vec<Rect> = rects
-        .into_iter()
-        .filter(|r| r.width > 0.0 && r.height > 0.0)
-        .collect();
-    for &r in &rects {
-        if let Some(v) = visible_part(page, n, r)? {
-            let (x, y) = center(v);
-            return Ok(Sample { x, y, text: r });
-        }
-    }
-    let r = match rects.first() {
-        Some(&r) => r,
-        None => page.border_box(n)?,
-    };
-    let (x, y) = center(r);
-    Ok(Sample { x, y, text: r })
-}
-
 fn is_ancestor_or_self(page: &Page<'_>, a: NodeId, n: NodeId) -> bool {
     a == n || page.snapshot().ancestors(n).any(|x| x == a)
 }
@@ -127,6 +69,8 @@ struct Walk<'s> {
     scrolled: &'s [NodeId],
     layers: Vec<(Rgba, NodeId)>,
     obscured: bool,
+    /// Set when a scroller was scrolled past the text: a layer whose box misses it obscures.
+    clip_point: Option<(f64, f64)>,
 }
 
 impl Walk<'_> {
@@ -168,26 +112,71 @@ impl Walk<'_> {
         let c = color_of(&s.background_color)?.with_opacity(opacity(page, e)?);
         if !c.is_transparent() {
             self.layers.push((c, e));
+            if let Some((x, y)) = self.clip_point
+                && !contains(page.border_box(e)?, x, y)
+            {
+                let related = self.layers.iter().map(|&(_, l)| l).collect();
+                return Ok(Step::Unknown("elmPartiallyObscured", related));
+            }
             if c.is_opaque() {
                 return Ok(Step::Stop);
             }
         }
-        if self.scrolled.contains(&e) {
+        if self.clip_point.is_none() && self.scrolled.contains(&e) {
             self.obscured = true;
         }
         Ok(Step::Next)
     }
 }
 
+/// An in-flow box that comes after the text in tree order yet paints under it because the
+/// text sits in a positioned layer: the reference gives up whatever paints in between, even
+/// the text's own opaque background (a fixed header over the page's main, cases a10, a11).
+/// A float over a later paragraph is not such a layer (Wikipedia's infobox).
+fn later_in_flow_below(page: &Page<'_>, n: NodeId, below: &[NodeId]) -> Result<bool, CheckError> {
+    let snap = page.snapshot();
+    for &e in below {
+        if e < n || is_ancestor_or_self(page, e, n) {
+            continue;
+        }
+        if page.style(e, Pseudo::None)?.position != Position::Static {
+            continue;
+        }
+        let shared: Vec<NodeId> = snap.ancestors(e).collect();
+        for a in core::iter::once(n).chain(snap.ancestors(n)) {
+            if shared.contains(&a) {
+                break;
+            }
+            if page.style(a, Pseudo::None)?.position != Position::Static {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
 /// Walks the painted stack at the sample point.
-pub fn background(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<Background, CheckError> {
+/// `pseudo` is the `pseudoSizeThreshold` unless `ignorePseudo` is set.
+pub fn background(
+    page: &Page<'_>,
+    n: NodeId,
+    subject: Subject,
+    pseudo: Option<f64>,
+) -> Result<Background, CheckError> {
     let at = sample(page, n, subject)?;
     let stack = stack_at(page, n, at.x, at.y)?;
     let unknown = |key, related| Ok(Background::Unknown { key, related });
+    if let Some(threshold) = pseudo {
+        for &e in &stack.below {
+            if has_large_pseudo(page, e, n, threshold)? {
+                return unknown("pseudoContent", alloc::vec![e]);
+            }
+        }
+    }
     if stack.missing {
         return unknown("elmPartiallyObscured", Vec::new());
     }
-    if !stack.above.is_empty() {
+    if !stack.above.is_empty() || later_in_flow_below(page, n, &stack.below)? {
         return unknown("bgOverlap", Vec::new());
     }
     let mut walk = Walk {
@@ -197,6 +186,7 @@ pub fn background(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<Backgr
         scrolled: &stack.scrolled,
         layers: Vec::new(),
         obscured: false,
+        clip_point: stack.scrolled_past.then_some((at.x, at.y)),
     };
     for e in core::iter::once(n).chain(stack.below.iter().copied()) {
         match walk.step(page, e)? {
@@ -206,7 +196,10 @@ pub fn background(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<Backgr
         }
     }
     let related: Vec<NodeId> = walk.layers.iter().map(|&(_, e)| e).collect();
-    if walk.obscured {
+    // Text not yet scrolled to is obscured by what paints under its scroller, except the root
+    // element's background, which is the canvas everywhere (MDN's sidebar on a white root).
+    let snap = page.snapshot();
+    if walk.obscured && related.iter().any(|&e| snap.parent(e).is_some()) {
         return unknown("elmPartiallyObscured", related);
     }
     let mut color = Rgba::WHITE;

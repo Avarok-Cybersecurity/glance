@@ -26,6 +26,11 @@ pub struct Stack {
     pub scrolled: Vec<NodeId>,
     /// `E` itself is not hit at the point (hit testing skips it).
     pub missing: bool,
+    /// A scrolling ancestor has been scrolled past the text (the point lies before its box):
+    /// only the ancestors count, and a background whose box misses the point obscures
+    /// (cases x-scr-onscreen*, x-root-scrolled-*). Text not yet scrolled to (after the box)
+    /// is judged as if scrolled into view instead (x-scroll-*).
+    pub scrolled_past: bool,
 }
 
 pub(super) fn contains(r: Rect, x: f64, y: f64) -> bool {
@@ -49,11 +54,11 @@ pub(super) fn in_fixed_layer(page: &Page<'_>, n: NodeId) -> Result<bool, HostErr
     Ok(false)
 }
 
+/// Whether the text or an ancestor paints a box at all. `pointer-events: none` does not hide
+/// them from the rule (cases x-pe-none*), though it hides them from the page's hit test.
 fn hittable(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     let s = page.style(n, Pseudo::None)?;
-    Ok(s.visibility == Visibility::Visible
-        && s.pointer_events != crate::style::PointerEvents::None
-        && s.display != crate::style::Display::Contents)
+    Ok(s.visibility == Visibility::Visible && s.display != crate::style::Display::Contents)
 }
 
 /// The ancestors hit at the point, the scroll containers it had to be scrolled through, and
@@ -70,6 +75,7 @@ fn ancestor_stack(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Stack, H
         let inside = contains(b, x, y);
         if !inside && is_scroller(page, a)? {
             out.scrolled.push(a);
+            out.scrolled_past |= x < b.x || y < b.y;
             x = x.clamp(b.x, (b.right() - 1.0).max(b.x));
             y = y.clamp(b.y, (b.bottom() - 1.0).max(b.y));
         } else if !inside {
@@ -131,6 +137,9 @@ fn holds(page: &Page<'_>, c: NodeId, x: f64, y: f64) -> Result<bool, HostError> 
 /// The stack at the point for element `n`.
 pub fn stack_at(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Stack, HostError> {
     let mut stack = ancestor_stack(page, n, x, y)?;
+    if stack.scrolled_past {
+        return Ok(stack);
+    }
     let mut others = Vec::new();
     for c in candidates(page, n, x, y)? {
         if holds(page, c, x, y)? {
@@ -145,6 +154,12 @@ pub fn stack_at(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Stack, Hos
         for e in page.elements_from_point(x, y)? {
             if !in_fixed_layer(page, e)? || is_ancestor_or_self(page, e, n) {
                 kept.push(e);
+            }
+        }
+        let own = (!stack.missing).then_some(n);
+        for a in own.into_iter().chain(stack.below.iter().copied()) {
+            if !kept.contains(&a) {
+                kept.push(a);
             }
         }
         kept
