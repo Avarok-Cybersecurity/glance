@@ -73,8 +73,9 @@ export class Config {
     });
   }
 
-  checkSettings(id: string): { enabled: boolean; options: unknown } {
-    const o = this.checks.get(id) ?? {};
+  /** A check's settings: rules.json, then configure(), then the run's own `checks` option. */
+  checkSettings(id: string, run: CheckOverride | undefined): { enabled: boolean; options: unknown } {
+    const o = { ...this.checks.get(id), ...run };
     return { enabled: o.enabled ?? true, options: 'options' in o ? o.options : checkEntry(id).options };
   }
 }

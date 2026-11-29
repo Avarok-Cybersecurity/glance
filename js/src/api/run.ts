@@ -6,7 +6,7 @@ import { collect } from '../collector/walk.js';
 import { PageHost } from '../host/host.js';
 import type { Config } from './config.js';
 import type { CoreOptions, CoreOutput, Engine } from './core-types.js';
-import { normalizeRunOptions, selectRules, type RunOptions } from './options.js';
+import { normalizeRunOptions, runCheckOverrides, selectRules, type RunOptions } from './options.js';
 import { toRaw } from './raw.js';
 import type { Reporters } from './reporters.js';
 import type { Environment, ReporterFn } from './reporter-types.js';
@@ -73,7 +73,10 @@ function prepare(deps: RunDeps, p: Parsed, timer: PhaseTimer): Prepared {
   const effective = deps.reporters.resolve(reporterName, deps.config.reporter);
   const shaped = typeof effective === 'string' && SHAPED_REPORTERS.has(effective);
   const checks: CoreOptions['checks'] = {};
-  for (const r of selected) for (const c of r.entry.checks) checks[c.id] = deps.config.checkSettings(c.id);
+  const runChecks = runCheckOverrides(normalized.checks);
+  for (const r of selected) {
+    for (const c of r.entry.checks) checks[c.id] = deps.config.checkSettings(c.id, runChecks.get(c.id));
+  }
   const resultTypes = Array.isArray(normalized.resultTypes)
     ? normalized.resultTypes.filter((g): g is string => typeof g === 'string' && GROUPS.includes(g))
     : null;

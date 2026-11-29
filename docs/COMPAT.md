@@ -87,8 +87,8 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `aria-tab-name` | serious | yes | planned |  |
 | `aria-toggle-field-name` | serious | yes | planned |  |
 | `aria-tooltip-name` | serious | yes | planned |  |
-| `aria-valid-attr-value` | critical | yes | planned |  |
-| `aria-valid-attr` | critical | yes | planned |  |
+| `aria-valid-attr-value` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-valid-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `audio-caption` | critical | no | planned |  |
 | `autocomplete-valid` | serious | yes | planned |  |
 | `avoid-inline-spacing` | serious | yes | planned |  |

@@ -138,7 +138,14 @@ fn value_types() {
 
 #[test]
 fn idref_policies() {
-    for a in ["aria-controls", "aria-owns", "aria-flowto", "aria-details"] {
+    // aria-actions: differential case aria-valid-attr-value/32-draft-names.
+    for a in [
+        "aria-controls",
+        "aria-owns",
+        "aria-flowto",
+        "aria-details",
+        "aria-actions",
+    ] {
         assert_eq!(idref_policy(a), Some(IdRefPolicy::OneMustExist), "{a}");
     }
     for a in ["aria-labelledby", "aria-describedby"] {
@@ -152,6 +159,5 @@ fn idref_policies() {
         idref_policy("aria-errormessage"),
         Some(IdRefPolicy::NotChecked)
     );
-    assert_eq!(idref_policy("aria-actions"), Some(IdRefPolicy::NotChecked));
     assert_eq!(idref_policy("aria-label"), None);
 }

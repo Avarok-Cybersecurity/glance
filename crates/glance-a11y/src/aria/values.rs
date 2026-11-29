@@ -33,14 +33,14 @@ pub enum AttrValueCheck {
 /// What the engine must check about the ids an ID-reference attribute names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IdRefPolicy {
-    /// `aria-controls`, `aria-owns`, `aria-flowto`, `aria-details`: fail unless at least one
-    /// id exists (except `aria-controls` on a combobox with `aria-expanded="false"`).
+    /// `aria-controls`, `aria-owns`, `aria-flowto`, `aria-details`, `aria-actions`: fail unless
+    /// at least one id exists (except `aria-controls` on a combobox with `aria-expanded="false"`).
     OneMustExist,
     /// `aria-labelledby`, `aria-describedby`: review (`noId`) unless at least one id exists.
     ReviewIfNoneExist,
     /// `aria-activedescendant`: the single id must exist.
     MustExist,
-    /// `aria-errormessage` (its own check decides), `aria-actions` (not observed).
+    /// `aria-errormessage` (its own check decides).
     NotChecked,
 }
 
@@ -54,7 +54,9 @@ pub fn idref_policy(name: &str) -> Option<IdRefPolicy> {
         return None;
     }
     Some(match name {
-        "aria-controls" | "aria-owns" | "aria-flowto" | "aria-details" => IdRefPolicy::OneMustExist,
+        "aria-controls" | "aria-owns" | "aria-flowto" | "aria-details" | "aria-actions" => {
+            IdRefPolicy::OneMustExist
+        }
         "aria-labelledby" | "aria-describedby" => IdRefPolicy::ReviewIfNoneExist,
         "aria-activedescendant" => IdRefPolicy::MustExist,
         _ => IdRefPolicy::NotChecked,

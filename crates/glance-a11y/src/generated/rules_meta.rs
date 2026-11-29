@@ -25,8 +25,8 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "aria-tab-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-toggle-field-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-tooltip-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-valid-attr-value", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-valid-attr", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "aria-valid-attr-value", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-valid-attr-value", group: Group::All }, CheckRef { id: "aria-errormessage", group: Group::All }, CheckRef { id: "aria-level", group: Group::All }] },
+    RuleMeta { id: "aria-valid-attr", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-valid-attr", group: Group::Any }] },
     RuleMeta { id: "audio-caption", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "autocomplete-valid", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "avoid-inline-spacing", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -79,10 +79,14 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 12] = [
+pub const CHECKS: [CheckMeta; 16] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
+    CheckMeta { id: "aria-errormessage", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
+    CheckMeta { id: "aria-level", default_options: "null" },
+    CheckMeta { id: "aria-valid-attr", default_options: "[]" },
+    CheckMeta { id: "aria-valid-attr-value", default_options: "[]" },
     CheckMeta { id: "button-has-visible-text", default_options: "null" },
     CheckMeta { id: "doc-has-title", default_options: "null" },
     CheckMeta { id: "explicit-label", default_options: "null" },

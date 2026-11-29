@@ -3,6 +3,7 @@
 #![allow(dead_code, unused_imports)]
 
 pub mod replay;
+pub mod rules;
 pub mod text;
 
 use std::collections::BTreeMap;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAxe } from '../src/api/index.js';
+import { BUILTIN_RULES } from '../src/api/meta.js';
 
 const make = () => createAxe({ win: null, loadEngine: () => Promise.reject(new Error('unused')), log: () => undefined });
 const helpUrl = (axe: ReturnType<typeof make>): unknown =>
@@ -70,12 +71,15 @@ describe('getRules and reporters (api-reporters.md)', () => {
   it('lists only implemented rules, keys in order, OR tag filter, exact case', () => {
     const axe = make();
     const all = axe.getRules();
-    expect(all.map((r) => r.ruleId)).toEqual(['blink', 'button-name', 'document-title', 'html-has-lang', 'image-alt']);
-    expect(Object.keys(all[1])).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
-    expect(Object.keys(all[0])).not.toContain('actIds');
+    const implemented = BUILTIN_RULES.filter((r) => r.implemented).map((r) => r.id);
+    expect(all.map((r) => r.ruleId)).toEqual(implemented);
+    expect(implemented).toEqual(expect.arrayContaining(['blink', 'button-name', 'document-title', 'html-has-lang', 'image-alt']));
+    const byId = (id: string) => all.find((r) => r.ruleId === id) ?? {};
+    expect(Object.keys(byId('button-name'))).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
+    expect(Object.keys(byId('blink'))).not.toContain('actIds');
     expect(axe.getRules(['wcag242', 'wcag222']).map((r) => r.ruleId)).toEqual(['blink', 'document-title']);
     expect(axe.getRules(['WCAG2A'])).toEqual([]);
-    expect(axe.getRules([])).toHaveLength(5);
+    expect(axe.getRules([])).toHaveLength(implemented.length);
   });
 
   it('registers the five built-in reporters and falls back for unknown names', () => {

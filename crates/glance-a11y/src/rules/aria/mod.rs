@@ -1,0 +1,43 @@
+//! ARIA attribute, role, hidden and context rules (docs/spec/rules-aria-*.md), with the
+//! applicability helpers they share.
+
+pub mod valid_attr;
+pub mod valid_attr_value;
+
+use crate::engine::rule::CheckError;
+use crate::facts::at::is_hidden_for_at;
+use crate::page::Page;
+use crate::snapshot::NodeId;
+
+/// The element's attributes whose name begins with `aria-` (exactly as stored), in order.
+pub fn aria_attrs<'a>(page: &Page<'a>, n: NodeId) -> impl Iterator<Item = (&'a str, &'a str)> {
+    page.snapshot()
+        .attrs(n)
+        .filter(|(name, _)| name.starts_with("aria-"))
+}
+
+/// The shared selection of the attribute rules: an element with at least one `aria-*`
+/// attribute that assistive technology can reach (rules-aria-00-conventions.md).
+pub fn has_aria_attr_and_visible(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
+    Ok(page.snapshot().is_element(n)
+        && aria_attrs(page, n).next().is_some()
+        && !is_hidden_for_at(page, n)?)
+}
+
+/// A check option that lists attribute names: an array of strings, or `null` for none.
+pub fn name_list<'o>(
+    check: &str,
+    options: &'o serde_json::Value,
+) -> Result<alloc::vec::Vec<&'o str>, CheckError> {
+    match options {
+        serde_json::Value::Null => Ok(alloc::vec::Vec::new()),
+        serde_json::Value::Array(items) => items
+            .iter()
+            .map(|v| {
+                v.as_str()
+                    .ok_or_else(|| CheckError::bad_options(check, "expected attribute names"))
+            })
+            .collect(),
+        _ => Err(CheckError::bad_options(check, "expected an array")),
+    }
+}
