@@ -6,6 +6,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::cell::OnceCell;
 
+use super::boxes::BoxIndex;
 use crate::host::HostError;
 use crate::snapshot::NodeId;
 
@@ -30,6 +31,7 @@ pub struct FactCache<'a> {
     pub(crate) name: Slots<String>,
     pub(crate) ids: OnceCell<IdIndex<'a>>,
     pub(crate) label_for: OnceCell<LabelIndex<'a>>,
+    pub(crate) boxes: OnceCell<BoxIndex>,
 }
 
 impl FactCache<'_> {
@@ -43,6 +45,7 @@ impl FactCache<'_> {
             name: slots(n),
             ids: OnceCell::new(),
             label_for: OnceCell::new(),
+            boxes: OnceCell::new(),
         }
     }
 }

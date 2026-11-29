@@ -70,12 +70,12 @@ describe('getRules and reporters (api-reporters.md)', () => {
   it('lists only implemented rules, keys in order, OR tag filter, exact case', () => {
     const axe = make();
     const all = axe.getRules();
-    expect(all.map((r) => r.ruleId)).toEqual(['blink', 'button-name', 'document-title', 'html-has-lang', 'image-alt']);
+    expect(all.map((r) => r.ruleId)).toEqual(['blink', 'button-name', 'color-contrast', 'document-title', 'html-has-lang', 'image-alt']);
     expect(Object.keys(all[1])).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
     expect(Object.keys(all[0])).not.toContain('actIds');
     expect(axe.getRules(['wcag242', 'wcag222']).map((r) => r.ruleId)).toEqual(['blink', 'document-title']);
     expect(axe.getRules(['WCAG2A'])).toEqual([]);
-    expect(axe.getRules([])).toHaveLength(5);
+    expect(axe.getRules([])).toHaveLength(6);
   });
 
   it('registers the five built-in reporters and falls back for unknown names', () => {

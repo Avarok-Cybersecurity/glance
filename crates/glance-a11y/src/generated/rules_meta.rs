@@ -33,7 +33,7 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "blink", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "is-on-screen", group: Group::None }] },
     RuleMeta { id: "button-name", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "button-has-visible-text", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "implicit-label", group: Group::Any }, CheckRef { id: "explicit-label", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }] },
     RuleMeta { id: "bypass", impact: Impact::Serious, page_level: true, implemented: false, checks: &[] },
-    RuleMeta { id: "color-contrast", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "color-contrast", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "color-contrast", group: Group::Any }] },
     RuleMeta { id: "css-orientation-lock", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "definition-list", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "dlitem", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -79,11 +79,12 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 12] = [
+pub const CHECKS: [CheckMeta; 13] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
     CheckMeta { id: "button-has-visible-text", default_options: "null" },
+    CheckMeta { id: "color-contrast", default_options: "{\"ignoreUnicode\":true,\"ignoreLength\":false,\"ignorePseudo\":false,\"boldValue\":700,\"boldTextPt\":14,\"largeTextPt\":18,\"contrastRatio\":{\"normal\":{\"expected\":4.5},\"large\":{\"expected\":3}},\"pseudoSizeThreshold\":0.25,\"shadowOutlineEmMax\":0.1,\"textStrokeEmMin\":0.03}" },
     CheckMeta { id: "doc-has-title", default_options: "null" },
     CheckMeta { id: "explicit-label", default_options: "null" },
     CheckMeta { id: "has-alt", default_options: "null" },

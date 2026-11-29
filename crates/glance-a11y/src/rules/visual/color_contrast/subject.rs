@@ -1,0 +1,206 @@
+//! Which nodes color-contrast tests (docs/spec/rules-visual-color-contrast-1.md § Applicability):
+//! elements that own text, and form controls that show a value, when the text is painted
+//! somewhere on the page, not disabled and not made only of punctuation or emoji.
+
+use alloc::string::String;
+
+use super::disabled::is_disabled_text;
+use super::px;
+use super::text::{TextClass, classify, own_text, owns_text};
+use crate::facts::at::is_inert;
+use crate::facts::visibility::is_visible_on_screen;
+use crate::host::{HostError, Pseudo, Rect};
+use crate::page::Page;
+use crate::snapshot::NodeId;
+use crate::style::Overflow;
+
+/// What kind of text an applicable node shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Subject {
+    /// An element with its own text nodes.
+    Text,
+    /// `input`, `textarea` or `select`: the control paints its value inside its own box.
+    Control,
+}
+
+/// The input types HTML defines; any other value is the text state.
+const KNOWN_INPUT_TYPES: [&str; 22] = [
+    "hidden",
+    "text",
+    "search",
+    "tel",
+    "url",
+    "email",
+    "password",
+    "date",
+    "month",
+    "week",
+    "time",
+    "datetime-local",
+    "number",
+    "range",
+    "color",
+    "checkbox",
+    "radio",
+    "file",
+    "submit",
+    "image",
+    "reset",
+    "button",
+];
+
+const TEXT_INPUTS: [&str; 10] = [
+    "text", "search", "email", "url", "tel", "password", "number", "button", "submit", "reset",
+];
+
+fn input_shows_text(page: &Page<'_>, n: NodeId) -> bool {
+    let ty = page.snapshot().attr(n, "type").map(str::trim).unwrap_or("");
+    ty.is_empty()
+        || TEXT_INPUTS.iter().any(|t| t.eq_ignore_ascii_case(ty))
+        || !KNOWN_INPUT_TYPES.iter().any(|t| t.eq_ignore_ascii_case(ty))
+}
+
+/// The node's subject kind, from the snapshot alone.
+pub fn subject(page: &Page<'_>, n: NodeId) -> Option<Subject> {
+    let snap = page.snapshot();
+    if !snap.is_element(n) {
+        return None;
+    }
+    if (snap.is_html(n, "input") && input_shows_text(page, n))
+        || snap.is_html(n, "textarea")
+        || snap.is_html(n, "select")
+    {
+        return Some(Subject::Control);
+    }
+    owns_text(page, n).then_some(Subject::Text)
+}
+
+/// The text the node shows: its own text, a control's value, a select's chosen option.
+pub fn shown_text(page: &Page<'_>, n: NodeId, subject: Subject) -> String {
+    let snap = page.snapshot();
+    match subject {
+        Subject::Text => own_text(page, n),
+        Subject::Control if snap.is_html(n, "select") => {
+            let options: alloc::vec::Vec<NodeId> = descendants(page, n)
+                .into_iter()
+                .filter(|&o| snap.is_html(o, "option"))
+                .collect();
+            let chosen = options
+                .iter()
+                .find(|&&o| snap.selected(o))
+                .or(options.first());
+            chosen.map_or_else(String::new, |&o| {
+                descendants(page, o)
+                    .into_iter()
+                    .filter(|&t| !snap.is_element(t))
+                    .map(|t| snap.text(t))
+                    .collect()
+            })
+        }
+        Subject::Control => String::from(snap.value(n).unwrap_or("")),
+    }
+}
+
+/// Every node under `n` in flattened tree order.
+fn descendants(page: &Page<'_>, n: NodeId) -> alloc::vec::Vec<NodeId> {
+    let snap = page.snapshot();
+    let mut out = alloc::vec::Vec::new();
+    let mut stack: alloc::vec::Vec<NodeId> = snap.children(n).collect();
+    stack.reverse();
+    while let Some(c) = stack.pop() {
+        out.push(c);
+        let mark = stack.len();
+        stack.extend(snap.children(c));
+        stack[mark..].reverse();
+    }
+    out
+}
+
+/// The client rects of the node's own text nodes.
+pub fn text_rects(page: &Page<'_>, n: NodeId) -> Result<alloc::vec::Vec<Rect>, HostError> {
+    let snap = page.snapshot();
+    let mut out = alloc::vec::Vec::new();
+    for c in snap.children(n).filter(|&c| !snap.is_element(c)) {
+        if !snap.text(c).trim().is_empty() {
+            out.extend_from_slice(page.text_rects(c)?);
+        }
+    }
+    Ok(out)
+}
+
+/// A rect a user could scroll to and that no `overflow: hidden|clip` ancestor cuts away.
+fn rect_painted(page: &Page<'_>, n: NodeId, r: Rect) -> Result<bool, HostError> {
+    let vp = page.viewport()?;
+    if r.width <= 0.0 || r.height <= 0.0 || r.right() + vp.scroll_x <= 0.0 {
+        return Ok(false);
+    }
+    if r.bottom() + vp.scroll_y <= 0.0 {
+        return Ok(false);
+    }
+    let snap = page.snapshot();
+    for a in snap.ancestors(n) {
+        let s = page.style(a, Pseudo::None)?;
+        let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
+        if !(clips(s.overflow_x) || clips(s.overflow_y)) {
+            continue;
+        }
+        let b = page.border_box(a)?;
+        let out_x = r.x >= b.right() || r.right() <= b.x;
+        let out_y = r.y >= b.bottom() || r.bottom() <= b.y;
+        if (clips(s.overflow_x) && out_x) || (clips(s.overflow_y) && out_y) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// True when the node's text is painted somewhere on the page: the element is on screen and
+/// its last text node has a box that no `overflow: hidden` ancestor cuts away (a wrapped text
+/// node counts when any of its lines shows; with several text nodes the last one decides, as
+/// the observed three-line case shows).
+pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<bool, HostError> {
+    if !is_visible_on_screen(page, n)? {
+        return Ok(false);
+    }
+    let style = page.style(n, Pseudo::None)?;
+    if px(&style.font_size).is_some_and(|v| v <= 0.0) {
+        return Ok(false);
+    }
+    if subject == Subject::Control {
+        return Ok(true);
+    }
+    let snap = page.snapshot();
+    let last = snap
+        .children(n)
+        .filter(|&c| !snap.is_element(c) && !snap.text(c).trim().is_empty())
+        .last();
+    let Some(last) = last else {
+        return Ok(false);
+    };
+    for &r in page.text_rects(last)? {
+        if rect_painted(page, n, r)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The rule's applicability: a subject, not disabled, with text worth judging, painted.
+pub fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    let Some(subject) = subject(page, n) else {
+        return Ok(false);
+    };
+    if is_disabled_text(page, n) || is_inert(page, n) {
+        return Ok(false);
+    }
+    let class = classify(&shown_text(page, n, subject));
+    let worth = match class {
+        TextClass::NotText => false,
+        TextClass::Empty => subject == Subject::Control,
+        TextClass::Symbols | TextClass::Text => true,
+    };
+    if !worth {
+        return Ok(false);
+    }
+    text_is_painted(page, n, subject)
+}

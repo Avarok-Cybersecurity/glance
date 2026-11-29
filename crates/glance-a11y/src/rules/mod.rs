@@ -7,6 +7,7 @@ pub mod checks;
 pub mod document;
 pub mod images;
 pub mod lists_text;
+pub mod visual;
 
 use crate::engine::rule::Rule;
 
@@ -17,4 +18,5 @@ pub const ALL: &[&Rule] = &[
     &document::html_has_lang::RULE,
     &images::image_alt::RULE,
     &lists_text::blink::RULE,
+    &visual::color_contrast::RULE,
 ];

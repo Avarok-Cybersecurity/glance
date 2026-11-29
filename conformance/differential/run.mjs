@@ -2,7 +2,7 @@
 // black box: only its `source` is injected) and under glance, with the same options; the
 // results objects are compared field by field (compare.mjs). Exit 1 on any difference.
 //
-//   node conformance/differential/run.mjs [--rule <id>]... [--mode rule|default|all]
+//   node conformance/differential/run.mjs [--rule <id>]... [--mode rule|default|all] [--only <text>]
 //
 // Modes: `rule` runs each case with runOnly its directory's rule (plus the case's sidecar
 // options); `default` runs each case with no options at all, then keeps only the rules glance
@@ -24,6 +24,8 @@ const args = process.argv.slice(2);
 const rules = args.flatMap((a, i) => (args[i - 1] === '--rule' ? [a] : []));
 const modeArg = args.flatMap((a, i) => (args[i - 1] === '--mode' ? [a] : []))[0] ?? 'all';
 const modes = modeArg === 'all' ? ['rule', 'default'] : [modeArg];
+// --only keeps the cases whose name contains the text (for iterating on a few cases).
+const only = args.flatMap((a, i) => (args[i - 1] === '--only' ? [a] : []))[0];
 
 async function runIn(context, source, html, spec) {
   const page = await context.newPage();
@@ -49,6 +51,7 @@ await context.route('**/*', (route) => route.abort());
 let failures = 0;
 let total = 0;
 for (const c of loadCases(resolve(ROOT, 'conformance/cases'), rules)) {
+  if (only !== undefined && !c.name.includes(only)) continue;
   for (const mode of modes) {
     const spec = mode === 'rule'
       ? { configure: c.configure, ctx: c.context, options: c.options ?? { runOnly: { type: 'rule', values: [c.rule] } } }
