@@ -7,10 +7,10 @@ use crate::engine::meta::{CheckMeta, CheckRef, Group, Impact, RuleMeta};
 pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "area-alt", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-allowed-attr", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-allowed-attr", group: Group::All }, CheckRef { id: "aria-allowed-attr-elm", group: Group::All }, CheckRef { id: "aria-no-deprecated-attr", group: Group::All }, CheckRef { id: "aria-unsupported-attr", group: Group::None }] },
-    RuleMeta { id: "aria-braille-equivalent", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "aria-braille-equivalent", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "braille-roledescription-equivalent", group: Group::All }, CheckRef { id: "braille-label-equivalent", group: Group::All }] },
     RuleMeta { id: "aria-command-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-conditional-attr", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-conditional-attr", group: Group::All }] },
-    RuleMeta { id: "aria-deprecated-role", impact: Impact::Minor, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "aria-deprecated-role", impact: Impact::Minor, page_level: false, implemented: true, checks: &[CheckRef { id: "deprecatedrole", group: Group::None }] },
     RuleMeta { id: "aria-hidden-body", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-hidden-focus", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-input-field-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -20,8 +20,8 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "aria-required-attr", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-required-attr", group: Group::Any }] },
     RuleMeta { id: "aria-required-children", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-required-parent", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-roledescription", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-roles", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "aria-roledescription", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-roledescription", group: Group::Any }] },
+    RuleMeta { id: "aria-roles", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "invalidrole", group: Group::None }, CheckRef { id: "abstractrole", group: Group::None }, CheckRef { id: "unsupportedrole", group: Group::None }] },
     RuleMeta { id: "aria-tab-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-toggle-field-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-tooltip-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -79,7 +79,8 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 23] = [
+pub const CHECKS: [CheckMeta; 30] = [
+    CheckMeta { id: "abstractrole", default_options: "null" },
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-allowed-attr", default_options: "null" },
     CheckMeta { id: "aria-allowed-attr-elm", default_options: "null" },
@@ -91,16 +92,22 @@ pub const CHECKS: [CheckMeta; 23] = [
     CheckMeta { id: "aria-no-deprecated-attr", default_options: "null" },
     CheckMeta { id: "aria-prohibited-attr", default_options: "{\"elementsAllowedAriaLabel\":[\"applet\"]}" },
     CheckMeta { id: "aria-required-attr", default_options: "null" },
+    CheckMeta { id: "aria-roledescription", default_options: "{\"supportedRoles\":[\"button\",\"img\",\"checkbox\",\"radio\",\"combobox\",\"menuitemcheckbox\",\"menuitemradio\"]}" },
     CheckMeta { id: "aria-unsupported-attr", default_options: "null" },
     CheckMeta { id: "aria-valid-attr", default_options: "[]" },
     CheckMeta { id: "aria-valid-attr-value", default_options: "[]" },
+    CheckMeta { id: "braille-label-equivalent", default_options: "null" },
+    CheckMeta { id: "braille-roledescription-equivalent", default_options: "null" },
     CheckMeta { id: "button-has-visible-text", default_options: "null" },
+    CheckMeta { id: "deprecatedrole", default_options: "null" },
     CheckMeta { id: "doc-has-title", default_options: "null" },
     CheckMeta { id: "explicit-label", default_options: "null" },
     CheckMeta { id: "has-alt", default_options: "null" },
     CheckMeta { id: "has-lang", default_options: "{\"attributes\":[\"lang\",\"xml:lang\"]}" },
     CheckMeta { id: "implicit-label", default_options: "null" },
+    CheckMeta { id: "invalidrole", default_options: "null" },
     CheckMeta { id: "is-on-screen", default_options: "null" },
     CheckMeta { id: "non-empty-title", default_options: "null" },
     CheckMeta { id: "presentational-role", default_options: "null" },
+    CheckMeta { id: "unsupportedrole", default_options: "null" },
 ];

@@ -2,9 +2,13 @@
 //! applicability helpers they share.
 
 pub mod allowed_attr;
+pub mod braille_equivalent;
 pub mod conditional_attr;
+pub mod deprecated_role;
 pub mod prohibited_attr;
 pub mod required_attr;
+pub mod roledescription;
+pub mod roles;
 pub mod valid_attr;
 pub mod valid_attr_value;
 

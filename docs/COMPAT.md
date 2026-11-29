@@ -69,10 +69,10 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 |---|---|---|---|---|
 | `area-alt` | critical | yes | planned |  |
 | `aria-allowed-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-braille-equivalent` | serious | yes | planned |  |
+| `aria-braille-equivalent` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-command-name` | serious | yes | planned |  |
 | `aria-conditional-attr` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-deprecated-role` | minor | yes | planned |  |
+| `aria-deprecated-role` | minor | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-hidden-body` | critical | yes | planned |  |
 | `aria-hidden-focus` | serious | yes | planned |  |
 | `aria-input-field-name` | serious | yes | planned |  |
@@ -82,8 +82,8 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `aria-required-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-required-children` | critical | yes | planned |  |
 | `aria-required-parent` | critical | yes | planned |  |
-| `aria-roledescription` | serious | no | planned |  |
-| `aria-roles` | critical | yes | planned |  |
+| `aria-roledescription` | serious | no | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-roles` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-tab-name` | serious | yes | planned |  |
 | `aria-toggle-field-name` | serious | yes | planned |  |
 | `aria-tooltip-name` | serious | yes | planned |  |
