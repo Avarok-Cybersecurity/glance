@@ -11,6 +11,9 @@ use crate::page::Page;
 use crate::results::{CheckOut, NodeOut, NodeResult, RuleErrorOut, RuleOut, RuleResult, RunOutput};
 use crate::select::Paths;
 
+/// Id of the pseudo-check listed on the node a rule threw on.
+pub const ERROR_OCCURRED: &str = "error-occurred";
+
 /// A check's answer mapped through its list (`none` inverts), and through `reviewOnFail`.
 fn mapped(c: &CheckEval, review_on_fail: bool) -> NodeResult {
     let v = match (c.outcome.result, c.group) {
@@ -93,12 +96,17 @@ pub(crate) fn results(
             violations: Vec::new(),
         };
         if let Some(f) = eval.failure {
-            rule.incomplete.push(paths.node(
-                f.node,
-                NodeResult::CantTell,
-                None,
-                [Vec::new(), Vec::new(), Vec::new()],
-            ));
+            // The node the rule failed on, listing only the `error-occurred` pseudo-check
+            // (docs/spec/rules-visual-00-conventions.md); the API layer fills its data.
+            let check = CheckOut {
+                id: ERROR_OCCURRED,
+                impact,
+                data: serde_json::Value::Null,
+                related: Vec::new(),
+            };
+            let lists = [Vec::new(), Vec::new(), alloc::vec![check]];
+            rule.incomplete
+                .push(paths.node(f.node, NodeResult::CantTell, Some(impact), lists));
             rule.error = Some(RuleErrorOut {
                 name: f.error.name,
                 message: f.error.message,
@@ -106,6 +114,7 @@ pub(crate) fn results(
                 node: f.node.0,
             });
             rule.result = RuleResult::CantTell;
+            rule.impact = Some(impact);
             out.push(rule);
             continue;
         }

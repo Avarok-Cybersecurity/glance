@@ -36,6 +36,7 @@ export interface RuleEntry {
 export interface RulesFile {
   readonly failureSummaries: { readonly all: string; readonly any: string };
   readonly incompleteFallback: string;
+  readonly errorOccurred: string;
   readonly rules: readonly RuleEntry[];
   readonly checks: { readonly [id: string]: CheckEntry };
 }

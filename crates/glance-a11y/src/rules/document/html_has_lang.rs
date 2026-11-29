@@ -1,8 +1,9 @@
 //! html-has-lang: the root `<html>` has a non-empty `lang` (WCAG 3.1.1). Validity is not
 //! judged here. Check `has-lang`, option `attributes` (rules.json default `["lang",
-//! "xml:lang"]`): passes when `lang` is listed and non-empty after trimming; otherwise fails
-//! with `messageKey` `noXHTML` when another listed attribute (xml:lang) is non-empty, else
-//! `noLang`.
+//! "xml:lang"]`): passes when `lang` is listed and non-empty after trimming. Another listed
+//! attribute (xml:lang) that is non-empty passes only when `lang` is not listed; when it is,
+//! the check fails with `messageKey` `noXHTML` (an HTML document needs lang). Otherwise it
+//! fails with `noLang`. The option behaviour was observed in the differential suite.
 
 use serde_json::{Value, json};
 
@@ -36,18 +37,22 @@ fn has_lang(
     let snap = page.snapshot();
     let filled = |name: &str| snap.attr(n, name).is_some_and(|v| !v.trim().is_empty());
     let attrs = attributes(options)?;
-    if attrs.contains(&"lang") && filled("lang") {
+    let lang_listed = attrs.contains(&"lang");
+    if lang_listed && filled("lang") {
         return Ok(CheckOutcome::bare(Tri::True));
     }
-    let key = if attrs.iter().any(|a| *a != "lang" && filled(a)) {
-        "noXHTML"
-    } else {
-        "noLang"
-    };
-    Ok(CheckOutcome::with_data(
-        Tri::False,
-        json!({ "messageKey": key }),
-    ))
+    let other = attrs.iter().any(|a| *a != "lang" && filled(a));
+    match (other, lang_listed) {
+        (true, false) => Ok(CheckOutcome::bare(Tri::True)),
+        (true, true) => Ok(CheckOutcome::with_data(
+            Tri::False,
+            json!({ "messageKey": "noXHTML" }),
+        )),
+        (false, _) => Ok(CheckOutcome::with_data(
+            Tri::False,
+            json!({ "messageKey": "noLang" }),
+        )),
+    }
 }
 
 pub const RULE: Rule = Rule {

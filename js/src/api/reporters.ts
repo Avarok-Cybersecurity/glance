@@ -38,11 +38,9 @@ function node(n: RawNode, o: ReporterOptions, summary: boolean): Record<string, 
 }
 
 function rule(r: RawRule, nodes: unknown[], withError: boolean): Record<string, unknown> {
-  const out: Record<string, unknown> = {
-    id: r.id, impact: r.impact, tags: [...r.tags], description: r.description, help: r.help, helpUrl: r.helpUrl, nodes,
-  };
+  const out: Record<string, unknown> = { id: r.id, impact: r.impact };
   if (withError && r.error !== undefined) out.error = r.error;
-  return out;
+  return { ...out, tags: [...r.tags], description: r.description, help: r.help, helpUrl: r.helpUrl, nodes };
 }
 
 function results(raw: RawRule[], o: ReporterOptions, env: Environment, v1: boolean, onlyViolations: boolean) {

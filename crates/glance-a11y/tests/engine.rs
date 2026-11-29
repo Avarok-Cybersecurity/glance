@@ -59,14 +59,14 @@ fn missing_check_settings_reject_the_run() {
 }
 
 #[test]
-fn a_disabled_check_leaves_an_any_rule_passing_with_no_checks_listed() {
+fn a_rule_whose_checks_are_all_disabled_is_inapplicable() {
     let (b, _) = page(None);
     let mut opts = RunOptions::for_rules(&["html-has-lang"]).unwrap();
     opts.checks.get_mut("has-lang").unwrap().enabled = false;
     let out = glance_a11y::run(&b.build(), &mut ReplayHost::new(), &opts).unwrap();
     let v: Value = serde_json::from_str(&out.to_json().unwrap()).unwrap();
-    assert_eq!(v["rules"][0]["result"], "passed");
-    assert_eq!(v["rules"][0]["passes"][0]["any"], serde_json::json!([]));
+    assert_eq!(v["rules"][0]["result"], "inapplicable");
+    assert_eq!(v["rules"][0]["passes"], serde_json::json!([]));
 }
 
 #[test]
