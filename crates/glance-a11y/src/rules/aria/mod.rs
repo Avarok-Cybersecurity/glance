@@ -3,6 +3,8 @@
 
 pub mod allowed_attr;
 pub mod conditional_attr;
+pub mod prohibited_attr;
+pub mod required_attr;
 pub mod valid_attr;
 pub mod valid_attr_value;
 

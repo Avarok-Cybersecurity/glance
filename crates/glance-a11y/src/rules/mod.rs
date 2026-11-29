@@ -15,6 +15,8 @@ use crate::engine::rule::Rule;
 pub const ALL: &[&Rule] = &[
     &aria::allowed_attr::RULE,
     &aria::conditional_attr::RULE,
+    &aria::prohibited_attr::RULE,
+    &aria::required_attr::RULE,
     &aria::valid_attr::RULE,
     &aria::valid_attr_value::RULE,
     &buttons_links::button_name::RULE,

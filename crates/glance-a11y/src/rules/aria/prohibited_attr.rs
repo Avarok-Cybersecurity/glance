@@ -1,0 +1,104 @@
+//! aria-prohibited-attr: `aria-label`/`aria-labelledby` are not used where naming is
+//! prohibited (rules-aria-attrs-prohibited-required.md). The deciding role is the first token
+//! of the `role` attribute before conflict resolution; without a usable token the element
+//! itself decides, as it does under a DPUB role (`<span role=doc-pagebreak aria-label>` fails,
+//! `<section role=doc-abstract aria-label>` passes). none: aria-prohibited-attr.
+
+use alloc::vec::Vec;
+use serde_json::{Value, json};
+
+use super::has_aria_attr_and_visible;
+use crate::aria::{explicit_role, is_presentational_role};
+use crate::aria::{first_token_role, is_naming_prohibited, is_naming_prohibited_element};
+use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
+use crate::facts::ids::idrefs;
+use crate::facts::name::subtree_text;
+use crate::facts::roles::role;
+use crate::page::Page;
+use crate::snapshot::NodeId;
+
+/// The `elementsAllowedAriaLabel` option.
+fn allowed_elements(o: &CheckOptions) -> Result<Vec<&str>, CheckError> {
+    let bad =
+        || CheckError::bad_options("aria-prohibited-attr", "expected elementsAllowedAriaLabel");
+    o.get("elementsAllowedAriaLabel")
+        .and_then(Value::as_array)
+        .ok_or_else(bad)?
+        .iter()
+        .map(|v| v.as_str().ok_or_else(bad))
+        .collect()
+}
+
+/// The role that decides, `None` when the element itself decides.
+fn deciding_role(page: &Page<'_>, n: NodeId) -> Option<&'static str> {
+    let snap = page.snapshot();
+    let value = snap.attr(n, "role")?;
+    let r = first_token_role(value).or_else(|| explicit_role(value))?;
+    (!r.starts_with("doc-")).then_some(r)
+}
+
+fn naming_prohibited(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<bool, CheckError> {
+    let snap = page.snapshot();
+    let allowed = allowed_elements(o)?;
+    Ok(match deciding_role(page, n) {
+        Some(r) => is_naming_prohibited(r),
+        None => {
+            let tag = snap.tag(n);
+            !allowed.contains(&tag)
+                && is_naming_prohibited_element(tag, snap.attr(n, "href").is_some())
+        }
+    })
+}
+
+/// The role reported in data: the resolved role, `null` for none, presentation and DPUB.
+fn reported_role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, CheckError> {
+    Ok(role(page, n)?.filter(|r| !is_presentational_role(r) && !r.starts_with("doc-")))
+}
+
+fn evaluate(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<CheckOutcome, CheckError> {
+    if !naming_prohibited(page, n, o)? {
+        return Ok(CheckOutcome::bare(Tri::False));
+    }
+    let snap = page.snapshot();
+    let prohibited: Vec<&str> = ["aria-label", "aria-labelledby"]
+        .into_iter()
+        .filter(|a| snap.attr(n, a).is_some_and(|v| !v.trim().is_empty()))
+        .collect();
+    if prohibited.is_empty() {
+        return Ok(CheckOutcome::bare(Tri::False));
+    }
+    let r = reported_role(page, n)?;
+    let count = if prohibited.len() == 1 {
+        "Singular"
+    } else {
+        "Plural"
+    };
+    let labelledby = prohibited.contains(&"aria-labelledby");
+    let resolves = labelledby && !idrefs(page, n, "aria-labelledby").is_empty();
+    let only_unresolved = labelledby && !resolves && prohibited.len() == 1;
+    let key = match r {
+        _ if resolves => alloc::format!("visibleLabel{count}"),
+        _ if only_unresolved => "unresolvedLabel".into(),
+        None => alloc::format!("noRole{count}"),
+        Some(_) => alloc::format!("hasRole{count}"),
+    };
+    let review = resolves || only_unresolved || !subtree_text(page, n)?.is_empty();
+    let data = json!({
+        "role": r,
+        "nodeName": snap.tag(n),
+        "messageKey": key,
+        "prohibited": prohibited,
+    });
+    let result = if review { Tri::Undefined } else { Tri::True };
+    Ok(CheckOutcome::with_data(result, data))
+}
+
+pub const RULE: Rule = Rule {
+    id: "aria-prohibited-attr",
+    applies: has_aria_attr_and_visible,
+    checks: &[Check {
+        id: "aria-prohibited-attr",
+        evaluate,
+    }],
+    after: None,
+};

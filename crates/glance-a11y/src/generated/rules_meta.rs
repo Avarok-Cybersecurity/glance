@@ -16,8 +16,8 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "aria-input-field-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-meter-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-progressbar-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-prohibited-attr", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-required-attr", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "aria-prohibited-attr", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-prohibited-attr", group: Group::None }] },
+    RuleMeta { id: "aria-required-attr", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-required-attr", group: Group::Any }] },
     RuleMeta { id: "aria-required-children", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-required-parent", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-roledescription", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -79,7 +79,7 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 21] = [
+pub const CHECKS: [CheckMeta; 23] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-allowed-attr", default_options: "null" },
     CheckMeta { id: "aria-allowed-attr-elm", default_options: "null" },
@@ -89,6 +89,8 @@ pub const CHECKS: [CheckMeta; 21] = [
     CheckMeta { id: "aria-labelledby", default_options: "null" },
     CheckMeta { id: "aria-level", default_options: "null" },
     CheckMeta { id: "aria-no-deprecated-attr", default_options: "null" },
+    CheckMeta { id: "aria-prohibited-attr", default_options: "{\"elementsAllowedAriaLabel\":[\"applet\"]}" },
+    CheckMeta { id: "aria-required-attr", default_options: "null" },
     CheckMeta { id: "aria-unsupported-attr", default_options: "null" },
     CheckMeta { id: "aria-valid-attr", default_options: "[]" },
     CheckMeta { id: "aria-valid-attr-value", default_options: "[]" },
