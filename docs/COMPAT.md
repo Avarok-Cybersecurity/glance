@@ -101,7 +101,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `dlitem` | serious | yes | planned |  |
 | `document-title` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `duplicate-id-aria` | critical | yes | planned |  |
-| `form-field-multiple-labels` | moderate | yes | planned |  |
+| `form-field-multiple-labels` | moderate | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `frame-focusable-content` | serious | yes | planned |  |
 | `frame-title-unique` | serious | yes | planned |  |
 | `frame-title` | serious | yes | planned |  |
@@ -109,12 +109,12 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `html-lang-valid` | serious | yes | planned |  |
 | `html-xml-lang-mismatch` | moderate | yes | planned |  |
 | `image-alt` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `input-button-name` | critical | yes | planned |  |
+| `input-button-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `input-image-alt` | critical | yes | planned |  |
 | `label-content-name-mismatch` | serious | yes | planned |  |
-| `label` | critical | yes | planned |  |
+| `label` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `link-in-text-block` | serious | yes | planned |  |
-| `link-name` | serious | yes | planned |  |
+| `link-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `list` | serious | yes | planned |  |
 | `listitem` | serious | yes | planned |  |
 | `marquee` | serious | yes | planned |  |
@@ -126,9 +126,9 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `p-as-heading` | serious | no | planned |  |
 | `role-img-alt` | serious | yes | planned |  |
 | `scrollable-region-focusable` | serious | yes | planned |  |
-| `select-name` | critical | yes | planned |  |
+| `select-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `server-side-image-map` | minor | yes | planned |  |
-| `summary-name` | serious | yes | planned |  |
+| `summary-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `svg-img-alt` | serious | yes | planned |  |
 | `table-fake-caption` | serious | no | planned |  |
 | `target-size` | serious | no | planned |  |

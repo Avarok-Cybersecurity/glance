@@ -6,6 +6,7 @@ pub mod aria_names;
 pub mod buttons_links;
 pub mod checks;
 pub mod document;
+pub mod forms;
 pub mod images;
 pub mod lists_text;
 
@@ -21,8 +22,14 @@ pub const ALL: &[&Rule] = &[
     &aria_names::toggle_field_name::RULE,
     &aria_names::tooltip_name::RULE,
     &buttons_links::button_name::RULE,
+    &buttons_links::input_button_name::RULE,
+    &buttons_links::link_name::RULE,
+    &buttons_links::summary_name::RULE,
     &document::document_title::RULE,
     &document::html_has_lang::RULE,
+    &forms::form_field_multiple_labels::RULE,
+    &forms::label::RULE,
+    &forms::select_name::RULE,
     &images::image_alt::RULE,
     &lists_text::blink::RULE,
 ];
