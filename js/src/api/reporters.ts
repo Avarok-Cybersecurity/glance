@@ -32,7 +32,7 @@ function node(n: RawNode, o: ReporterOptions, summary: SummaryHeaders | null): R
     impact: n.impact,
     html: n.node.source,
   };
-  if (n.node.element !== undefined) out.element = n.node.element;
+  if ('element' in n.node) out.element = n.node.element;
   if (o.selectors !== false) out.target = n.node.selector;
   if (o.ancestry === true) out.ancestry = n.node.ancestry;
   if (o.xpath === true) out.xpath = n.node.xpath;

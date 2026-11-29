@@ -10,7 +10,8 @@ export interface NodeSpec {
   ancestry: SelectorPath[];
   nodeIndexes: number[];
   fromFrame: boolean;
-  element?: Element;
+  /** With elementRef: the live element; `null` on finishRun's top-window nodes. */
+  element?: Element | null;
 }
 
 export interface RawCheck {

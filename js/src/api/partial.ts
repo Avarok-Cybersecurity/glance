@@ -6,7 +6,7 @@ import type { PartialResult } from '../frames/types.js';
 import { environment } from './environment.js';
 import { frameWaits, normalizeRunOptions, resultTypes, type RunOptions } from './options.js';
 import { chooseReporter, isFrameContext, local, pathFlags, prepare, report, type Runtime } from './pipeline.js';
-import type { NodeSpec } from './reporter-types.js';
+import type { NodeSpec, RawNode } from './reporter-types.js';
 import { CONCURRENT, type RunState } from './run.js';
 import { PhaseTimer } from './timer.js';
 
@@ -39,7 +39,13 @@ export async function runPartial(rt: Runtime, state: RunState, context: unknown,
 export async function finishRun(rt: Runtime, partials: unknown, options: unknown): Promise<unknown> {
   const raw: RunOptions = isOptions(options) ? options : {};
   const normalized = normalizeRunOptions(raw, new Set(rt.config.effectiveRules().map((r) => r.id)));
-  const { raw: rules, top } = finishRaw({ config: rt.config, engine: rt.engine() }, partials, resultTypes(normalized));
+  const { raw: finished, top } = finishRaw({ config: rt.config, engine: rt.engine() }, partials, resultTypes(normalized));
+  // Partial results never carry live elements, so with elementRef a top-window node's
+  // `element` is null and a frame node has none (api-frames.md, observed).
+  const rules = normalized.elementRef !== true ? finished : finished.map((r) => {
+    const mark = (ns: RawNode[]): RawNode[] => ns.map((n) => (n.node.fromFrame ? n : { ...n, node: { ...n.node, element: null } }));
+    return { ...r, passes: mark(r.passes), incomplete: mark(r.incomplete), violations: mark(r.violations) };
+  });
   const env = top?.environmentData ?? environment(rt.win);
   const choice = chooseReporter(rt, normalized);
   return report(rt, rules, choice, { ...normalized, environmentData: env }, env);
