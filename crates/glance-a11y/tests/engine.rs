@@ -38,9 +38,9 @@ fn registry_matches_rules_json() {
 fn unknown_and_unimplemented_rules_are_errors() {
     assert!(RunOptions::for_rules(&["nope"]).is_err());
     let (b, _) = page(Some("en"));
-    let opts = RunOptions::for_rules(&["image-alt"]).unwrap();
+    let opts = RunOptions::for_rules(&["area-alt"]).unwrap();
     let err = glance_a11y::run(&b.build(), &mut ReplayHost::new(), &opts).unwrap_err();
-    assert!(err.message.contains("image-alt"));
+    assert!(err.message.contains("area-alt"));
 }
 
 #[test]

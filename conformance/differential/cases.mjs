@@ -1,14 +1,18 @@
 // Loads conformance/cases/<rule>/<name>.html, each with an optional <name>.json sidecar
 // { configure?, context?, options?, rules?, frames? } used in the per-rule modes. `rules` names the
 // rules a directory that is not a rule id (frames/) runs; `frames` maps URLs to the HTML served
-// for them, so a case can hold same-origin and cross-origin frames.
+// for them, so a case can hold same-origin and cross-origin frames. conformance/cases/facts/ is
+// not a rule: it holds pages recorded for the core's facts tests (crates/glance-a11y/tests/
+// facts_recorded.rs, browser-free) and is skipped here.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+export const FACTS = 'facts';
 
 export function loadCases(dir, onlyRules) {
   const out = [];
   for (const rule of readdirSync(dir).sort()) {
-    if (onlyRules.length > 0 && !onlyRules.includes(rule)) continue;
+    if (rule === FACTS || (onlyRules.length > 0 && !onlyRules.includes(rule))) continue;
     for (const f of readdirSync(join(dir, rule)).filter((x) => x.endsWith('.html')).sort()) {
       const name = f.slice(0, -5);
       const side = join(dir, rule, `${name}.json`);

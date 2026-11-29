@@ -92,7 +92,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `autocomplete-valid` | serious | yes | planned |  |
 | `avoid-inline-spacing` | serious | yes | planned |  |
 | `blink` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `button-name` | critical | yes | planned |  |
+| `button-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `bypass` | serious | yes | planned |  |
 | `color-contrast` | serious | yes | planned |  |
 | `css-orientation-lock` | serious | no | planned |  |
@@ -108,7 +108,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `html-has-lang` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `html-lang-valid` | serious | yes | planned |  |
 | `html-xml-lang-mismatch` | moderate | yes | planned |  |
-| `image-alt` | critical | yes | planned |  |
+| `image-alt` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `input-button-name` | critical | yes | planned |  |
 | `input-image-alt` | critical | yes | planned |  |
 | `label-content-name-mismatch` | serious | yes | planned |  |

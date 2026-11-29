@@ -111,6 +111,19 @@ impl Snapshot {
         self.tables.nodes.same_type[n.idx()]
     }
 
+    /// The DOM `value` of an HTML `input` or `textarea`; `None` for other nodes.
+    pub fn value(&self, n: NodeId) -> Option<&str> {
+        match self.tables.nodes.value[n.idx()] {
+            NONE => None,
+            id => Some(self.strings.get(id)),
+        }
+    }
+
+    /// The selectedness of an HTML `option` (false for every other node).
+    pub fn selected(&self, n: NodeId) -> bool {
+        self.tables.nodes.selected[n.idx()] == 1
+    }
+
     /// Bit 0 of the context flags: the node is in the run's context.
     pub fn in_context(&self, n: NodeId) -> bool {
         self.tables.nodes.ctx[n.idx()] & 1 == 1

@@ -166,8 +166,9 @@ function tsSnapshot() {
     (t) => `  { table: '${t.name}', columns: [${t.columns.map((c) => `['${c.name}', '${c.type}']`).join(', ')}] },`,
   );
   const nodeReads = snap.tables[0].columns.filter((c) => c.read);
-  const elementRead = nodeReads.map((c) => `  t.${c.name}.push(${c.read});`);
-  const textRead = nodeReads.map((c) => `  t.${c.name}.push(${c.textValue});`);
+  const nodeValue = (c, v) => (c.type === 'str' ? `internOrNone(${v}, intern)` : v);
+  const elementRead = nodeReads.map((c) => `  t.${c.name}.push(${nodeValue(c, c.read)});`);
+  const textRead = nodeReads.map((c) => `  t.${c.name}.push(${c.type === 'str' ? 'NONE' : c.textValue});`);
   const docCols = snap.tables.find((t) => t.name === 'document').columns;
   const docRead = docCols.map((c) => `  t.${c.name}.push(${c.type === 'str' ? `intern(${c.read})` : c.read});`);
   return `${tsBanner}
@@ -193,8 +194,11 @@ ${create.join('\n')}
   };
 }
 
-/** Appends the schema's DOM-read node columns for an element. */
-export function readElementProps(el: Element, t: NodesColumns): void {
+const internOrNone = (v: string | null, intern: (s: string) => number): number =>
+  v === null ? NONE : intern(v);
+
+/** Appends the schema's DOM-read node columns for an element (string reads may be null). */
+export function readElementProps(el: Element, t: NodesColumns, intern: (s: string) => number): void {
 ${elementRead.join('\n')}
 }
 

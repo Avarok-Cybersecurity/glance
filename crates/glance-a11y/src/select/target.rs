@@ -105,11 +105,17 @@ fn candidates(snap: &Snapshot, ix: &RootIndex, n: NodeId) -> Vec<Compound> {
     out
 }
 
-/// The feature selector matching the fewest elements (the first such in preference order).
+/// The feature selector matching the fewest elements (the first such in preference order). An
+/// attribute every element with the tag shares does not distinguish and is skipped
+/// (`img:nth-child(2)`, not `img[src="x.png"]:nth-child(2)`, when every image has that src).
 fn best_feature(snap: &Snapshot, ix: &RootIndex, n: NodeId) -> Compound {
+    let tag_count = ix.tags.get(snap.tag(n)).copied().unwrap_or(0) as usize;
     let mut best: Option<(usize, Compound)> = None;
     for c in candidates(snap, ix, n) {
         let count = Complex(alloc::vec![c.clone()]).count(snap, &ix.elems, usize::MAX);
+        if !c.attrs.is_empty() && count >= tag_count {
+            continue;
+        }
         if best.as_ref().is_none_or(|(b, _)| count < *b) {
             best = Some((count, c));
         }
@@ -148,7 +154,13 @@ pub fn selector(snap: &Snapshot, ix: &RootIndex, n: NodeId) -> String {
     if let Some(sel) = own_unique(snap, ix, n) {
         return sel.to_css();
     }
-    let mut parts = alloc::vec![best_feature(snap, ix, n)];
+    // A leaf with element siblings keeps its position when ancestors are prefixed
+    // (`main > button:nth-child(1)`); an only child does not (`span > blink`).
+    let mut leaf = best_feature(snap, ix, n);
+    if snap.sibling_count(n) > 1 {
+        leaf.nth_child = Some(snap.nth_child(n));
+    }
+    let mut parts = alloc::vec![leaf];
     let mut cur = n;
     while let Some(p) = snap.dom_parent(cur) {
         let mut with_feature = alloc::vec![best_feature(snap, ix, p)];
