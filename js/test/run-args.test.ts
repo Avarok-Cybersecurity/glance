@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAxe } from '../src/api/index.js';
 import { Config } from '../src/api/config.js';
 import { Reporters } from '../src/api/reporters.js';
-import { CONCURRENT, parseArgs, run, type RunDeps } from '../src/api/run.js';
+import { parseArgs, run, type RunDeps } from '../src/api/run.js';
 import { fakeDocument, fakeWindow } from './fake-dom.js';
 
 const doc = fakeDocument();
@@ -61,7 +61,9 @@ describe('run errors', () => {
   });
 
   it('rejects a second concurrent run with the exact message', async () => {
-    await expect(run(deps(), { running: true }, [])).rejects.toThrow(CONCURRENT);
+    // The literal spec text (api-run.md), not the exported constant, so a changed message fails.
+    await expect(run(deps(), { running: true }, [])).rejects.toThrow(
+      'Axe is already running. Use `await axe.run()` to wait for the previous run to finish before starting a new run.');
   });
 
   it('delivers context validation errors to the callback before returning', () => {
