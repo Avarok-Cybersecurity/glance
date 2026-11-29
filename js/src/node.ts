@@ -5,7 +5,9 @@ import { createAxe } from './api/index.js';
 
 const api = createAxe({
   win: null,
-  loadEngine: () => Promise.reject(new Error('glance: the engine runs in a page; inject `source`')),
+  engine: () => {
+    throw new Error('glance: the engine runs in a page; inject `source`');
+  },
   log: (line) => console.log(line),
 });
 
