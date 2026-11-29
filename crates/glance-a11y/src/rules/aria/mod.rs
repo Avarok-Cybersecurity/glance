@@ -5,6 +5,8 @@ pub mod allowed_attr;
 pub mod braille_equivalent;
 pub mod conditional_attr;
 pub mod deprecated_role;
+pub mod hidden_body;
+pub mod hidden_focus;
 pub mod prohibited_attr;
 pub mod required_attr;
 pub mod roledescription;

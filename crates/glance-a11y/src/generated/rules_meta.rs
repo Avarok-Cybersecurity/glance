@@ -11,8 +11,8 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "aria-command-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-conditional-attr", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-conditional-attr", group: Group::All }] },
     RuleMeta { id: "aria-deprecated-role", impact: Impact::Minor, page_level: false, implemented: true, checks: &[CheckRef { id: "deprecatedrole", group: Group::None }] },
-    RuleMeta { id: "aria-hidden-body", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-hidden-focus", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "aria-hidden-body", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-hidden-body", group: Group::Any }] },
+    RuleMeta { id: "aria-hidden-focus", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "focusable-modal-open", group: Group::All }, CheckRef { id: "focusable-disabled", group: Group::All }, CheckRef { id: "focusable-not-tabbable", group: Group::All }] },
     RuleMeta { id: "aria-input-field-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-meter-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-progressbar-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -79,13 +79,14 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 30] = [
+pub const CHECKS: [CheckMeta; 34] = [
     CheckMeta { id: "abstractrole", default_options: "null" },
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-allowed-attr", default_options: "null" },
     CheckMeta { id: "aria-allowed-attr-elm", default_options: "null" },
     CheckMeta { id: "aria-conditional-attr", default_options: "{\"invalidTableRowAttrs\":[\"aria-posinset\",\"aria-setsize\",\"aria-expanded\",\"aria-level\"]}" },
     CheckMeta { id: "aria-errormessage", default_options: "null" },
+    CheckMeta { id: "aria-hidden-body", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
     CheckMeta { id: "aria-level", default_options: "null" },
@@ -102,6 +103,9 @@ pub const CHECKS: [CheckMeta; 30] = [
     CheckMeta { id: "deprecatedrole", default_options: "null" },
     CheckMeta { id: "doc-has-title", default_options: "null" },
     CheckMeta { id: "explicit-label", default_options: "null" },
+    CheckMeta { id: "focusable-disabled", default_options: "null" },
+    CheckMeta { id: "focusable-modal-open", default_options: "null" },
+    CheckMeta { id: "focusable-not-tabbable", default_options: "null" },
     CheckMeta { id: "has-alt", default_options: "null" },
     CheckMeta { id: "has-lang", default_options: "{\"attributes\":[\"lang\",\"xml:lang\"]}" },
     CheckMeta { id: "implicit-label", default_options: "null" },

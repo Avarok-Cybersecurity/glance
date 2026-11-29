@@ -17,6 +17,8 @@ pub const ALL: &[&Rule] = &[
     &aria::braille_equivalent::RULE,
     &aria::conditional_attr::RULE,
     &aria::deprecated_role::RULE,
+    &aria::hidden_body::RULE,
+    &aria::hidden_focus::RULE,
     &aria::prohibited_attr::RULE,
     &aria::required_attr::RULE,
     &aria::roledescription::RULE,

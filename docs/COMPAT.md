@@ -73,8 +73,8 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `aria-command-name` | serious | yes | planned |  |
 | `aria-conditional-attr` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-deprecated-role` | minor | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-hidden-body` | critical | yes | planned |  |
-| `aria-hidden-focus` | serious | yes | planned |  |
+| `aria-hidden-body` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-hidden-focus` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-input-field-name` | serious | yes | planned |  |
 | `aria-meter-name` | serious | yes | planned |  |
 | `aria-progressbar-name` | serious | yes | planned |  |

@@ -152,6 +152,11 @@ impl Snapshot {
         }
     }
 
+    /// The element matches `:modal`: a dialog opened with `showModal`, or a fullscreen element.
+    pub fn is_modal(&self, n: NodeId) -> bool {
+        self.tables.nodes.modal[n.idx()] == 1
+    }
+
     /// Bit 0 of the context flags: the node is in the run's context.
     pub fn in_context(&self, n: NodeId) -> bool {
         self.tables.nodes.ctx[n.idx()] & 1 == 1
