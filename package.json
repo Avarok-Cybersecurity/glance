@@ -1,0 +1,29 @@
+{
+  "name": "@avarok/glance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An accessibility engine with the axe-core 4.14.1 interface; rules run in Rust compiled to WebAssembly.",
+  "license": "MIT OR Apache-2.0",
+  "main": "dist/index.cjs",
+  "types": "dist/index.d.ts",
+  "files": ["dist/"],
+  "scripts": {
+    "gen": "node scripts/gen-schema.mjs && node scripts/gen-rules.mjs",
+    "gen:check": "node scripts/gen-schema.mjs --check && node scripts/gen-rules.mjs --check",
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "build:js": "node scripts/build-js.mjs",
+    "build": "npm run build:wasm && npm run build:js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --maxWorkers=4",
+    "differential": "node conformance/differential/run.mjs",
+    "check:lines": "node scripts/check-lines.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "axe-core": "4.14.1",
+    "esbuild": "0.25.12",
+    "playwright": "1.65.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}
