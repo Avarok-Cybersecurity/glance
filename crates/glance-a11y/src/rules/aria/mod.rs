@@ -9,6 +9,8 @@ pub mod hidden_body;
 pub mod hidden_focus;
 pub mod prohibited_attr;
 pub mod required_attr;
+pub mod required_children;
+pub mod required_parent;
 pub mod roledescription;
 pub mod roles;
 pub mod valid_attr;
@@ -60,4 +62,10 @@ pub fn attr_pair(name: &str, value: &str) -> alloc::string::String {
 /// `singular` for one listed item, `plural` for more.
 pub fn plural_key(count: usize) -> &'static str {
     if count == 1 { "singular" } else { "plural" }
+}
+
+/// An element with a `role` attribute, visible to assistive technology.
+pub fn has_role_attr_and_visible(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
+    let snap = page.snapshot();
+    Ok(snap.is_element(n) && snap.attr(n, "role").is_some() && !is_hidden_for_at(page, n)?)
 }

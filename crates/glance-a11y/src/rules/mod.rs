@@ -21,6 +21,8 @@ pub const ALL: &[&Rule] = &[
     &aria::hidden_focus::RULE,
     &aria::prohibited_attr::RULE,
     &aria::required_attr::RULE,
+    &aria::required_children::RULE,
+    &aria::required_parent::RULE,
     &aria::roledescription::RULE,
     &aria::roles::RULE,
     &aria::valid_attr::RULE,

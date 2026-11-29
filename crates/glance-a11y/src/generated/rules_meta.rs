@@ -18,8 +18,8 @@ pub const RULES: [RuleMeta; 70] = [
     RuleMeta { id: "aria-progressbar-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
     RuleMeta { id: "aria-prohibited-attr", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-prohibited-attr", group: Group::None }] },
     RuleMeta { id: "aria-required-attr", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-required-attr", group: Group::Any }] },
-    RuleMeta { id: "aria-required-children", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
-    RuleMeta { id: "aria-required-parent", impact: Impact::Critical, page_level: false, implemented: false, checks: &[] },
+    RuleMeta { id: "aria-required-children", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-required-children", group: Group::Any }] },
+    RuleMeta { id: "aria-required-parent", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-required-parent", group: Group::Any }] },
     RuleMeta { id: "aria-roledescription", impact: Impact::Serious, page_level: false, implemented: true, checks: &[CheckRef { id: "aria-roledescription", group: Group::Any }] },
     RuleMeta { id: "aria-roles", impact: Impact::Critical, page_level: false, implemented: true, checks: &[CheckRef { id: "invalidrole", group: Group::None }, CheckRef { id: "abstractrole", group: Group::None }, CheckRef { id: "unsupportedrole", group: Group::None }] },
     RuleMeta { id: "aria-tab-name", impact: Impact::Serious, page_level: false, implemented: false, checks: &[] },
@@ -79,7 +79,7 @@ pub const RULES: [RuleMeta; 70] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 34] = [
+pub const CHECKS: [CheckMeta; 36] = [
     CheckMeta { id: "abstractrole", default_options: "null" },
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-allowed-attr", default_options: "null" },
@@ -93,6 +93,8 @@ pub const CHECKS: [CheckMeta; 34] = [
     CheckMeta { id: "aria-no-deprecated-attr", default_options: "null" },
     CheckMeta { id: "aria-prohibited-attr", default_options: "{\"elementsAllowedAriaLabel\":[\"applet\"]}" },
     CheckMeta { id: "aria-required-attr", default_options: "null" },
+    CheckMeta { id: "aria-required-children", default_options: "{\"reviewEmpty\":[\"list\",\"listbox\",\"menu\",\"menubar\",\"tablist\",\"grid\",\"table\",\"tree\",\"treegrid\",\"rowgroup\"]}" },
+    CheckMeta { id: "aria-required-parent", default_options: "{\"ownGroupRoles\":[\"listitem\",\"treeitem\"]}" },
     CheckMeta { id: "aria-roledescription", default_options: "{\"supportedRoles\":[\"button\",\"img\",\"checkbox\",\"radio\",\"combobox\",\"menuitemcheckbox\",\"menuitemradio\"]}" },
     CheckMeta { id: "aria-unsupported-attr", default_options: "null" },
     CheckMeta { id: "aria-valid-attr", default_options: "[]" },

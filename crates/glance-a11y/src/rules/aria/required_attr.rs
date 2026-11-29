@@ -6,18 +6,13 @@
 use alloc::vec::Vec;
 use serde_json::json;
 
+use super::has_role_attr_and_visible;
 use crate::aria::{RequiredWhen, required_attrs};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
-use crate::facts::at::is_hidden_for_at;
 use crate::facts::focus::{input_type_is, is_focusable};
 use crate::facts::roles::role;
 use crate::page::Page;
 use crate::snapshot::NodeId;
-
-fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
-    let snap = page.snapshot();
-    Ok(snap.is_element(n) && snap.attr(n, "role").is_some() && !is_hidden_for_at(page, n)?)
-}
 
 /// The element supplies the attribute natively (differential cases 12, 16, 17, 28-36):
 /// checkboxes and radios their check state, `h1`-`h6` their level, `input`, `select`,
@@ -68,7 +63,7 @@ fn evaluate(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOutcome
 
 pub const RULE: Rule = Rule {
     id: "aria-required-attr",
-    applies,
+    applies: has_role_attr_and_visible,
     checks: &[Check {
         id: "aria-required-attr",
         evaluate,

@@ -80,8 +80,8 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `aria-progressbar-name` | serious | yes | planned |  |
 | `aria-prohibited-attr` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-required-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-required-children` | critical | yes | planned |  |
-| `aria-required-parent` | critical | yes | planned |  |
+| `aria-required-children` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-required-parent` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-roledescription` | serious | no | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-roles` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-tab-name` | serious | yes | planned |  |
