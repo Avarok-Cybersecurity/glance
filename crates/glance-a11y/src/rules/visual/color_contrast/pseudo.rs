@@ -29,8 +29,11 @@ pub fn has_large_pseudo(
     let own = page.border_box(n)?;
     let area = own.width * own.height;
     for which in [Pseudo::Before, Pseudo::After] {
+        if !generated(page.pseudo_content(owner, which)?) {
+            continue;
+        }
         let s = page.style(owner, which)?;
-        if !generated(&s.content) || !matches!(s.position, Position::Absolute | Position::Fixed) {
+        if !matches!(s.position, Position::Absolute | Position::Fixed) {
             continue;
         }
         let painted =

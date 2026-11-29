@@ -197,6 +197,12 @@ impl Host for ReplayHost {
             .copied()
             .ok_or_else(|| missing("scroll", node))
     }
+    fn pseudo_content(&mut self, node: NodeId, _: Pseudo) -> Result<String, HostError> {
+        self.calls += 1;
+        let row = self.pseudo_style.as_ref();
+        row.map(|r| r.content.clone())
+            .ok_or_else(|| missing("pseudoContent", node))
+    }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         self.calls += 1;
         Ok(self.viewport)

@@ -28,6 +28,12 @@ export class PageHost {
     return STYLE_PROPERTIES.map((name) => cs.getPropertyValue(name)).join(STYLE_SEPARATOR);
   }
 
+  pseudoContent(row: number, pseudo: number): string {
+    const p = PSEUDO[pseudo];
+    if (p === undefined || p === null) throw new Error(`glance host: not a pseudo-element ${pseudo}`);
+    return this.win.getComputedStyle(this.element(row), p).getPropertyValue('content');
+  }
+
   borderBox(row: number): number[] {
     const r = this.element(row).getBoundingClientRect();
     return [r.x, r.y, r.width, r.height];
