@@ -61,6 +61,8 @@ fn font_size_strings_match_the_cases() {
     assert_eq!(format_font_size(chrome_px(13.333333)), "10.0pt (13.3333px)");
     assert_eq!(format_font_size(chrome_px(18.6)), "14.0pt (18.6px)");
     assert_eq!(format_font_size(chrome_px(23.9)), "17.9pt (23.9px)");
+    // 14.2 * 0.75 is 10.649999…, 14.2 * 72 / 96 is 10.65: the reference shows "10.7".
+    assert_eq!(format_font_size(14.2), "10.7pt (14.2px)");
     assert_eq!(format_font_size(chrome_px(18.67)), "14.0pt (18.67px)");
     assert_eq!(format_font_size(24.0), "18.0pt (24px)");
 }

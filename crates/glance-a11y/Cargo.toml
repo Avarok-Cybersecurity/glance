@@ -13,7 +13,8 @@ publish.workspace = true
 [dependencies]
 serde = { version = "1.0.228", default-features = false, features = ["alloc", "derive"] }
 # preserve_order: check data objects keep the key order the reference reports
-# (`{messageKey, checkState}`, `{role, nodeName, messageKey, prohibited}`); it needs std.
+# (`{messageKey, checkState}`, color-contrast's `{fgColor, bgColor, contrastRatio, ...}`);
+# it needs std.
 serde_json = { version = "1.0.145", default-features = false, features = ["alloc", "preserve_order"] }
 # Float maths (pow, cbrt, trig, floor) for colour conversion and contrast: core has none in
 # no_std. MIT, no_std, no dependencies.

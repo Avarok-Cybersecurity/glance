@@ -34,6 +34,8 @@ extern "C" {
     fn media(this: &JsHost, node: u32) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch)]
     fn viewport(this: &JsHost) -> Result<Vec<f64>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = pseudoContent)]
+    fn pseudo_content(this: &JsHost, node: u32, pseudo: u8) -> Result<String, JsValue>;
 }
 
 fn js_err(method: &'static str) -> impl Fn(JsValue) -> HostError {
@@ -78,6 +80,11 @@ impl Host for WasmHost<'_> {
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError> {
         let v = self.0.scroll(node.0).map_err(js_err("scroll"))?;
         convert::scroll_box(&v)
+    }
+    fn pseudo_content(&mut self, node: NodeId, pseudo: Pseudo) -> Result<String, HostError> {
+        self.0
+            .pseudo_content(node.0, pseudo.code())
+            .map_err(js_err("pseudoContent"))
     }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         let v = self.0.viewport().map_err(js_err("viewport"))?;
