@@ -156,4 +156,28 @@ describe('plugins and externalAPIs', () => {
     });
     expect(out).toEqual({ called: 1, msg: 'Timeout called for elementInternals' });
   });
+  it('getElementSource writes raw values and honours maxLength and attrLimit', async () => {
+    const page = await h.open(doc('<p>x</p>'));
+    await inject(h, page);
+    const out = await page.evaluate(() => {
+      const src = (attrs: [string, string][], opts?: { maxLength?: number; attrLimit?: number }): string => {
+        const el = document.createElement('div');
+        for (const [k, v] of attrs) el.setAttribute(k, v);
+        el.textContent = 'y'.repeat(300);
+        return window.axe.utils.getElementSource(el, opts) as string;
+      };
+      return [
+        src([['id', 'a&b"c<d>']]),
+        src([['a', '1'.repeat(200)], ['b', '2'.repeat(200)]], { attrLimit: 5 }),
+        src([['a', '1'.repeat(30)], ['b', '2'.repeat(30)]], { maxLength: 60 }),
+        src([['a', '1'.repeat(287)]]),
+      ];
+    });
+    expect(out).toEqual([
+      '<div id="a&b"c<d>">',
+      '<div a="11111..." b="22222...">',
+      '<div a="11111111111111111111..." ...>',
+      '<div ...>',
+    ]);
+  });
 });

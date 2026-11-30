@@ -199,20 +199,30 @@ pub fn hides_overflow(o: Overflow) -> bool {
     o == Overflow::Hidden
 }
 
-/// An ancestor (or the element itself) with `overflow: hidden` on an axis hides the element
-/// when the element lies wholly outside it on that axis, when the ancestor is under
-/// [`MIN_CLIP_EXTENT`] on that axis (observed: an empty `<marquee>`, zero-high with hidden
-/// overflow, is not on screen; blink/x-clip-tiny: 1.9px hides, 2px does not),
-/// or when the element's own box has no area (observed: blink/x-zero-area-in-hidden).
-/// A box with hidden overflow narrower or lower than this (CSS px) shows nothing.
-const MIN_CLIP_EXTENT: f64 = 2.0;
+/// Below this border-box width or height, a box with `overflow: hidden` on both axes hides its
+/// content (observed: 1.99px hides, 2px does not; `clip`, or `hidden` on one axis only, does not).
+const MIN_HIDDEN_OVERFLOW_EXTENT: f64 = 2.0;
 
+/// A box styled `s` with border box `b` hides all its content however the content overlaps it:
+/// `overflow: hidden` on both axes and narrower or shorter than [`MIN_HIDDEN_OVERFLOW_EXTENT`]
+/// (the visually-hidden pattern; an sr-only box of padding alone is 1.75px by 3.5px). The same
+/// fact for on-screen visibility and for painted text (color-contrast).
+pub fn hides_as_tiny_box(s: &StyleRow, b: Rect) -> bool {
+    hides_overflow(s.overflow_x)
+        && hides_overflow(s.overflow_y)
+        && b.width.min(b.height) < MIN_HIDDEN_OVERFLOW_EXTENT
+}
+
+/// An ancestor (or the element itself) with `overflow: hidden` on an axis hides the element
+/// when the element lies wholly outside it on that axis, or when the element's own box has no
+/// area (observed: blink/x-zero-area-in-hidden; an empty `<marquee>`). `overflow: clip` does not
+/// hide here (observed: blink/x-overflow-clip). A tiny box hidden on both axes hides whatever
+/// it holds ([`hides_as_tiny_box`]; blink/x-clip-tiny, color-contrast/x-clip-tiny-*).
 fn cuts_off(s: &StyleRow, a: Rect, own: Rect) -> bool {
-    let clips = hides_overflow;
     let no_area = own.width <= 0.0 || own.height <= 0.0;
-    let outside = |lo: f64, size: f64, alo: f64, asize: f64| {
-        no_area || asize < MIN_CLIP_EXTENT || lo > alo + asize || lo + size < alo
-    };
-    (clips(s.overflow_x) && outside(own.x, own.width, a.x, a.width))
-        || (clips(s.overflow_y) && outside(own.y, own.height, a.y, a.height))
+    let outside =
+        |lo: f64, size: f64, alo: f64, asize: f64| no_area || lo > alo + asize || lo + size < alo;
+    hides_as_tiny_box(s, a)
+        || (hides_overflow(s.overflow_x) && outside(own.x, own.width, a.x, a.width))
+        || (hides_overflow(s.overflow_y) && outside(own.y, own.height, a.y, a.height))
 }

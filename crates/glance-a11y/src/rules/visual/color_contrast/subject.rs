@@ -11,7 +11,9 @@ use super::stack::is_scroller;
 use super::text::{TextClass, classify, own_text, owns_text};
 use crate::facts::at::is_inert;
 use crate::facts::text_boxes::descendants;
-use crate::facts::visibility::{hides_overflow, is_visible_on_screen};
+use crate::facts::visibility::{
+    has_own_box, hides_as_tiny_box, hides_overflow, is_visible_on_screen,
+};
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -111,10 +113,10 @@ fn rect_painted(page: &Page<'_>, n: NodeId, r: Rect) -> Result<bool, HostError> 
             continue;
         }
         let b = page.border_box(a)?;
-        // A clipping box under 2px either way hides its text however it overlaps (the
-        // visually-hidden pattern; probed: x-clip-tiny). The element's own overflow clips its
-        // own text too.
-        if b.width < 2.0 || b.height < 2.0 {
+        // A tiny hidden-overflow box hides its text however it overlaps (probed: x-clip-tiny;
+        // `clip` or one axis does not: x-clip-tiny-clip, -overflow-x-only). The element's own
+        // overflow clips its own text too.
+        if hides_as_tiny_box(s, b) {
             return Ok(false);
         }
         let out_x = r.x >= b.right() || r.right() <= b.x;
@@ -126,8 +128,8 @@ fn rect_painted(page: &Page<'_>, n: NodeId, r: Rect) -> Result<bool, HostError> 
     Ok(true)
 }
 
-/// True when the node's text is painted somewhere on the page: the element is on screen and
-/// its last text node has a box that no `overflow: hidden` ancestor cuts away (a wrapped text
+/// True when the node's text is painted somewhere on the page: the element is on screen, has a
+/// box of its own, and its last text node has a box that no `overflow: hidden` ancestor cuts away (a wrapped text
 /// node counts when any of its lines shows; with several text nodes the last one decides, as
 /// the observed three-line case shows).
 pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<bool, HostError> {
@@ -136,6 +138,11 @@ pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<b
     }
     if subject == Subject::Control {
         return Ok(true);
+    }
+    // Text owned by an element with no box of its own (`display: contents`, no computed
+    // style) is never tested, though its text nodes are laid out (probed: x-display-contents-*).
+    if !has_own_box(page, n)? {
+        return Ok(false);
     }
     let style = page.style(n, Pseudo::None)?;
     if px(&style.font_size).is_some_and(|v| v <= 0.0) {

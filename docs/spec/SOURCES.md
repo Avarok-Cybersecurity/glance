@@ -53,3 +53,26 @@ enabled. Inputs were pages it wrote itself; no implementation, rule, check or te
 | `https://dequeuniversity.com/rules/axe/4.14/meta-refresh` (retrieved 2026-11-29) | 20-hour threshold wording, impact, standards |
 | `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/CHANGELOG.md` | 4.5.0 "Add WCAG's 20-hour exception" (#3525), `meta-refresh-no-exceptions` (#3530); label-content-name-mismatch entries (#5345, #5419, #5437, #4402, #1822) |
 | WCAG 2.2, Success Criterion 2.2.1 Timing Adjustable | the 20-hour exception |
+
+## F. Gap G1: fixture page setup, ElementInternals, page-level rules (2026-11-30)
+
+A spec agent answered G1 (`integration-fixtures.md` §6) from public docs, PR and issue
+descriptions (prose only, no diffs) and black-box runs of the installed axe-core 4.14.1 in
+Playwright Chromium, on pages it wrote. No implementation, rule, check, locale or test file, and
+no integration fixture, was opened; fixture outcomes came from this repository's CI log, which
+prints only fixture names, groups and selectors.
+
+| Source (version) | Used for |
+|---|---|
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/doc/element-internals.md` | discovery protocol, "role only" note |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/doc/external-apis.md` | `externalAPIs` internals data, timeout |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/doc/context.md` | (c) context forms; silent on fixture containers |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/doc/API.md` | (b) run and configure options |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/doc/check-options.md` | `target-size.minSize`, `target-offset.minOffset` |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/CHANGELOG.md` | 4.12.0 #5080, #5099, #5105, #5119; 4.13.0 #5163-#5172, #5182, #5284 |
+| `node_modules/axe-core/axe.d.ts` (4.14.1) | `externalAPIs({ getElementInternals, elementInternalsTimeout })` |
+| `https://github.com/dequelabs/axe-core/issues/5039`, `/pull/5080`, `/pull/5099`, `/pull/5119`, `/pull/5163`, `/pull/5168`, `/pull/5172`, `/issues/5277`, `/pull/5284` (descriptions, retrieved 2026-11-30) | which rules use internals, partial support, internals on by default, test helpers exist |
+| Black-box: differential cases `list/33-internals-children`, `listitem/17-internals-parent`, `aria-required-parent/34-internals-parent`, `aria-required-children/53-internals-child`, `aria-allowed-attr/41-internals-role`, `aria-allowed-attr/42-custom-element-no-role`, `aria-required-attr/55-internals-props`, `aria-valid-attr-value/42-internals-expanded` | per-rule internals effects; role-less custom elements |
+| Black-box: pages described inline in `integration-fixtures.md` §6 (heading-order, target-size; rules glance has not built) | page-wide reading beyond the context; frames; internals `ariaLevel` and widget roles |
+| Black-box: `axe.externalAPIs` with `getElementInternals` vs `elementInternals` keys, role and `ariaExpanded`/`ariaChecked` data on undefined elements | `api-frames.md` correction |
+| This repository's CI log, job "Reference integration fixtures (Chromium)", run 46431568513 | the ten fixtures' mismatching selectors; no 404 for scripts; no page errors |
