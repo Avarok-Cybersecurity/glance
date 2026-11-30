@@ -13,6 +13,13 @@ inapplicable, a passed or inapplicable example not reported failed.
 | 047fe0 Document has heading for non-repeated content | failed-3 | failed | cantTell | yes |
 | 047fe0 Document has heading for non-repeated content | failed-4 | failed | passed | no |
 | 047fe0 Document has heading for non-repeated content | passed-9 | passed | inapplicable | yes |
+| 0ssw9k Scrollable content can be reached with sequential focus navigation | passed-3 | passed | inapplicable | yes |
+| 24afc2 Important letter spacing in style attributes is wide enough | inapplicable-1 | inapplicable | passed | yes |
+| 24afc2 Important letter spacing in style attributes is wide enough | inapplicable-5 | inapplicable | passed | yes |
+| 24afc2 Important letter spacing in style attributes is wide enough | inapplicable-6 | inapplicable | passed | yes |
+| 24afc2 Important letter spacing in style attributes is wide enough | inapplicable-7 | inapplicable | passed | yes |
+| 24afc2 Important letter spacing in style attributes is wide enough | inapplicable-8 | inapplicable | passed | yes |
+| 24afc2 Important letter spacing in style attributes is wide enough | inapplicable-9 | inapplicable | passed | yes |
 | 2eb176 Audio element content has transcript | failed-1 | failed | cantTell | yes |
 | 2eb176 Audio element content has transcript | failed-2 | failed | cantTell | yes |
 | 2eb176 Audio element content has transcript | failed-3 | failed | cantTell | yes |
@@ -62,6 +69,14 @@ inapplicable, a passed or inapplicable example not reported failed.
 | 6cfa84 Element with aria-hidden has no content in sequential focus navigation | failed-6 | failed | cantTell | yes |
 | 6cfa84 Element with aria-hidden has no content in sequential focus navigation | passed-4 | passed | cantTell | yes |
 | 73f2c2 Autocomplete attribute has valid value | inapplicable-7 | inapplicable | passed | yes |
+| 78fd32 Important line height in style attributes is wide enough | failed-2 | failed | passed | no |
+| 78fd32 Important line height in style attributes is wide enough | inapplicable-1 | inapplicable | passed | yes |
+| 78fd32 Important line height in style attributes is wide enough | inapplicable-5 | inapplicable | passed | yes |
+| 78fd32 Important line height in style attributes is wide enough | inapplicable-6 | inapplicable | passed | yes |
+| 78fd32 Important line height in style attributes is wide enough | inapplicable-7 | inapplicable | passed | yes |
+| 78fd32 Important line height in style attributes is wide enough | inapplicable-8 | inapplicable | passed | yes |
+| 78fd32 Important line height in style attributes is wide enough | inapplicable-9 | inapplicable | passed | yes |
+| 78fd32 Important line height in style attributes is wide enough | inapplicable-10 | inapplicable | passed | yes |
 | 80f0bf Audio or video element avoids automatically playing audio | failed-1 | failed | cantTell | yes |
 | 80f0bf Audio or video element avoids automatically playing audio | failed-2 | failed | cantTell | yes |
 | 80f0bf Audio or video element avoids automatically playing audio | inapplicable-2 | inapplicable | cantTell | yes |
@@ -71,6 +86,12 @@ inapplicable, a passed or inapplicable example not reported failed.
 | 8fc3b6 Object element rendering non-text content has non-empty accessible name | inapplicable-6 | inapplicable | passed | yes |
 | 97a4e1 Button has non-empty accessible name | inapplicable-3 | inapplicable | passed | yes |
 | 97a4e1 Button has non-empty accessible name | inapplicable-5 | inapplicable | passed | yes |
+| 9e45ec Important word spacing in style attributes is wide enough | inapplicable-1 | inapplicable | passed | yes |
+| 9e45ec Important word spacing in style attributes is wide enough | inapplicable-5 | inapplicable | passed | yes |
+| 9e45ec Important word spacing in style attributes is wide enough | inapplicable-6 | inapplicable | passed | yes |
+| 9e45ec Important word spacing in style attributes is wide enough | inapplicable-7 | inapplicable | passed | yes |
+| 9e45ec Important word spacing in style attributes is wide enough | inapplicable-8 | inapplicable | passed | yes |
+| 9e45ec Important word spacing in style attributes is wide enough | inapplicable-9 | inapplicable | passed | yes |
 | a25f45 Headers attribute specified on a cell refers to cells in the same table element | inapplicable-1 | inapplicable | passed | yes |
 | a25f45 Headers attribute specified on a cell refers to cells in the same table element | inapplicable-3 | inapplicable | passed | yes |
 | afb423 Audio element content is media alternative for text | failed-1 | failed | cantTell | yes |
@@ -85,10 +106,18 @@ inapplicable, a passed or inapplicable example not reported failed.
 | akn7bn Iframe with interactive elements is not excluded from tab-order | inapplicable-6 | inapplicable | failed | no |
 | akn7bn Iframe with interactive elements is not excluded from tab-order | passed-1 | passed | inapplicable | yes |
 | akn7bn Iframe with interactive elements is not excluded from tab-order | passed-2 | passed | inapplicable | yes |
+| b33eff Orientation of the page is not restricted using CSS transforms | inapplicable-1 | inapplicable | cantTell | yes |
+| b33eff Orientation of the page is not restricted using CSS transforms | inapplicable-2 | inapplicable | passed | yes |
+| b33eff Orientation of the page is not restricted using CSS transforms | inapplicable-3 | inapplicable | passed | yes |
+| b33eff Orientation of the page is not restricted using CSS transforms | inapplicable-4 | inapplicable | passed | yes |
+| b33eff Orientation of the page is not restricted using CSS transforms | inapplicable-5 | inapplicable | passed | yes |
 | b40fd1 Document has a landmark with non-repeated content | failed-1 | failed | cantTell | yes |
 | b40fd1 Document has a landmark with non-repeated content | failed-2 | failed | cantTell | yes |
 | b40fd1 Document has a landmark with non-repeated content | failed-3 | failed | cantTell | yes |
 | b40fd1 Document has a landmark with non-repeated content | passed-4 | passed | inapplicable | yes |
+| b4f0c3 Meta viewport allows for zoom | inapplicable-2 | inapplicable | passed | yes |
+| b4f0c3 Meta viewport allows for zoom | inapplicable-3 | inapplicable | passed | yes |
+| b4f0c3 Meta viewport allows for zoom | inapplicable-4 | inapplicable | passed | yes |
 | b5c3f8 HTML page has lang attribute | inapplicable-2 | inapplicable | failed | no |
 | bc4a75 ARIA required owned elements | failed-10 | failed | inapplicable | no |
 | bc4a75 ARIA required owned elements | inapplicable-4 | inapplicable | passed | yes |
