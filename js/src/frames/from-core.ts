@@ -12,6 +12,17 @@ export interface SpecContext {
   noHtml: boolean;
   /** Keep live element references (top-window `run` with `elementRef`; never in JSON). */
   elementRef: boolean;
+  /** Each node's source, read once per run: a node is listed by many rules. */
+  sources: Map<Node, string>;
+}
+
+function sourceOf(c: SpecContext, node: Node): string {
+  let s = c.sources.get(node);
+  if (s === undefined) {
+    s = getElementSource(node);
+    c.sources.set(node, s);
+  }
+  return s;
 }
 
 export function specOf(c: SpecContext, n: CoreRelated): NodeSpec {
@@ -19,7 +30,7 @@ export function specOf(c: SpecContext, n: CoreRelated): NodeSpec {
   if (node === undefined) throw new Error(`glance: core returned unknown row ${n.node}`);
   const out: NodeSpec = {
     selector: n.target ?? [],
-    source: c.noHtml ? null : getElementSource(node),
+    source: c.noHtml ? null : sourceOf(c, node),
     xpath: n.xpath ?? [],
     ancestry: n.ancestry ?? [],
     nodeIndexes: [n.node],

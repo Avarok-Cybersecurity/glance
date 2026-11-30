@@ -26,8 +26,9 @@ use crate::engine::meta::Impact;
 use crate::results::{CheckOut, NodeOut, NodeResult, RelatedOut, SelectorPath};
 use crate::snapshot::{NodeId, Snapshot};
 
-/// Selector generation for one run: the index is built on first use, and each element's
-/// positioned step once, since every descendant's target may reuse it.
+/// Selector generation for one run: the index is built on first use, each element's positioned
+/// step once, since every descendant's target may reuse it, and each element's target once,
+/// since many rules list the same element.
 pub struct Paths<'a> {
     snap: &'a Snapshot,
     selectors: bool,
@@ -36,6 +37,7 @@ pub struct Paths<'a> {
     absolute: bool,
     index: OnceCell<Index<'a>>,
     steps: RefCell<BTreeMap<u32, Compound>>,
+    targets: RefCell<BTreeMap<u32, Vec<SelectorPath>>>,
 }
 
 impl<'a> Paths<'a> {
@@ -60,6 +62,7 @@ impl<'a> Paths<'a> {
             absolute: f.absolute_paths,
             index: OnceCell::new(),
             steps: RefCell::new(BTreeMap::new()),
+            targets: RefCell::new(BTreeMap::new()),
         }
     }
 
@@ -100,6 +103,15 @@ impl<'a> Paths<'a> {
     }
 
     pub fn target(&self, n: NodeId) -> Vec<SelectorPath> {
+        if let Some(t) = self.targets.borrow().get(&n.0) {
+            return t.clone();
+        }
+        let t = self.target_uncached(n);
+        self.targets.borrow_mut().insert(n.0, t.clone());
+        t
+    }
+
+    fn target_uncached(&self, n: NodeId) -> Vec<SelectorPath> {
         self.levels(n, |p, e| {
             let positioned = |x| p.positioned(x);
             if p.absolute {
