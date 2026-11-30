@@ -107,6 +107,12 @@ fn label_content_name_mismatch_outcomes() {
     assert_eq!(mismatch("Buy now", "Buy now (2 left)").0, "passed");
     assert_eq!(mismatch("Close", "X").0, "cantTell");
     assert_eq!(mismatch("Next", "\u{2192}").0, "cantTell");
+    // A single ASCII digit is judged like any word (ACT 2ee8b8 failed 15); other one-character
+    // digits (U+0663, superscript two) stay incomplete.
+    assert_eq!(mismatch("1a", "1").0, "failed");
+    assert_eq!(mismatch("7 items", "7").0, "passed");
+    assert_eq!(mismatch("x", "\u{663}").0, "cantTell");
+    assert_eq!(mismatch("x", "\u{b2}").0, "cantTell");
     assert_eq!(mismatch("ABC", "\u{ff21}\u{ff22}\u{ff23}").0, "cantTell");
     assert_eq!(mismatch("Cafe", "Caf\u{e9}").0, "passed");
     assert_eq!(mismatch("", "Save").0, "inapplicable");

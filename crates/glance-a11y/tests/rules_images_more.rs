@@ -134,6 +134,15 @@ fn role_img_alt_cases() {
         b.el(Some(body), "img", &[("role", "img")]);
     });
     assert_eq!(r, "inapplicable");
+    // Anything inside an <svg> belongs to svg-img-alt (black-box probes).
+    let (r, _) = check_page("role-img-alt", |b, body, _| {
+        let s = b.el(Some(body), "svg", &[]);
+        b.ns(s, NS_SVG);
+        let f = b.el(Some(s), "foreignObject", &[]);
+        b.ns(f, NS_SVG);
+        b.el(Some(f), "div", &[("role", "img")]);
+    });
+    assert_eq!(r, "inapplicable");
 }
 
 fn svg(
@@ -181,6 +190,22 @@ fn svg_img_alt_cases() {
         json!({"messageKey": "noTitle"})
     );
     assert_eq!(svg("presentation", None, false).0, "inapplicable");
+    // Inside an <svg>, any element with img, image or graphics-symbol applies; only the svg
+    // itself applies as graphics-document (ACT 7d6734 passed 2, failed 3; black-box probes).
+    let inner = |tag: &'static str, role: &'static str| {
+        check_page("svg-img-alt", move |b, body, _| {
+            let s = b.el(Some(body), "svg", &[]);
+            b.ns(s, NS_SVG);
+            let c = b.el(Some(s), tag, &[("role", role)]);
+            b.ns(c, NS_SVG);
+        })
+        .0
+    };
+    assert_eq!(inner("circle", "graphics-symbol"), "failed");
+    assert_eq!(inner("g", "img"), "failed");
+    assert_eq!(inner("circle", "image"), "failed");
+    assert_eq!(inner("circle", "graphics-document"), "inapplicable");
+    assert_eq!(inner("circle", "IMG"), "inapplicable");
 }
 
 #[test]

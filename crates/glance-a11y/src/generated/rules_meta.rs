@@ -140,7 +140,7 @@ pub const CHECKS: [CheckMeta; 72] = [
     CheckMeta { id: "internal-link-present", default_options: "null" },
     CheckMeta { id: "landmark", default_options: "null" },
     CheckMeta { id: "listitem", default_options: "null" },
-    CheckMeta { id: "meta-refresh", default_options: "{\"minDelay\":0,\"maxDelay\":false}" },
+    CheckMeta { id: "meta-refresh", default_options: "{\"minDelay\":0,\"maxDelay\":72000}" },
     CheckMeta { id: "no-autoplay-audio", default_options: "{\"allowedDuration\":3}" },
     CheckMeta { id: "non-empty-alt", default_options: "null" },
     CheckMeta { id: "only-dlitems", default_options: "null" },
