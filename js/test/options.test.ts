@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { EffectiveRule } from '../src/api/config.js';
-import { normalizeRunOptions, selectRules } from '../src/api/options.js';
+import { Config, type EffectiveRule } from '../src/api/config.js';
+import { normalizeRunOptions, runCheckOverrides, selectRules } from '../src/api/options.js';
 import { BUILTIN_RULES } from '../src/api/meta.js';
 
 const ids = new Set(['image-alt', 'label', 'target-size']);
@@ -72,5 +72,20 @@ describe('rule selection', () => {
 
   it('rule mode runs exactly the listed rules and ignores the rules option', () => {
     expect(pick({ runOnly: ['d'], rules: { e: { enabled: true }, d: { enabled: false } } })).toEqual(['d']);
+  });
+});
+
+describe('the run option `checks` (differential cases aria-valid-attr/05, aria-valid-attr-value/09)', () => {
+  it('reads enabled flags and replacement options, ignoring malformed entries', () => {
+    const m = runCheckOverrides({ 'aria-valid-attr': { options: ['aria-foo'] }, 'has-alt': { enabled: false }, x: 3 });
+    expect([...m.entries()]).toEqual([['aria-valid-attr', { options: ['aria-foo'] }], ['has-alt', { enabled: false }]]);
+    expect(runCheckOverrides(undefined).size).toBe(0);
+  });
+  it('overrides rules.json and configure() for one run', () => {
+    const config = new Config();
+    config.checks.set('has-alt', { id: 'has-alt', options: 'configured' });
+    expect(config.checkSettings('has-alt', undefined)).toEqual({ enabled: true, options: 'configured' });
+    expect(config.checkSettings('has-alt', { options: null })).toEqual({ enabled: true, options: null });
+    expect(config.checkSettings('aria-label', { enabled: false })).toEqual({ enabled: false, options: null });
   });
 });

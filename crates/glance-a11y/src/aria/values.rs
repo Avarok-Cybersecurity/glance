@@ -33,14 +33,14 @@ pub enum AttrValueCheck {
 /// What the engine must check about the ids an ID-reference attribute names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IdRefPolicy {
-    /// `aria-controls`, `aria-owns`, `aria-flowto`, `aria-details`: fail unless at least one
-    /// id exists (except `aria-controls` on a combobox with `aria-expanded="false"`).
+    /// `aria-controls`, `aria-owns`, `aria-flowto`, `aria-details`, `aria-actions`: fail unless
+    /// at least one id exists (except `aria-controls` on a combobox with `aria-expanded="false"`).
     OneMustExist,
     /// `aria-labelledby`, `aria-describedby`: review (`noId`) unless at least one id exists.
     ReviewIfNoneExist,
     /// `aria-activedescendant`: the single id must exist.
     MustExist,
-    /// `aria-errormessage` (its own check decides), `aria-actions` (not observed).
+    /// `aria-errormessage` (its own check decides).
     NotChecked,
 }
 
@@ -54,7 +54,9 @@ pub fn idref_policy(name: &str) -> Option<IdRefPolicy> {
         return None;
     }
     Some(match name {
-        "aria-controls" | "aria-owns" | "aria-flowto" | "aria-details" => IdRefPolicy::OneMustExist,
+        "aria-controls" | "aria-owns" | "aria-flowto" | "aria-details" | "aria-actions" => {
+            IdRefPolicy::OneMustExist
+        }
         "aria-labelledby" | "aria-describedby" => IdRefPolicy::ReviewIfNoneExist,
         "aria-activedescendant" => IdRefPolicy::MustExist,
         _ => IdRefPolicy::NotChecked,
@@ -62,7 +64,9 @@ pub fn idref_policy(name: &str) -> Option<IdRefPolicy> {
 }
 
 /// Validates a raw attribute value against its type. `None` when the attribute is unknown.
-/// Values are not trimmed, except that token lists split on ASCII whitespace.
+/// Values are not trimmed, except that token lists split on ASCII whitespace. Single tokens
+/// compare ASCII case-insensitively; tokens of a list compare exactly (`aria-relevant=TEXT`
+/// fails: differential cases aria-allowed-attr/39r and 40n under aria-valid-attr-value).
 pub fn validate_attr_value(name: &str, value: &str) -> Option<AttrValueCheck> {
     let info = attr_info(name)?;
     if value.is_empty() {
@@ -82,7 +86,7 @@ pub fn validate_attr_value(name: &str, value: &str) -> Option<AttrValueCheck> {
         }
         AttrValueType::Tokens(list) => {
             let mut tokens = value.split_ascii_whitespace().peekable();
-            tokens.peek().is_some() && tokens.all(|t| is_token(t, list))
+            tokens.peek().is_some() && tokens.all(|t| list.contains(&t))
         }
         AttrValueType::IdRef => value.split_ascii_whitespace().count() <= 1,
         AttrValueType::IdRefs | AttrValueType::String => true,

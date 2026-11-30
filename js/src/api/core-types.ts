@@ -74,6 +74,7 @@ export interface Engine {
   aggregate(request: string): string;
   paths(snapshot: Uint8Array, flags: string, rows: Uint32Array): string;
   hidden(snapshot: Uint8Array, rows: Uint32Array, host: object): Uint8Array;
+  hiddenForAt(snapshot: Uint8Array, rows: Uint32Array, host: object): Uint8Array;
   commonsImplicitRole(snapshot: Uint8Array, host: object, row: number): string | undefined;
   commonsAriaLabel(snapshot: Uint8Array, host: object, row: number): string | undefined;
   commonsRoleType(snapshot: Uint8Array, host: object, row: number): string | undefined;
