@@ -36,8 +36,8 @@ wasm32-unknown-unknown, and the public JS interface is a drop-in for axe-core's.
 
 ## Machine limits
 `CARGO_BUILD_JOBS=4`; vitest or node test runners with at most 4 workers. No Docker. Check
-`uptime` before heavy builds and wait if the 1-minute load is above 16. Do not touch
-~/avarok/citadel-workspace or any other project.
+`uptime` before heavy builds and wait if the 1-minute load is above 16. Do not touch any
+other project.
 
 ## Git
 Work only in your assigned worktree and branch. Commits are signed (the global config already
