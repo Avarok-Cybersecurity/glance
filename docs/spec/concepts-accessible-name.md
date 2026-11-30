@@ -17,6 +17,11 @@ test names (`button-name`, `link-name`, `label`, `image-alt`, `aria-*-name`, `fr
    element's own `aria-labelledby` is ignored (spec step 2B). If no reference resolves, fall
    through (to `aria-label` in the example `aria-labelledby="nope" aria-label="fallback"` →
    `fallback`).
+   Observed (black-box: conformance/cases/label/71-labelledby-self-and-raw-text.html,
+   button-name/72-noscript.html): a form control that lists its own id gets no text from
+   itself (`<input id=a aria-labelledby=a value=x>` has no name; a `<button>` naming itself
+   still gives its content), and `script`, `style` and `noscript` give no text, as a reference
+   target or as content.
 2. **aria-label** — when its trimmed value is non-empty (`" "` is ignored and content is used;
    `"  pad  "` → `pad`). That holds only for the element being named. On any other element —
    a descendant, a label, an `aria-labelledby` target — a white-space-only `aria-label`
