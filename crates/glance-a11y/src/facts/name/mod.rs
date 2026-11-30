@@ -22,7 +22,7 @@ use crate::host::HostError;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
-pub(crate) use content::{Skip, content, is_inline_level};
+pub(crate) use content::{Skip, blank_aria_label, content, is_inline_level};
 pub(crate) use controls::is_embedded_control;
 
 /// The flags of `accessibleText(el, options)` (both `false` for a plain name).
@@ -121,6 +121,9 @@ pub(crate) fn label_text_for(
     label: NodeId,
     skip: Option<Skip>,
 ) -> Result<String, HostError> {
+    if blank_aria_label(page, label) {
+        return Ok(String::new());
+    }
     let walk = Walk {
         started: false,
         in_control: false,
@@ -210,6 +213,9 @@ pub(crate) fn element_text(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<Str
     }
     if let Some(l) = aria_label(page, n) {
         return Ok(String::from(l));
+    }
+    if walk.started && blank_aria_label(page, n) {
+        return Ok(String::new());
     }
     if let Some(t) = native::native_text(page, n, walk)?.and_then(non_blank) {
         return Ok(t);

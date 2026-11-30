@@ -91,3 +91,12 @@ pub(crate) fn content(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<String, 
     }
     Ok(out)
 }
+
+/// `aria-label` is white space only. On any element but the one being named it still
+/// replaces the content, giving no text (observed, black-box: conformance/cases/label/
+/// 70-blank-aria-label.html, button-name/70-blank-aria-label.html).
+pub(crate) fn blank_aria_label(page: &Page<'_>, n: NodeId) -> bool {
+    page.snapshot()
+        .attr(n, "aria-label")
+        .is_some_and(|l| !l.is_empty() && l.trim().is_empty())
+}

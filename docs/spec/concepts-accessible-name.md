@@ -18,7 +18,13 @@ test names (`button-name`, `link-name`, `label`, `image-alt`, `aria-*-name`, `fr
    through (to `aria-label` in the example `aria-labelledby="nope" aria-label="fallback"` →
    `fallback`).
 2. **aria-label** — when its trimmed value is non-empty (`" "` is ignored and content is used;
-   `"  pad  "` → `pad`).
+   `"  pad  "` → `pad`). That holds only for the element being named. On any other element —
+   a descendant, a label, an `aria-labelledby` target — a white-space-only `aria-label`
+   still replaces that element's content and contributes no text: `<button><span
+   aria-label=" ">Name</span></button>` has no name, and `<label for=i aria-label="
+   ">Name</label>` gives `i` no label text. An empty `aria-label=""` is ignored everywhere
+   (observed, black-box: conformance/cases/label/70-blank-aria-label.html,
+   button-name/70-blank-aria-label.html).
 3. **Native host-language label** (HTML-AAM), per element:
    - `input` (text-like), `select`, `textarea`: `<label for>` elements and wrapping `<label>`,
      multiple labels joined with a space (`A B`); a hidden (`display:none`) label contributes
