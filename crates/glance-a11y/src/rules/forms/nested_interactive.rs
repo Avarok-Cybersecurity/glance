@@ -10,31 +10,13 @@ use alloc::vec::Vec;
 
 use serde_json::{Value, json};
 
-use crate::aria::{RoleType, has_presentational_children, role_tokens};
+use crate::aria::{RoleType, has_presentational_children};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::at::is_hidden_for_at;
 use crate::facts::focus::{is_focusable, tabindex};
-use crate::facts::roles::{get_role_type, implicit_role, role};
+use crate::facts::roles::{get_role_type, own_role};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-
-/// The role this rule reads: a `role` attribute of several tokens gives no explicit role, and
-/// a `summary` is a button wherever it is (both observed).
-fn own_role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, CheckError> {
-    let snap = page.snapshot();
-    let tokens = snap.attr(n, "role").map_or(0, |v| role_tokens(v).count());
-    if tokens == 1 {
-        return Ok(role(page, n)?);
-    }
-    if snap.is_html(n, "summary") {
-        return Ok(Some("button"));
-    }
-    Ok(if tokens == 0 {
-        role(page, n)?
-    } else {
-        implicit_role(page, n)?
-    })
-}
 
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     Ok(own_role(page, n)?.is_some_and(has_presentational_children) && !is_hidden_for_at(page, n)?)

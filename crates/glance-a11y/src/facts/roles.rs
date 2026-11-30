@@ -5,7 +5,7 @@
 use super::cache::memo;
 use super::focus::is_focusable;
 use super::role_context::PageRoleContext;
-use crate::aria::{self, RoleType, is_presentational_role};
+use crate::aria::{self, RoleType, is_presentational_role, role_tokens};
 use crate::generated::snapshot_columns::NS_HTML;
 use crate::host::HostError;
 use crate::page::Page;
@@ -125,4 +125,23 @@ fn inherited_presentation(page: &Page<'_>, n: NodeId) -> Result<Option<&'static 
         return Ok(None);
     };
     Ok(role(page, owner)?.filter(|r| is_presentational_role(r)))
+}
+
+/// The element's own role as rules that read the role table directly see it: a `role`
+/// attribute of several tokens gives no explicit role, and a `summary` is a button wherever it
+/// is (both observed).
+pub fn own_role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, HostError> {
+    let snap = page.snapshot();
+    let tokens = snap.attr(n, "role").map_or(0, |v| role_tokens(v).count());
+    if tokens == 1 {
+        return role(page, n);
+    }
+    if snap.is_html(n, "summary") {
+        return Ok(Some("button"));
+    }
+    Ok(if tokens == 0 {
+        role(page, n)?
+    } else {
+        implicit_role(page, n)?
+    })
 }

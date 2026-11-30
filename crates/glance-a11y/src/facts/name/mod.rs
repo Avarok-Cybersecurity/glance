@@ -141,6 +141,9 @@ pub fn subtree_text(page: &Page<'_>, n: NodeId) -> Result<String, HostError> {
         include_hidden: false,
         skip: None,
     };
+    if !content::root_content_names(page, n)? {
+        return Ok(String::new());
+    }
     Ok(collapse_whitespace(&content(page, n, walk)?))
 }
 
@@ -212,6 +215,7 @@ pub(crate) fn element_text(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<Str
         return Ok(t);
     }
     if content::has_name_content(page, n)
+        && (walk.started || content::root_content_names(page, n)?)
         && let Some(t) = non_blank(content(page, n, walk)?)
     {
         return Ok(t);
