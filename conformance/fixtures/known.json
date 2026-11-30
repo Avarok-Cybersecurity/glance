@@ -15,7 +15,6 @@
   "aria-allowed-attr/incomplete": "glance fails, reference passes",
   "aria-allowed-attr/passes": "glance fails beyond the reference's own failure here",
   "aria-hidden-focus/aria-hidden-focus": "glance fails, reference passes",
-  "aria-input-field-name/aria-input-field-name": "glance fails, reference passes",
   "aria-prohibited-attr/aria-prohibited-attr": "glance fails, reference passes",
   "aria-required-attr/required-attr": "glance fails beyond the reference's own failure here",
   "aria-required-children/aria-required-children": "glance fails beyond the reference's own failure here",
