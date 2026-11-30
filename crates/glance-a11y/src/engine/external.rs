@@ -5,7 +5,7 @@
 
 use alloc::string::String;
 use alloc::vec::Vec;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use super::EngineError;
 use super::classify::{classify, keeps_all, summarize};
@@ -16,36 +16,20 @@ use super::rule::{CheckOutcome, Tri};
 use crate::results::{NodeResult, RuleResult};
 use crate::snapshot::NodeId;
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct Request {
     pub result_types: Option<Vec<ResultGroup>>,
     pub rules: Vec<RuleIn>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct RuleIn {
     pub review_on_fail: bool,
-    pub nodes: Vec<NodeIn>,
-}
-
-/// A node with its raw check values, or one a frame's core pass already classified.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum NodeIn {
-    Evaluated {
-        checks: Vec<CheckIn>,
-    },
-    Classified {
-        outcome: NodeResult,
-        impact: Option<Impact>,
-    },
+    pub nodes: Vec<Vec<CheckIn>>,
 }
 
 /// A check value: `true`, `false` or `null` (cannot tell), with its effective impact.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct CheckIn {
     pub group: Group,
     pub result: Option<bool>,
@@ -57,8 +41,7 @@ pub struct NodeOut {
     pub index: usize,
     pub impact: Option<Impact>,
     /// Per list (`any`, `all`, `none`): indexes, within that list, of the checks listed.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub listed: Option<[Vec<usize>; 3]>,
+    pub listed: [Vec<usize>; 3],
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -132,13 +115,7 @@ fn rule(r: &RuleIn, result_types: &Option<Vec<ResultGroup>>) -> RuleOut {
         violations: Vec::new(),
     };
     for (index, n) in r.nodes.iter().enumerate() {
-        let (outcome, impact, listed) = match n {
-            NodeIn::Evaluated { checks } => {
-                let (o, i, l) = evaluated(checks, r.review_on_fail);
-                (o, i, Some(l))
-            }
-            NodeIn::Classified { outcome, impact } => (*outcome, *impact, None),
-        };
+        let (outcome, impact, listed) = evaluated(n, r.review_on_fail);
         let (bucket, group) = match outcome {
             NodeResult::Passed => (&mut out.passes, ResultGroup::Passes),
             NodeResult::CantTell => (&mut out.incomplete, ResultGroup::Incomplete),
@@ -172,10 +149,73 @@ pub fn aggregate(req: &Request) -> Response {
     }
 }
 
-/// JSON in, JSON out: what the wasm binding exposes.
-pub fn aggregate_json(json: &str) -> Result<String, EngineError> {
-    let req: Request = serde_json::from_str(json)
-        .map_err(|e| EngineError::new(alloc::format!("aggregate request: {e}")))?;
-    serde_json::to_string(&aggregate(&req))
+const RESULTS: [Option<bool>; 3] = [Some(false), Some(true), None];
+const IMPACTS: [Option<Impact>; 5] = [
+    None,
+    Some(Impact::Minor),
+    Some(Impact::Moderate),
+    Some(Impact::Serious),
+    Some(Impact::Critical),
+];
+const CODES: usize = GROUPS.len() * RESULTS.len() * IMPACTS.len();
+
+fn check_code(code: u32) -> Option<CheckIn> {
+    let i = usize::try_from(code).ok().filter(|&i| i < CODES)?;
+    let per_group = RESULTS.len() * IMPACTS.len();
+    Some(CheckIn {
+        group: GROUPS[i / per_group],
+        result: RESULTS[i % per_group / IMPACTS.len()],
+        impact: IMPACTS[i % IMPACTS.len()],
+    })
+}
+
+/// The packed request's check codes: code `i` is the check at index `i`. The API layer builds
+/// its encoder from this table, so the layout has one source.
+pub fn check_codes() -> Vec<CheckIn> {
+    (0..CODES as u32).filter_map(check_code).collect()
+}
+
+/// Reads the packed request: `[rules, (reviewOnFail 0|1, nodes, (checks, code*)*)*]`.
+fn unpack(words: &[u32], result_types: Option<Vec<ResultGroup>>) -> Result<Request, EngineError> {
+    let bad = |what: &str| EngineError::new(alloc::format!("aggregate request: {what}"));
+    let mut at = words.iter().copied();
+    let mut next = |what: &str| at.next().ok_or_else(|| bad(what));
+    let rules = (0..next("rule count")?)
+        .map(|_| {
+            let review_on_fail = match next("reviewOnFail")? {
+                0 => false,
+                1 => true,
+                v => return Err(bad(&alloc::format!("reviewOnFail {v}"))),
+            };
+            let nodes = (0..next("node count")?)
+                .map(|_| {
+                    (0..next("check count")?)
+                        .map(|_| {
+                            let c = next("check code")?;
+                            check_code(c).ok_or_else(|| bad(&alloc::format!("check code {c}")))
+                        })
+                        .collect::<Result<Vec<_>, _>>()
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(RuleIn {
+                review_on_fail,
+                nodes,
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if at.next().is_some() {
+        return Err(bad("words after the last rule"));
+    }
+    Ok(Request {
+        result_types,
+        rules,
+    })
+}
+
+/// Packed request and JSON `resultTypes` in, JSON out: what the wasm binding exposes.
+pub fn aggregate_packed_json(words: &[u32], result_types: &str) -> Result<String, EngineError> {
+    let types = serde_json::from_str(result_types)
+        .map_err(|e| EngineError::new(alloc::format!("aggregate resultTypes: {e}")))?;
+    serde_json::to_string(&aggregate(&unpack(words, types)?))
         .map_err(|e| EngineError::new(alloc::format!("aggregate response: {e}")))
 }

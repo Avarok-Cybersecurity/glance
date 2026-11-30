@@ -12,7 +12,7 @@ const ERROR_OCCURRED = 'error-occurred';
 export interface AggregatedNode {
   index: number;
   impact: Impact | null;
-  listed?: [number[], number[], number[]];
+  listed: [number[], number[], number[]];
 }
 
 export interface AggregatedRule {
@@ -42,7 +42,7 @@ function check(config: Config, rule: EffectiveRule, c: PartialCheck, outcome: Ou
 
 function node(config: Config, rule: EffectiveRule, n: PartialNode, a: AggregatedNode, outcome: Outcome, error: RuleError | undefined): RawNode {
   const pick = (cs: PartialCheck[], gi: number): PartialCheck[] =>
-    a.listed === undefined ? cs : (a.listed[gi] ?? []).map((i) => cs[i] as PartialCheck);
+    (a.listed[gi] ?? []).map((i) => cs[i] as PartialCheck);
   const lists = [pick(n.any, 0), pick(n.all, 1), pick(n.none, 2)].map((cs) => cs.map((c) => check(config, rule, c, outcome, error)));
   return {
     any: lists[0] as RawCheck[],
