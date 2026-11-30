@@ -225,3 +225,24 @@ fn a_padded_type_is_an_unknown_type_so_a_text_field() {
         "the type is still read case-insensitively"
     );
 }
+
+#[test]
+fn a_wrapping_label_records_its_text_off_screen_an_explicit_one_does_not() {
+    let r = run("label", |b, body, h| {
+        let l = b.el(Some(body), "label", &[]);
+        b.text(l, "Name ");
+        h.styles.insert(l.0, style(&[("opacity", "0")]));
+        b.el(Some(l), "input", &[]);
+    });
+    assert_eq!(
+        r.check("implicit-label").data,
+        json!({"implicitLabel": "Name"})
+    );
+    let r = run("label", |b, body, h| {
+        let l = b.el(Some(body), "label", &[("for", "i")]);
+        b.text(l, "Name");
+        h.styles.insert(l.0, style(&[("opacity", "0")]));
+        b.el(Some(body), "input", &[("id", "i")]);
+    });
+    assert_eq!(r.check("explicit-label").data, Value::Null);
+}

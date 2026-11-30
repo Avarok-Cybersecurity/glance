@@ -105,3 +105,60 @@ fn inner_style_and_applicability() {
     });
     assert_eq!(r, "inapplicable");
 }
+
+#[test]
+fn prose_with_two_punctuation_runs_is_not_a_candidate() {
+    assert_eq!(
+        verdict(&[], "One sentence. Then another.", LONG),
+        "inapplicable"
+    );
+    assert_eq!(verdict(&[], "a.b:c", LONG), "inapplicable");
+    assert_eq!(verdict(&[], "Wait?! Really...", LONG), "inapplicable");
+    assert_eq!(verdict(&[], "Wait?!", LONG), "passed");
+    assert_eq!(verdict(&[], "One, two, three… four", LONG), "passed");
+}
+
+#[test]
+fn the_next_paragraph_may_follow_other_elements() {
+    let (r, _) = check_page("p-as-heading", |b, body, host| {
+        let p = para(b, body, "Heading");
+        host.styles.insert(p.0, style(&[("font-size", "30px")]));
+        let d = b.el(Some(body), "div", &[]);
+        b.text(d, "between");
+        para(b, body, LONG);
+    });
+    assert_eq!(r, "failed");
+    let (r, _) = check_page("p-as-heading", |b, body, host| {
+        let p = para(b, body, "Heading");
+        host.styles.insert(p.0, style(&[("font-size", "30px")]));
+        para(b, body, " ");
+        para(b, body, LONG);
+    });
+    assert_eq!(
+        r, "passed",
+        "an empty next paragraph is compared, ratio infinite"
+    );
+}
+
+/// `Heading two` at 30px before LONG, after a paragraph styled with `prev`.
+fn after(prev: &'static [(&'static str, &'static str)]) -> String {
+    check_page("p-as-heading", move |b, body, host: &mut ReplayHost| {
+        let first = para(b, body, "Lead");
+        host.styles.insert(first.0, style(prev));
+        let p = para(b, body, "Heading two");
+        host.styles.insert(p.0, style(&[("font-size", "30px")]));
+        para(b, body, LONG);
+    })
+    .0
+}
+
+#[test]
+fn a_previous_paragraph_styled_alike_makes_a_failure_unclear() {
+    assert_eq!(after(&[("font-size", "30px")]), "cantTell");
+    assert_eq!(after(&[("font-size", "22px")]), "cantTell");
+    assert_eq!(after(&[("font-size", "21px")]), "failed");
+    assert_eq!(
+        after(&[("font-size", "30px"), ("display", "none")]),
+        "cantTell"
+    );
+}

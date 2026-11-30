@@ -30,7 +30,6 @@
   "label-content-name-mismatch/label-content-name-mismatch": "glance fails, reference passes",
   "label/label": "glance fails, reference passes",
   "object-alt/object-alt": "glance fails, reference passes",
-  "p-as-heading/p-as-heading": "glance fails, reference passes",
   "select-name/select-name": "glance fails, reference passes",
   "td-has-header/td-has-header": "glance fails, reference passes",
   "td-headers-attr/td-headers-attr": "glance fails, reference passes",
