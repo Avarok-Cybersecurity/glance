@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><title>t</title><style>body{margin:8px;font:16px/1.4 Arial;color:#888;background:#fff}</style></head><body>
+<label id="a1" data-k="label ad textbox">a1 text</label><div role="textbox" aria-labelledby="a1" aria-disabled="true">x</div>
+<span id="a2" data-k="span ad textbox">a2 text</span><div role="textbox" aria-labelledby="a2" aria-disabled="true">x</div>
+<span id="a3" data-k="span native input">a3 text</span><input disabled aria-labelledby="a3">
+<span id="a4" data-k="span enabled">a4 text</span><input aria-labelledby="a4">
+<div id="a5"><span data-k="inner of referenced">a5 text</span></div><input disabled aria-labelledby="a5">
+<span id="a6" data-k="second of two ids">a6 text</span><span id="a6b">b</span><input disabled aria-labelledby="a6b  a6">
+<span id="a7" data-k="ref by disabled-ancestor">a7 text</span><fieldset disabled><input aria-labelledby="a7"></fieldset>
+<span id="a8" data-k="ad on div no role">a8 text</span><div aria-labelledby="a8" aria-disabled="true">x</div>
+<span id="a9" data-k="ref by ad ancestor child">a9 text</span><div aria-disabled="true"><div role="textbox" aria-labelledby="a9">x</div></div>
+<span id="a10" data-k="describedby">a10 text</span><input disabled aria-describedby="a10">
+<span id="a11" data-k="ad button">a11 text</span><div role="button" aria-labelledby="a11" aria-disabled="true">x</div>
+</body></html>
