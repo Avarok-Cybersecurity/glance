@@ -1,9 +1,10 @@
-// Loads the embedded core once, asynchronously, on first run (docs/design/02-architecture.md 2.4).
-import init, { run } from '../wasm-pkg/glance_wasm.js';
+// Instantiates the embedded core synchronously on first use, so the synchronous parts of the
+// interface (setup, utils, commons, getFrameContexts) can call it (docs/design/02-architecture.md 2.4).
+import * as glue from '../wasm-pkg/glance_wasm.js';
 import wasmBase64 from 'glance:wasm-base64';
 import type { Engine } from './api/core-types.js';
 
-let ready: Promise<Engine> | null = null;
+let ready: Engine | null = null;
 
 function decode(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -12,7 +13,10 @@ function decode(b64: string): Uint8Array {
   return out;
 }
 
-export function loadEngine(): Promise<Engine> {
-  ready ??= init({ module_or_path: decode(wasmBase64) }).then(() => ({ run }));
+export function engine(): Engine {
+  if (ready === null) {
+    glue.initSync({ module: decode(wasmBase64) });
+    ready = glue;
+  }
   return ready;
 }
