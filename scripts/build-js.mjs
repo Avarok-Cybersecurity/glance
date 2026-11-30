@@ -1,13 +1,20 @@
 // Bundles the API with esbuild: dist/glance.js and dist/glance.min.js (one script each, the wasm
 // embedded as base64, defining window.axe) and dist/index.cjs (the npm main export).
 // Run scripts/build-wasm.sh first.
+//   node scripts/build-js.mjs                          the shipped build
+//   node scripts/build-js.mjs --profile <wasm-dir>     only glance.js, unminified, with the wasm
+//                                                      from <wasm-dir> (build-wasm.sh --names),
+//                                                      written to <wasm-dir>/glance.js
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
-const wasm = readFileSync(resolve(ROOT, 'js/wasm-pkg/glance_wasm_bg.wasm'));
+const args = process.argv.slice(2);
+if (args.length !== 0 && (args.length !== 2 || args[0] !== '--profile')) throw new Error('usage: build-js.mjs [--profile <wasm-dir>]');
+const profileDir = args.length === 2 ? resolve(args[1]) : undefined;
+const wasm = readFileSync(resolve(profileDir ?? resolve(ROOT, 'js/wasm-pkg'), 'glance_wasm_bg.wasm'));
 
 const wasmPlugin = {
   name: 'glance-wasm',
@@ -28,16 +35,20 @@ const common = {
   legalComments: 'none',
 };
 
-for (const minify of [false, true]) {
+for (const minify of profileDir === undefined ? [false, true] : [false]) {
   await build({
     ...common,
     entryPoints: [resolve(ROOT, 'js/src/browser.ts')],
-    outfile: resolve(ROOT, `dist/glance${minify ? '.min' : ''}.js`),
+    outfile: profileDir === undefined ? resolve(ROOT, `dist/glance${minify ? '.min' : ''}.js`) : resolve(profileDir, 'glance.js'),
     format: 'iife',
     platform: 'browser',
     minify,
     plugins: [wasmPlugin],
   });
+}
+if (profileDir !== undefined) {
+  console.log(`build-js: profile build ${resolve(profileDir, 'glance.js')}`);
+  process.exit(0);
 }
 
 await build({

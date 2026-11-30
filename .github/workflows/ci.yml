@@ -47,6 +47,20 @@ jobs:
       - name: File-length guard
         run: node scripts/check-lines.mjs
 
+  bench-charts:
+    name: Benchmark charts match bench/results
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Timing never runs on CI: this only redraws the committed results and requires no diff.
+      - name: Regenerate the charts and the table from the JSONL
+        run: node scripts/bench-charts.mjs
+      - name: No difference from the committed charts
+        run: git diff --exit-code -- assets/bench-whole.svg assets/bench-whole-dark.svg bench/results/whole.md
+
   js:
     name: Wasm build, TypeScript, vitest
     runs-on: ubuntu-latest
