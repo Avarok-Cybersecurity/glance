@@ -4,9 +4,10 @@
 //! elements that could match (docs/design/10-selectors.md, "Counting").
 
 use alloc::borrow::Cow;
-use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
+
+use hashbrown::HashMap;
 
 use super::feature;
 use super::matcher::{AttrOp, Compound};
@@ -37,31 +38,31 @@ pub fn classes_of(snap: &Snapshot, n: NodeId) -> Vec<&str> {
 type FeatKey<'a> = (&'a str, AttrOp, String);
 
 pub struct Index<'a> {
-    tags: BTreeMap<Cow<'a, str>, u32>,
-    classes: BTreeMap<&'a str, u32>,
-    feats: BTreeMap<FeatKey<'a>, u32>,
-    by_id: BTreeMap<(u32, &'a str), Vec<NodeId>>,
-    by_tag: BTreeMap<(u32, Cow<'a, str>), Vec<NodeId>>,
-    by_tag_nth: BTreeMap<(u32, Cow<'a, str>, u32), Vec<NodeId>>,
-    by_class: BTreeMap<(u32, &'a str), Vec<NodeId>>,
-    by_attr: BTreeMap<(u32, &'a str, &'a str), Vec<NodeId>>,
-    by_tail: BTreeMap<(u32, &'a str, &'a str), Vec<NodeId>>,
-    siblings: BTreeMap<(u32, u32), Vec<NodeId>>,
+    tags: HashMap<Cow<'a, str>, u32>,
+    classes: HashMap<&'a str, u32>,
+    feats: HashMap<FeatKey<'a>, u32>,
+    by_id: HashMap<(u32, &'a str), Vec<NodeId>>,
+    by_tag: HashMap<(u32, Cow<'a, str>), Vec<NodeId>>,
+    by_tag_nth: HashMap<(u32, Cow<'a, str>, u32), Vec<NodeId>>,
+    by_class: HashMap<(u32, &'a str), Vec<NodeId>>,
+    by_attr: HashMap<(u32, &'a str, &'a str), Vec<NodeId>>,
+    by_tail: HashMap<(u32, &'a str, &'a str), Vec<NodeId>>,
+    siblings: HashMap<(u32, u32), Vec<NodeId>>,
 }
 
 impl<'a> Index<'a> {
     pub fn build(snap: &'a Snapshot) -> Self {
         let mut ix = Self {
-            tags: BTreeMap::new(),
-            classes: BTreeMap::new(),
-            feats: BTreeMap::new(),
-            by_id: BTreeMap::new(),
-            by_tag: BTreeMap::new(),
-            by_tag_nth: BTreeMap::new(),
-            by_class: BTreeMap::new(),
-            by_attr: BTreeMap::new(),
-            by_tail: BTreeMap::new(),
-            siblings: BTreeMap::new(),
+            tags: HashMap::new(),
+            classes: HashMap::new(),
+            feats: HashMap::new(),
+            by_id: HashMap::new(),
+            by_tag: HashMap::new(),
+            by_tag_nth: HashMap::new(),
+            by_class: HashMap::new(),
+            by_attr: HashMap::new(),
+            by_tail: HashMap::new(),
+            siblings: HashMap::new(),
         };
         for n in snap.nodes().filter(|&n| snap.is_element(n)) {
             ix.add(snap, n);
@@ -168,6 +169,9 @@ fn tail(v: &str) -> Option<&str> {
 
 /// A posting list, empty when absent. Generic so the map's key lifetime can shrink to the
 /// lookup key's while the list keeps the map's borrow.
-fn posting<'m, K: Ord>(map: &'m BTreeMap<K, Vec<NodeId>>, key: &K) -> &'m [NodeId] {
+fn posting<'m, K: Eq + core::hash::Hash>(
+    map: &'m HashMap<K, Vec<NodeId>>,
+    key: &K,
+) -> &'m [NodeId] {
     map.get(key).map_or(&[], Vec::as_slice)
 }
