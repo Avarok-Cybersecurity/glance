@@ -102,8 +102,7 @@ inapplicable, a passed or inapplicable example not reported failed.
 | bc659a Meta element has no refresh delay | inapplicable-6 | inapplicable | passed | yes |
 | bc659a Meta element has no refresh delay | inapplicable-7 | inapplicable | passed | yes |
 | bc659a Meta element has no refresh delay | inapplicable-8 | inapplicable | passed | yes |
-| bc659a Meta element has no refresh delay | passed-1 | passed | error | yes |
-| bc659a Meta element has no refresh delay | passed-2 | passed | error | yes |
+| bc659a Meta element has no refresh delay | passed-2 | passed | failed | no |
 | bisz58 Meta element has no refresh delay (no exception) | failed-2 | failed | passed | no |
 | bisz58 Meta element has no refresh delay (no exception) | failed-3 | failed | passed | no |
 | bisz58 Meta element has no refresh delay (no exception) | inapplicable-3 | inapplicable | passed | yes |
@@ -112,8 +111,7 @@ inapplicable, a passed or inapplicable example not reported failed.
 | bisz58 Meta element has no refresh delay (no exception) | inapplicable-6 | inapplicable | passed | yes |
 | bisz58 Meta element has no refresh delay (no exception) | inapplicable-7 | inapplicable | passed | yes |
 | bisz58 Meta element has no refresh delay (no exception) | inapplicable-8 | inapplicable | passed | yes |
-| bisz58 Meta element has no refresh delay (no exception) | passed-1 | passed | error | yes |
-| bisz58 Meta element has no refresh delay (no exception) | passed-2 | passed | error | yes |
+| bisz58 Meta element has no refresh delay (no exception) | passed-2 | passed | failed | no |
 | c487ae Link has non-empty accessible name | inapplicable-1 | inapplicable | passed | yes |
 | c487ae Link has non-empty accessible name | passed-2 | passed | inapplicable | yes |
 | c487ae Link has non-empty accessible name | passed-3 | passed | inapplicable | yes |
