@@ -1,7 +1,8 @@
 //! p-as-heading: a styled paragraph is not standing in for a heading (WCAG 1.3.1;
-//! experimental). Applies to a rendered `<p>` without a `role` attribute that has text and whose
-//! next element sibling is a `<p>` with text. all: p-as-heading compares the two paragraphs'
-//! styling. Each margin of option `margins` names some of `weight` (font-weight difference,
+//! experimental). Applies to a rendered `<p>` without a `role` attribute that has text, is at
+//! most one sentence (fewer than two runs of `.!?:;` in its `textContent`; observed), and has a
+//! later sibling `<p>` with text, whatever elements come between (observed). all: p-as-heading
+//! compares its styling with the first later sibling `<p>`, even an empty or hidden one. Each margin of option `margins` names some of `weight` (font-weight difference,
 //! strictly greater), `italic` (the candidate italic, the next not) and `size` (font-size ratio
 //! of whole pixels, strictly greater); a margin is met when all it names are. No margin met:
 //! pass. Otherwise the text length ratio candidate / next decides: above `passLength` pass, at
@@ -21,13 +22,15 @@ use crate::page::Page;
 use crate::snapshot::NodeId;
 use crate::style::FontStyle;
 
-fn next_element(page: &Page<'_>, n: NodeId) -> Option<NodeId> {
+/// The `<p>` siblings after `n`, in order.
+fn later_paragraphs<'p>(page: &'p Page<'_>, n: NodeId) -> impl Iterator<Item = NodeId> + 'p {
     let snap = page.snapshot();
     let mut kids = snap
-        .children(snap.parent(n)?)
-        .filter(|&c| snap.is_element(c));
-    kids.by_ref().find(|&c| c == n)?;
-    kids.next()
+        .parent(n)
+        .into_iter()
+        .flat_map(move |p| snap.children(p));
+    kids.by_ref().find(|&c| c == n);
+    kids.filter(move |&c| snap.is_html(c, "p"))
 }
 
 fn has_text(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
@@ -42,18 +45,33 @@ fn all_text(page: &Page<'_>, n: NodeId) -> String {
     collapse_whitespace(&s)
 }
 
+/// Runs of sentence punctuation: `One. Two` has one, `One. Two.` two, `One... Two?!` two.
+/// `…`, `。` and full-width marks are not counted (observed).
+fn sentence_marks(text: &str) -> usize {
+    let mut runs = 0;
+    let mut in_run = false;
+    for ch in text.chars() {
+        let mark = matches!(ch, '.' | '!' | '?' | ':' | ';');
+        if mark && !in_run {
+            runs += 1;
+        }
+        in_run = mark;
+    }
+    runs
+}
+
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     let snap = page.snapshot();
     if !snap.is_html(n, "p") || snap.attr(n, "role").is_some() || !has_text(page, n)? {
         return Ok(false);
     }
+    if sentence_marks(&all_text(page, n)) > 1 {
+        return Ok(false);
+    }
     if is_hidden_for_everyone(page, n)? {
         return Ok(false);
     }
-    match next_element(page, n) {
-        Some(next) if snap.is_html(next, "p") => Ok(!all_text(page, next).is_empty()),
-        _ => Ok(false),
-    }
+    Ok(later_paragraphs(page, n).any(|p| !all_text(page, p).is_empty()))
 }
 
 /// The deepest element that alone holds `p`'s text: descend while no direct text is
@@ -129,8 +147,9 @@ fn p_as_heading(
     n: NodeId,
     options: &CheckOptions,
 ) -> Result<CheckOutcome, CheckError> {
-    let next = next_element(page, n)
-        .ok_or_else(|| CheckError::new("Error", "p-as-heading: no next paragraph"))?;
+    let next = later_paragraphs(page, n)
+        .next()
+        .ok_or_else(|| CheckError::new("Error", "p-as-heading: no later paragraph"))?;
     let (c, other) = (styling(page, n)?, styling(page, next)?);
     let margins = options
         .get("margins")
@@ -171,3 +190,22 @@ pub const RULE: Rule = Rule {
     checks: &[P_AS_HEADING],
     after: None,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::sentence_marks;
+
+    #[test]
+    fn counts_runs_of_sentence_marks() {
+        assert_eq!(sentence_marks("Heading"), 0);
+        assert_eq!(sentence_marks("One. Two"), 1);
+        assert_eq!(sentence_marks("One. Two."), 2);
+        assert_eq!(sentence_marks("One... Two?!"), 2);
+        assert_eq!(sentence_marks("Meet at 10:30; today"), 2);
+        assert_eq!(sentence_marks("One. . Two"), 2);
+        assert_eq!(
+            sentence_marks("One\u{2026} Two\u{3002} Three\u{ff01}, four"),
+            0
+        );
+    }
+}

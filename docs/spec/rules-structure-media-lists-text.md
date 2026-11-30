@@ -96,9 +96,16 @@ serious; `cat.semantics, wcag2a, wcag131, EN-301-549, EN-9.1.3.1, RGAAv4, RGAA-9
 experimental` (off by default). `all: [p-as-heading]`, data null. Options `margins`
 (default four margins: weight 150 + italic, weight 150 + size 1.15, italic + size 1.15,
 size 1.4), `passLength` 1, `failLength` 0.5.
-**Applicability:** a rendered `<p>` without an explicit role, with text, **immediately followed
-by a sibling `<p>`** that has text (no next `p`, an empty next `p`, or a following `div` → NA).
-**Check (observed):** compare the candidate with the next paragraph. Styling: weight = computed
+**Applicability:** a rendered `<p>` without an explicit role, with text, **at most one
+sentence**, and **a later sibling `<p>` that has text** (no later `p`, or only empty ones → NA).
+Other elements and text may come between (`p, div, p` and `p, h2, p` apply; a `p` nested in a
+later sibling does not count). One sentence (**obs**, real pages and cases 23*): the
+candidate's `textContent` (hidden text included, comments not) holds fewer than two runs of
+`. ! ? : ;`; a run of adjacent marks counts once (`One... Two?!` = 2 → NA, `One. Two` = 1,
+`3.14` = 1, `10:30 today.` = 2). `…`, `。` and full-width marks do not count. The next
+paragraph's sentences do not matter.
+**Check (observed):** compare the candidate with the **first later sibling `<p>`**, even an
+empty or hidden one (an empty one makes the length ratio infinite → pass). Styling: weight = computed
 font-weight (where the whole text is inside `<b>`/`<i>`/a sized span, the inner style counts),
 italic, size = font-size ratio. A margin is met when every property it names is exceeded:
 weight difference **strictly greater** than 150 (550 vs 400 does not count, 600 does); size
@@ -119,6 +126,11 @@ incomplete. Bold alone and italic alone never fail. A next paragraph equally sty
 | 7 | italic + 18.4px / 19px | P / V |
 | 8 | bold p last on page; bold p followed by bold p; bold followed by `<div>` | P, P, NA |
 | 9 | 24px `Heading text here` + `Short para here..` (L≈1) | I |
+| 10 | `One. Two.`; `One! Two?`; `Version 1.5 is here.`; 30px `One. Two.` + LONG | NA |
+| 11 | `One. Two`; `One... Two`; `One… Two。` + LONG | P |
+| 12 | 30px heading, `<div>`, LONG; heading, `<h2>`, LONG | V |
+| 13 | 30px heading, empty `<p>`, LONG; heading, `<div>`, `<p>Short</p>`, LONG | P |
+| 14 | heading followed by `<div>` holding LONG | NA |
 | 10 | 24px `Heading` + `Short paragraph!` (L≈0.44) | V |
 | 11 | 24px `Heading 12` + `Short paragraph!` (L≈0.63) | I |
 | 12 | 40px heading 11 chars + 10-char p (L 1.1) | P |
