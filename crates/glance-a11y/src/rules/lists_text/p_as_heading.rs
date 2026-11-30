@@ -1,7 +1,9 @@
 //! p-as-heading: a styled paragraph is not standing in for a heading (WCAG 1.3.1;
-//! experimental). Applies to a rendered `<p>` without a `role` attribute that has text and whose
-//! next element sibling is a `<p>` with text. all: p-as-heading compares the two paragraphs'
-//! styling. Each margin of option `margins` names some of `weight` (font-weight difference,
+//! experimental). Applies to a `<p>` in the accessibility tree without a `role` attribute whose `textContent` is
+//! not blank and holds at most one run of sentence punctuation (`.`, `!`, `?`, `:`, `;`; a second
+//! run makes it prose, not a heading), and that has a later `<p>` sibling with text (other
+//! elements may stand between). all: p-as-heading compares it with its next `<p>` sibling, text
+//! or not (an empty one gives an infinite length ratio). Each margin of option `margins` names some of `weight` (font-weight difference,
 //! strictly greater), `italic` (the candidate italic, the next not) and `size` (font-size ratio
 //! of whole pixels, strictly greater); a margin is met when all it names are. No margin met:
 //! pass. Otherwise the text length ratio candidate / next decides: above `passLength` pass, at
@@ -14,20 +16,27 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
+use crate::facts::at::is_hidden_for_at;
 use crate::facts::name::{collapse_whitespace, subtree_text, text_content};
-use crate::facts::visibility::is_hidden_for_everyone;
 use crate::host::Pseudo;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 use crate::style::FontStyle;
 
-fn next_element(page: &Page<'_>, n: NodeId) -> Option<NodeId> {
+/// The `<p>` siblings after (`forward`) or before `n`, nearest first.
+fn p_siblings(page: &Page<'_>, n: NodeId, forward: bool) -> Vec<NodeId> {
     let snap = page.snapshot();
-    let mut kids = snap
-        .children(snap.parent(n)?)
-        .filter(|&c| snap.is_element(c));
-    kids.by_ref().find(|&c| c == n)?;
-    kids.next()
+    let Some(parent) = snap.parent(n) else {
+        return Vec::new();
+    };
+    let kids: Vec<NodeId> = snap.children(parent).collect();
+    let at = kids.iter().position(|&c| c == n).unwrap_or(0);
+    let side: Vec<NodeId> = if forward {
+        kids[at + 1..].to_vec()
+    } else {
+        kids[..at].iter().rev().copied().collect()
+    };
+    side.into_iter().filter(|&c| snap.is_html(c, "p")).collect()
 }
 
 fn has_text(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
@@ -42,18 +51,31 @@ fn all_text(page: &Page<'_>, n: NodeId) -> String {
     collapse_whitespace(&s)
 }
 
+/// Maximal runs of sentence punctuation in `text` (observed set; `,` and `…` are not in it).
+fn punctuation_runs(text: &str) -> usize {
+    let is_stop = |c: char| matches!(c, '.' | '!' | '?' | ':' | ';');
+    let mut runs = 0;
+    let mut prev = false;
+    for c in text.chars() {
+        let stop = is_stop(c);
+        runs += usize::from(stop && !prev);
+        prev = stop;
+    }
+    runs
+}
+
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     let snap = page.snapshot();
-    if !snap.is_html(n, "p") || snap.attr(n, "role").is_some() || !has_text(page, n)? {
+    if !snap.is_html(n, "p") || snap.attr(n, "role").is_some() {
         return Ok(false);
     }
-    if is_hidden_for_everyone(page, n)? {
+    let text = all_text(page, n);
+    if text.is_empty() || punctuation_runs(&text) > 1 || is_hidden_for_at(page, n)? {
         return Ok(false);
     }
-    match next_element(page, n) {
-        Some(next) if snap.is_html(next, "p") => Ok(!all_text(page, next).is_empty()),
-        _ => Ok(false),
-    }
+    Ok(p_siblings(page, n, true)
+        .into_iter()
+        .any(|next| !all_text(page, next).is_empty()))
 }
 
 /// The deepest element that alone holds `p`'s text: descend while no direct text is
@@ -124,40 +146,52 @@ fn margin_met(m: &serde_json::Value, c: &Styling, n: &Styling) -> Result<bool, C
     Ok(met)
 }
 
+/// Whether any margin of option `margins` sets candidate `c` apart from paragraph `other`.
+fn any_margin(options: &CheckOptions, c: &Styling, other: &Styling) -> Result<bool, CheckError> {
+    let margins = options
+        .get("margins")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| CheckError::bad_options("p-as-heading", "margins is a list"))?;
+    let mut met = false;
+    for m in margins {
+        met |= margin_met(m, c, other)?;
+    }
+    Ok(met)
+}
+
 fn p_as_heading(
     page: &Page<'_>,
     n: NodeId,
     options: &CheckOptions,
 ) -> Result<CheckOutcome, CheckError> {
-    let next = next_element(page, n)
+    let next = *p_siblings(page, n, true)
+        .first()
         .ok_or_else(|| CheckError::new("Error", "p-as-heading: no next paragraph"))?;
-    let (c, other) = (styling(page, n)?, styling(page, next)?);
-    let margins = options
-        .get("margins")
-        .and_then(serde_json::Value::as_array)
-        .ok_or_else(|| CheckError::bad_options("p-as-heading", "margins is a list"))?;
-    let mut styled = false;
-    for m in margins {
-        styled |= margin_met(m, &c, &other)?;
-    }
-    if !styled {
+    let c = styling(page, n)?;
+    if !any_margin(options, &c, &styling(page, next)?)? {
         return Ok(CheckOutcome::bare(Tri::True));
     }
     let len = |x: NodeId| all_text(page, x).chars().count() as f64;
     let ratio = len(n) / len(next);
+    if ratio > number(options, "passLength")? {
+        return Ok(CheckOutcome::bare(Tri::True));
+    }
+    if ratio > number(options, "failLength")? {
+        return Ok(CheckOutcome::bare(Tri::Undefined));
+    }
     let quoted = page
         .snapshot()
         .ancestors(n)
         .any(|a| page.snapshot().is_html(a, "blockquote"));
-    Ok(CheckOutcome::bare(
-        if ratio > number(options, "passLength")? {
-            Tri::True
-        } else if ratio <= number(options, "failLength")? && !quoted {
-            Tri::False
-        } else {
-            Tri::Undefined
-        },
-    ))
+    let like_prev = match p_siblings(page, n, false).first() {
+        Some(&prev) => !any_margin(options, &c, &styling(page, prev)?)?,
+        None => false,
+    };
+    Ok(CheckOutcome::bare(if quoted || like_prev {
+        Tri::Undefined
+    } else {
+        Tri::False
+    }))
 }
 
 pub const P_AS_HEADING: Check = Check {
