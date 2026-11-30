@@ -17,11 +17,12 @@ use alloc::vec::Vec;
 use super::at::is_hidden_for_at;
 use super::cache::memo;
 use super::ids::idrefs;
+use super::visibility::is_hidden_for_everyone;
 use crate::host::HostError;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
-pub(crate) use content::content;
+pub(crate) use content::{content, is_inline_level};
 
 /// The flags of `accessibleText(el, options)` (both `false` for a plain name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +110,24 @@ pub fn labelledby_text(page: &Page<'_>, n: NodeId) -> Result<String, HostError> 
         skip: None,
     };
     Ok(collapse_whitespace(&join_refs(page, &refs, walk)?))
+}
+
+/// The text of `label` naming `control`: its accessible text with `control` skipped. Content
+/// hidden from assistive technology is included only when the label itself is not rendered
+/// (an `aria-hidden` label gives `""`, a `display:none` one its text).
+pub(crate) fn label_text_for(
+    page: &Page<'_>,
+    label: NodeId,
+    control: NodeId,
+) -> Result<String, HostError> {
+    let walk = Walk {
+        started: false,
+        in_control: false,
+        in_labelled_by: false,
+        include_hidden: is_hidden_for_everyone(page, label)?,
+        skip: Some(control),
+    };
+    Ok(collapse_whitespace(&element_text(page, label, walk)?))
 }
 
 /// The element's content only (name from content of the element itself, its own attributes
