@@ -4,19 +4,25 @@
 // frame with the context getFrameContexts gives for it, depth-first, `null` for a frame that
 // cannot be reached, and finishRun in a blank page holding only the engine.
 
+import { HELD, navigatesAway, stopScheduledNavigation, watchFailedFrames } from '../hold-navigation.mjs';
 import { wavFor } from './wav.mjs';
 
 const ORIGIN = 'http://main.test';
 
 /** Cases with `frames` (url -> html) or `served: true` are served over HTTP, so frame origins
- * are real and generated media (`/media/tone-<seconds>s.wav`, wav.mjs) can be fetched. */
+ * are real and generated media (`/media/tone-<seconds>s.wav`, wav.mjs) can be fetched. Either
+ * way a page that navigates itself keeps the document it loaded (hold-navigation.mjs). */
 export async function load(page, c) {
+  const frames = watchFailedFrames(page);
   if (c.frames === undefined && c.served !== true) {
     await page.setContent(c.html);
+    await frames.settled();
+    await stopScheduledNavigation(page);
     return;
   }
   const pages = { [`${ORIGIN}/`]: c.html, ...(c.frames ?? {}) };
   await page.route('**/*', (route) => {
+    if (navigatesAway(route.request())) return route.fulfill(HELD);
     const url = route.request().url();
     const body = pages[url];
     if (body !== undefined) return route.fulfill({ status: 200, contentType: 'text/html', body });
@@ -26,6 +32,7 @@ export async function load(page, c) {
       .then(() => route.fulfill({ status: 200, contentType: 'audio/wav', body: audio.body }));
   });
   await page.goto(`${ORIGIN}/`);
+  await frames.settled();
 }
 
 /** Children first, so every frame answers before the top window asks; `noEngine` lists the
