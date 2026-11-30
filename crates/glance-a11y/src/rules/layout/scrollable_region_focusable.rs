@@ -86,6 +86,14 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     if !snap.is_element(n) || NATIVE.iter().any(|t| snap.is_html(n, t)) {
         return Ok(false);
     }
+    // A media element's children (`track`, `source`) are never rendered and have no
+    // computed style to read.
+    if snap
+        .ancestors(n)
+        .any(|a| snap.is_html(a, "audio") || snap.is_html(a, "video"))
+    {
+        return Ok(false);
+    }
     let s = page.style(n, Pseudo::None)?;
     let (x, y) = (scrolls(s.overflow_x), scrolls(s.overflow_y));
     if !(x || y) || is_hidden_for_everyone(page, n)? || is_hidden_for_at(page, n)? {

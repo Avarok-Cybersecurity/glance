@@ -151,3 +151,28 @@ impl Overflow {
         }
     }
 }
+
+/// Values of FontStyle (open list).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FontStyle {
+    /// `normal`
+    Normal,
+    /// `italic`
+    Italic,
+    /// `oblique`
+    Oblique,
+    /// any value this table does not list
+    Other,
+}
+
+impl FontStyle {
+    /// Parses a computed value of `property`.
+    pub fn parse(_property: &'static str, v: &str) -> Result<Self, StyleParseError> {
+        match v {
+            "normal" => Ok(Self::Normal),
+            "italic" => Ok(Self::Italic),
+            "oblique" => Ok(Self::Oblique),
+            _ => Ok(Self::Other),
+        }
+    }
+}

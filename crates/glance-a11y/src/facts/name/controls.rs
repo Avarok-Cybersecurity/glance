@@ -12,6 +12,17 @@ use crate::snapshot::NodeId;
 
 const RANGE_ROLES: [&str; 5] = ["slider", "spinbutton", "scrollbar", "progressbar", "meter"];
 
+/// Roles whose element contributes a value, not a name, when embedded in a label or name.
+fn is_embedded_role(r: &str) -> bool {
+    matches!(r, "textbox" | "searchbox" | "combobox" | "listbox") || RANGE_ROLES.contains(&r)
+}
+
+/// True when `n` is an embedded control (a value-bearing widget). A label naming such a control
+/// skips it; a labelled button keeps its own name inside the label text.
+pub(crate) fn is_embedded_control(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    Ok(role(page, n)?.is_some_and(is_embedded_role))
+}
+
 /// The value of `n` when it is an embedded control; `None` otherwise.
 pub(crate) fn embedded_value(
     page: &Page<'_>,
@@ -19,7 +30,7 @@ pub(crate) fn embedded_value(
     walk: Walk,
 ) -> Result<Option<String>, HostError> {
     let snap = page.snapshot();
-    let Some(r) = role(page, n)? else {
+    let Some(r) = role(page, n)?.filter(|r| is_embedded_role(r)) else {
         return Ok(None);
     };
     let native_value = || snap.value(n).map(String::from);
@@ -38,13 +49,12 @@ pub(crate) fn embedded_value(
                     .is_some_and(|v| v.trim().eq_ignore_ascii_case("true"))
             })?),
         },
-        _ if RANGE_ROLES.contains(&r) => Some(
+        _ => Some(
             snap.attr(n, "aria-valuenow")
                 .map(|v| String::from(v.trim()))
                 .or_else(native_value)
                 .unwrap_or_default(),
         ),
-        _ => None,
     })
 }
 

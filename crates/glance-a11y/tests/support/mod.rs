@@ -5,6 +5,7 @@
 pub mod outcome;
 pub mod recorded;
 pub mod replay;
+pub mod rule_pages;
 pub mod rules;
 mod setters;
 pub mod style;

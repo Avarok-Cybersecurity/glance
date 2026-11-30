@@ -35,6 +35,8 @@ pub struct FactCache<'a> {
     pub(crate) block_text: Slots<crate::rules::layout::link_in_text_block::runs::Runs>,
     /// Visible positioned elements with their border boxes, in tree order.
     pub(crate) positioned: OnceCell<Vec<(NodeId, crate::host::Rect)>>,
+    pub(crate) id_groups: OnceCell<super::id_refs::IdGroups<'a>>,
+    pub(crate) referenced_ids: OnceCell<super::id_refs::RefSet<'a>>,
     pub(crate) modals: OnceCell<Vec<NodeId>>,
     pub(crate) owners: OnceCell<BTreeMap<NodeId, NodeId>>,
 }
@@ -53,6 +55,8 @@ impl FactCache<'_> {
             targets: OnceCell::new(),
             block_text: slots(n),
             positioned: OnceCell::new(),
+            id_groups: OnceCell::new(),
+            referenced_ids: OnceCell::new(),
             modals: OnceCell::new(),
             owners: OnceCell::new(),
         }

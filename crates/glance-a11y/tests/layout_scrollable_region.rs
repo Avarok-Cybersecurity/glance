@@ -95,3 +95,20 @@ fn small_overflow_and_content_in_view_are_not_tested() {
         "14px of overflow, text cut"
     );
 }
+
+#[test]
+fn a_media_elements_children_are_never_asked_for_a_style() {
+    let (mut b, body) = page(Some("en"));
+    let video = b.el(Some(body), "video", &[("controls", "")]);
+    let track = b.el(Some(video), "track", &[]);
+    let snap = b.build();
+    let mut host = ReplayHost::new();
+    for n in snap.nodes().filter(|&n| snap.is_element(n) && n != track) {
+        host.styles.insert(n.0, style(&[]));
+    }
+    let out = run_rule("scrollable-region-focusable", &snap, &mut host, &[]);
+    assert!(
+        nodes(&out).is_empty(),
+        "the rule is inapplicable, not errored"
+    );
+}

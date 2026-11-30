@@ -37,16 +37,19 @@ fn registry_matches_rules_json() {
 #[test]
 fn unknown_and_unimplemented_rules_are_errors() {
     assert!(RunOptions::for_rules(&["nope"]).is_err());
+    let Some(unimplemented) = RULES.iter().find(|m| !m.implemented).map(|m| m.id) else {
+        return;
+    };
     let (b, _) = page(Some("en"));
-    let opts = RunOptions::for_rules(&["area-alt"]).unwrap();
+    let opts = RunOptions::for_rules(&[unimplemented]).unwrap();
     let err = glance_a11y::run(&b.build(), &mut ReplayHost::new(), &opts).unwrap_err();
-    assert!(err.message.contains("area-alt"));
+    assert!(err.message.contains(unimplemented));
 }
 
 #[test]
 fn options_json_requires_every_field() {
     assert!(RunOptions::from_json(r#"{"rules":[]}"#).is_err());
-    let ok = r#"{"rules":[],"checks":{},"page":true,"initiator":true,"selectors":true,"ancestry":false,"xpath":false,"absolutePaths":false,"resultTypes":null}"#;
+    let ok = r#"{"rules":[],"checks":{},"page":true,"initiator":true,"inFocusOrder":true,"selectors":true,"ancestry":false,"xpath":false,"absolutePaths":false,"resultTypes":null}"#;
     assert!(RunOptions::from_json(ok).is_ok());
 }
 

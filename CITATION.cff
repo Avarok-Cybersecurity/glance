@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+type: software
+title: "glance"
+abstract: >-
+  An accessibility testing engine that is a drop-in replacement for axe-core 4.14.1. It
+  exposes the same window.axe interface, options and results object, and its results match
+  the reference's on a differential corpus of test pages. The page is read once into a
+  snapshot; the rules run over that snapshot in Rust compiled to WebAssembly.
+authors:
+  - given-names: "Thomas"
+    family-names: "Braun"
+version: "0.1.0"
+license: "MIT OR Apache-2.0"
+repository-code: "https://github.com/Avarok-Cybersecurity/glance"
+url: "https://glance.avarok.net/"
+keywords:
+  - "accessibility"
+  - "a11y"
+  - "wcag"
+  - "axe-core"
+  - "webassembly"
+  - "rust"
+  - "testing"

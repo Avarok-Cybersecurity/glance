@@ -90,7 +90,7 @@ pub struct StyleRow {
     /// computed `outline-color`
     pub outline_color: String,
     /// computed `font-style`
-    pub font_style: String,
+    pub font_style: FontStyle,
     /// computed `font-family`
     pub font_family: String,
 }
@@ -127,7 +127,7 @@ impl StyleRow {
             outline_style: String::from(values[22]),
             outline_width: String::from(values[23]),
             outline_color: String::from(values[24]),
-            font_style: String::from(values[25]),
+            font_style: FontStyle::parse("font-style", values[25])?,
             font_family: String::from(values[26]),
         })
     }

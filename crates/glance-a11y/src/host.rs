@@ -159,4 +159,15 @@ pub trait Host {
         scope: Option<NodeId>,
         out: &mut Vec<NodeId>,
     ) -> Result<(), HostError>;
+    /// Playback state of an `<audio>` or `<video>` element (after metadata preloading).
+    fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
+}
+
+/// A media element's playback facts: `duration` (seconds; NaN when unknown, infinite for a
+/// stream), `paused`, and `current_src` (the chosen source URL, fragment included).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MediaState {
+    pub duration: f64,
+    pub paused: bool,
+    pub current_src: String,
 }

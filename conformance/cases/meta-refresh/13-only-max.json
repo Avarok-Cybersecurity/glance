@@ -1,0 +1,12 @@
+{
+  "configure": {
+    "checks": [
+      {
+        "id": "meta-refresh",
+        "options": {
+          "maxDelay": 10
+        }
+      }
+    ]
+  }
+}

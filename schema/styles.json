@@ -26,7 +26,7 @@
     { "name": "outline-style", "field": "outline_style", "parse": "string" },
     { "name": "outline-width", "field": "outline_width", "parse": "string" },
     { "name": "outline-color", "field": "outline_color", "parse": "string" },
-    { "name": "font-style", "field": "font_style", "parse": "string" },
+    { "name": "font-style", "field": "font_style", "parse": "keyword", "enum": "FontStyle", "open": true, "keywords": ["normal", "italic", "oblique"] },
     { "name": "font-family", "field": "font_family", "parse": "string" }
   ]
 }
