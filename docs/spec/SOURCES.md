@@ -11,3 +11,30 @@ the reference's implementation, rule, check or locale source. Their individual s
 Black-box inputs were HTML pages written by the spec agents. The recorder,
 tools/blackbox/record.mjs, removes every human-readable string from the reference's output
 before it is recorded.
+
+## D. Integration fixtures chapter (`integration-fixtures.md`)
+
+Written 2026-11-29 by a fourth spec agent from public docs and issue/PR descriptions only. No
+file under `test/` (fixtures, expected-results JSON, harness or test source) and no file under
+`lib/` was opened. Directory names and entry counts under `test/integration/` came from the
+GitHub contents API listing; no listed file was fetched.
+
+| Source (version) | Used for |
+|---|---|
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/doc/code-submission-guidelines.md` | rules/full split, HTML+JSON pair, JSON keys, node reference format |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/doc/pull-request-checklist.md` | rules vs full, test scripts |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/doc/developer-guide.md` | test scripts, built bundle requirement, port 9876, full pages via webdriver |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/doc/rule-development.md` | iframe and shadow DOM fixture requirements |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/CONTRIBUTING.md` | `test:integration` and per-suite scripts |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/CHANGELOG.md` | history of integration HTML/JSON files |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/README.md` | background |
+| `https://api.github.com/repos/dequelabs/axe-core/contents/test/integration?ref=v4.14.1` (and `/rules`, `/full`) | subdirectory names, entry counts |
+| `https://api.github.com/repos/dequelabs/axe-core/git/refs/tags/v4.14.1` | tag commit hash |
+| `https://codeload.github.com/dequelabs/axe-core/tar.gz/refs/tags/v4.14.1` | tarball URL (HEAD only) |
+| `https://github.com/dequelabs/axe-core/pull/5121` (description, merged before v4.14.1) | Web Test Runner, preprocessing, root-document runs |
+| `https://github.com/dequelabs/axe-core/pull/1738` (description) | deprecated rules skipped |
+| `https://github.com/dequelabs/axe-core/pull/5414` (description, unmerged at retrieval) | `incomplete` group in rule fixtures |
+| `https://github.com/dequelabs/axe-core/pull/5415` (description, unmerged at retrieval) | helper `frames` pages, iframe paths |
+| `https://github.com/dequelabs/axe-core/pull/5540` (description) | "inapplicable integration fixture" wording |
+| `https://github.com/dequelabs/axe-core/issues/3561`, `/issues/4570` (descriptions) | full-page URLs on port 9876, nightly runs |
+| `https://github.com/dequelabs/axe-core/issues/5450` (description) | context only; a user's `runOnly` usage, not the harness |
