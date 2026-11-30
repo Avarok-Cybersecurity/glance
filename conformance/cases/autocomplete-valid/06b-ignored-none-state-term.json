@@ -1,0 +1,1 @@
+{"configure": {"checks": [{"id": "autocomplete-valid", "options": {"ignoredValues": []}}]}, "options": {"runOnly": ["autocomplete-valid"]}}

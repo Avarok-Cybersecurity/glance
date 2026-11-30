@@ -217,7 +217,12 @@ fn label_association_and_text() {
         );
         assert_eq!(implicit_label(p, img), Some(wrap));
         assert_eq!(implicit_label(p, dup), None);
-        assert_eq!(label_text(p, wrap).unwrap(), "Go Submit");
+        assert_eq!(
+            label_text(p, wrap, img).unwrap(),
+            "Go",
+            "the labelled control is skipped"
+        );
+        assert_eq!(label_text(p, wrap, dup).unwrap(), "Go Submit");
         assert_eq!(subtree_text(p, wrap).unwrap(), "Go Submit");
     });
 }

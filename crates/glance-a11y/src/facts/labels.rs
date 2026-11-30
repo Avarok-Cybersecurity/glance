@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use super::cache::LabelIndex;
 use super::ids::element_by_id;
-use super::name::{TextOptions, accessible_text};
+use super::name::label_text_for;
 use crate::host::HostError;
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -54,7 +54,7 @@ pub fn labels_of(page: &Page<'_>, n: NodeId) -> Vec<NodeId> {
     all
 }
 
-/// A label's own text: its accessible text, the controls it contains contributing theirs.
-pub fn label_text(page: &Page<'_>, label: NodeId) -> Result<String, HostError> {
-    accessible_text(page, label, TextOptions::NAME)
+/// A label's text as the label checks read it: the labelled control is skipped.
+pub fn label_text(page: &Page<'_>, label: NodeId, control: NodeId) -> Result<String, HostError> {
+    label_text_for(page, label, control)
 }
