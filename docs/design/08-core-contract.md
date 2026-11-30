@@ -69,6 +69,11 @@ pub trait Host {
 }
 ```
 
+`styles` sends the computed values as written by the page. An element Chrome computes no
+style for (the content of `<video>`/`<audio>`) sends every value empty, which parses as the
+explicit `StyleRow::uncomputed()` row; any other empty value is an error
+(docs/spec/concepts-visibility.md, "Elements with no computed style").
+
 `Page` memoises every answer, so a fact is fetched at most once per node per run. Facts
 needed by most rules on most nodes are moved into the eager snapshot when profiling shows
 the call overhead matters; the trait stays the boundary either way. Tests implement `Host`

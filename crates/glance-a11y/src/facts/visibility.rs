@@ -26,7 +26,9 @@ pub fn is_hidden_for_everyone(page: &Page<'_>, n: NodeId) -> Result<bool, HostEr
         return is_hidden_for_everyone(page, proxy);
     }
     let own = page.style(n, Pseudo::None)?;
-    Ok(own.visibility != Visibility::Visible || excluded(page, n)?)
+    // `hidden` and `collapse` hide; an element with no computed style is not hidden by it.
+    let hidden = matches!(own.visibility, Visibility::Hidden | Visibility::Collapse);
+    Ok(hidden || excluded(page, n)?)
 }
 
 /// True when the element and its whole subtree are skipped: `display: none` on it or a
@@ -114,6 +116,13 @@ fn select_of_option(page: &Page<'_>, n: NodeId) -> Option<NodeId> {
     snap.ancestors(n).find(|&a| snap.is_html(a, "select"))
 }
 
+/// False for an element with no computed style or with `display: contents`: it has no box of
+/// its own (Chrome reports 0x0 at the origin), so only its ancestors can put it off screen.
+pub fn has_own_box(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    let d = page.style(n, Pseudo::None)?.display;
+    Ok(!matches!(d, Display::Uncomputed | Display::Contents))
+}
+
 fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     if let Some(proxy) = area_proxy(page, n).or_else(|| select_of_option(page, n)) {
         return is_visible_on_screen(page, proxy);
@@ -123,7 +132,7 @@ fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     }
     let snap = page.snapshot();
     let own = page.border_box(n)?;
-    if before_origin(page, n, own)? {
+    if has_own_box(page, n)? && before_origin(page, n, own)? {
         return Ok(false);
     }
     for a in core::iter::once(n).chain(snap.ancestors(n)) {
@@ -183,13 +192,20 @@ fn inset_is_empty(clip_path: &str) -> bool {
         .is_some_and(|p| p >= 50.0)
 }
 
-/// An ancestor (or the element itself) with `overflow: hidden|clip` on an axis hides the
-/// element when the element lies wholly outside it on that axis, or when it has no extent on
-/// that axis (observed: an empty `<marquee>`, zero-high with hidden overflow, is not on screen).
+/// An ancestor (or the element itself) with `overflow: hidden` on an axis hides the element
+/// when the element lies wholly outside it on that axis, when the ancestor is under
+/// [`MIN_CLIP_EXTENT`] on that axis (observed: an empty `<marquee>`, zero-high with hidden
+/// overflow, is not on screen; blink/x-clip-tiny: 1.9px hides, 2px does not),
+/// or when the element's own box has no area (observed: blink/x-zero-area-in-hidden).
+/// `overflow: clip` does not hide here (observed: blink/x-overflow-clip).
+/// A box with hidden overflow narrower or lower than this (CSS px) shows nothing.
+const MIN_CLIP_EXTENT: f64 = 2.0;
+
 fn cuts_off(s: &StyleRow, a: Rect, own: Rect) -> bool {
-    let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
+    let clips = |o: Overflow| o == Overflow::Hidden;
+    let no_area = own.width <= 0.0 || own.height <= 0.0;
     let outside = |lo: f64, size: f64, alo: f64, asize: f64| {
-        asize <= 0.0 || lo > alo + asize || lo + size < alo
+        no_area || asize < MIN_CLIP_EXTENT || lo > alo + asize || lo + size < alo
     };
     (clips(s.overflow_x) && outside(own.x, own.width, a.x, a.width))
         || (clips(s.overflow_y) && outside(own.y, own.height, a.y, a.height))
