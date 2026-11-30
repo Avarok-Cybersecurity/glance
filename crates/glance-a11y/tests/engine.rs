@@ -49,7 +49,7 @@ fn unknown_and_unimplemented_rules_are_errors() {
 #[test]
 fn options_json_requires_every_field() {
     assert!(RunOptions::from_json(r#"{"rules":[]}"#).is_err());
-    let ok = r#"{"rules":[],"checks":{},"page":true,"initiator":true,"selectors":true,"ancestry":false,"xpath":false,"absolutePaths":false,"resultTypes":null}"#;
+    let ok = r#"{"rules":[],"checks":{},"page":true,"initiator":true,"inFocusOrder":true,"selectors":true,"ancestry":false,"xpath":false,"absolutePaths":false,"resultTypes":null}"#;
     assert!(RunOptions::from_json(ok).is_ok());
 }
 

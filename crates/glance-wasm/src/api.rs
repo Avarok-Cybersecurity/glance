@@ -2,6 +2,7 @@
 //! merged across frames, selectors of chosen rows, and the hidden-element filter for rules
 //! whose checks run in JS (js/src/api/, js/src/frames/).
 
+use glance_a11y::facts::at::is_hidden_for_at;
 use glance_a11y::facts::visibility::is_hidden_for_everyone;
 use glance_a11y::page::Page;
 use glance_a11y::snapshot::{NodeId, Snapshot};
@@ -27,9 +28,15 @@ pub fn paths(snapshot_bytes: &[u8], flags: &str, rows: &[u32]) -> Result<String,
     glance_a11y::select::paths_json(&snap, flags, rows).map_err(|e| JsError::new(&e.message))
 }
 
-/// One byte per row: 1 when the row is hidden for everyone (a rule's `excludeHidden` filter).
+/// One byte per row: 1 when the row is hidden for everyone (a rule's `excludeHidden` filter),
+/// or with `screen_reader` hidden from assistive technology (frames whose content is not tested).
 #[wasm_bindgen]
-pub fn hidden(snapshot_bytes: &[u8], rows: &[u32], host: &JsHost) -> Result<Vec<u8>, JsError> {
+pub fn hidden(
+    snapshot_bytes: &[u8],
+    rows: &[u32],
+    host: &JsHost,
+    screen_reader: bool,
+) -> Result<Vec<u8>, JsError> {
     let snap = snapshot(snapshot_bytes)?;
     let mut h = WasmHost(host);
     let page = Page::new(&snap, &mut h);
@@ -40,7 +47,13 @@ pub fn hidden(snapshot_bytes: &[u8], rows: &[u32], host: &JsHost) -> Result<Vec<
                     "hidden: row {r} is not in the snapshot"
                 )));
             }
-            is_hidden_for_everyone(&page, NodeId(r))
+            let n = NodeId(r);
+            let hidden = if screen_reader {
+                is_hidden_for_at(&page, n)
+            } else {
+                is_hidden_for_everyone(&page, n)
+            };
+            hidden
                 .map(u8::from)
                 .map_err(|e| JsError::new(&e.to_string()))
         })

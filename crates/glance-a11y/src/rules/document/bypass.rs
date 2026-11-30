@@ -1,5 +1,6 @@
 //! bypass: a page with links offers a way to skip repeated blocks (WCAG 2.4.1). Page level;
-//! applies to the root `<html>` of a page holding an `<a href>`. any: internal-link-present
+//! applies to the root `<html>` of a page holding an `<a href>`, and in a frame's document
+//! with or without links (observed in frame runs). any: internal-link-present
 //! (an `<a>` whose `href` is `#` and a non-empty fragment), header-present (a heading that
 //! assistive technology can reach; related: the headings), landmark (a reachable `main`;
 //! related: the mains). A check that finds nothing cannot tell, so the rule never fails: a
@@ -21,7 +22,7 @@ fn links<'p>(page: &'p Page<'_>) -> impl Iterator<Item = NodeId> + 'p {
 }
 
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
-    Ok(is_document_html(page, n) && links(page).next().is_some())
+    Ok(is_document_html(page, n) && (!page.initiator() || links(page).next().is_some()))
 }
 
 fn found(related: Vec<NodeId>) -> CheckOutcome {

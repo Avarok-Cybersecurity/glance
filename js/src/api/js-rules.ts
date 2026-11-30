@@ -37,7 +37,7 @@ function candidates(deps: JsRuleDeps, pass: CollectedPass, rule: EffectiveRule):
   const ctx = pass.collected.tables.nodes.ctx;
   let rows = querySelectorAll(tree.root, custom.selector).map((v) => v.row).filter((r) => ctx[r] === 1);
   if (custom.excludeHidden && rows.length > 0) {
-    const hidden = deps.engine.hidden(pass.packed, Uint32Array.from(rows), pass.host);
+    const hidden = deps.engine.hidden(pass.packed, Uint32Array.from(rows), pass.host, false);
     rows = rows.filter((_, i) => hidden[i] === 0);
   }
   const matches = custom.matches;

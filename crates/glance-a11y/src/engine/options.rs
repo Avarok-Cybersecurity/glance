@@ -49,6 +49,9 @@ pub struct RunOptions {
     pub page: bool,
     /// This window is the one the run started in; frames are tested with `false`.
     pub initiator: bool,
+    /// Every frame hosting this document is in the focus order (`true` in the window the run
+    /// started in, which no frame hosts).
+    pub in_focus_order: bool,
     pub selectors: bool,
     pub ancestry: bool,
     pub xpath: bool,
@@ -97,6 +100,7 @@ impl RunOptions {
             checks,
             page: true,
             initiator: true,
+            in_focus_order: true,
             selectors: true,
             ancestry: false,
             xpath: false,

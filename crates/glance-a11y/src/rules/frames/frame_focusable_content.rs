@@ -4,14 +4,11 @@
 //! negative `tabindex`. any: frame-focusable-content, which fails when the document holds an
 //! element in the sequential focus order other than a nested frame, and passes otherwise
 //! (nothing focusable, or only `tabindex=-1` and disabled elements). Data null.
-//!
-//! Pending: the core runs only one document and is not told whether its host frame is in the
-//! focus order, so the rule is not registered yet. [`applies_in`] takes that fact as an
-//! argument; once frame runs pass it to the core (the frame context's `focusable`, combined
-//! over ancestor frames), the rule's `applies` is `applies_in` with it.
+//! Whether the host frames are in the focus order comes from the run (the frame context's
+//! `focusable`, combined over ancestor frames by the API layer).
 
 use super::is_frame;
-use crate::engine::rule::{CheckError, CheckOptions, CheckOutcome, Tri};
+use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::focus::is_tabbable;
 use crate::page::Page;
 use crate::rules::document::is_document_html;
@@ -36,3 +33,17 @@ pub fn frame_focusable_content(
     }
     Ok(CheckOutcome::bare(Tri::True))
 }
+
+fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
+    Ok(applies_in(page, n, page.in_focus_order()))
+}
+
+pub const RULE: Rule = Rule {
+    id: "frame-focusable-content",
+    applies,
+    checks: &[Check {
+        id: "frame-focusable-content",
+        evaluate: frame_focusable_content,
+    }],
+    after: None,
+};

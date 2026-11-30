@@ -1,5 +1,6 @@
 // Loads conformance/cases/<rule>/<name>.html, each with an optional <name>.json sidecar
-// { configure?, context?, options?, rules?, frames? } used in the per-rule modes. `rules` names the
+// { configure?, context?, options?, rules?, frames?, served? } used in the per-rule modes (`served`:
+// load over HTTP even without frames, for generated media). `rules` names the
 // rules a directory that is not a rule id (frames/) runs; `frames` maps URLs to the HTML served
 // for them, so a case can hold same-origin and cross-origin frames. conformance/cases/facts/ is
 // not a rule: it holds pages recorded for the core's facts tests (crates/glance-a11y/tests/

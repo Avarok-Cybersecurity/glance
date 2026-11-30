@@ -1,6 +1,7 @@
 //! Media rules (docs/spec/rules-structure-media-media.md).
 
 pub mod audio_caption;
+pub mod no_autoplay_audio;
 pub mod video_caption;
 
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Tri};

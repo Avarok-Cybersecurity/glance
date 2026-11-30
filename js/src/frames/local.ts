@@ -62,6 +62,8 @@ export interface LocalRequest {
   split: SplitContext;
   /** This window is the one the run started in (not a frame tested for a parent). */
   initiator: boolean;
+  /** Every frame hosting this window is in the focus order. */
+  inFocusOrder: boolean;
   rules: readonly EffectiveRule[];
   flags: PathFlags;
   elementRef: boolean;
@@ -76,28 +78,32 @@ function rests(doc: Document, items: readonly FrameItem[], el: Element): unknown
   return items.filter((f) => selectFrames(doc, f.frame).includes(el)).map((f) => f.rest);
 }
 
-export function frameContext(el: Element, include: unknown[], exclude: unknown[], whole: boolean): FrameContext {
+/** `hosted`: this window's own host frames are all in the focus order. */
+export function frameContext(el: Element, include: unknown[], exclude: unknown[], whole: boolean, hosted: boolean): FrameContext {
   const box = el.getBoundingClientRect();
   return {
     include: whole ? [] : include,
     exclude,
     initiator: false,
-    focusable: (el as HTMLElement).tabIndex >= 0,
+    focusable: hosted && (el as HTMLElement).tabIndex >= 0,
     size: { width: box.width, height: box.height },
     page: whole,
   };
 }
 
 /** Frames to test: frame elements in context and frames a frame selector names, leaving out
- * frames hidden for everyone (their content is not tested; observed in the differential suite). */
-export function frameTargets(doc: Document, split: SplitContext, c: Collected, hidden: (rows: number[]) => Uint8Array): FoundFrame[] {
+ * frames hidden from assistive technology, `aria-hidden` included (their content is not tested
+ * and frame-tested does not apply; observed in the differential suite). */
+export function frameTargets(
+  doc: Document, split: SplitContext, c: Collected, hidden: (rows: number[]) => Uint8Array, hosted: boolean,
+): FoundFrame[] {
   const out: FoundFrame[] = [];
   c.nodes.forEach((n, row) => {
     if (!isFrame(n)) return;
     const whole = c.tables.nodes.ctx[row] === 1;
     const include = rests(doc, split.frameIncludes, n);
     if (!whole && include.length === 0) return;
-    out.push({ row, element: n, context: frameContext(n, include, rests(doc, split.frameExcludes, n), whole), whole });
+    out.push({ row, element: n, context: frameContext(n, include, rests(doc, split.frameExcludes, n), whole, hosted), whole });
   });
   if (out.length === 0) return out;
   const h = hidden(out.map((f) => f.row));
@@ -130,6 +136,7 @@ export async function localPass(deps: LocalDeps, req: LocalRequest, timer: Phase
     checks: Object.fromEntries(toCore.flatMap((r) => (r.builtin?.checks ?? []).map((c) => [c.id, deps.config.checkSettings(c.id)]))),
     page: req.split.resolved.page,
     initiator: req.initiator,
+    inFocusOrder: req.inFocusOrder,
     ...req.flags,
     resultTypes: null,
   };
@@ -139,7 +146,7 @@ export async function localPass(deps: LocalDeps, req: LocalRequest, timer: Phase
   const jsRules = req.rules.filter((r) => r.layer === 'js' && (r.builtin === null || evaluated.has(r.id)));
   const fromJs = new Map((await deps.jsRules(pass, jsRules, evaluated, req.split.resolved.page)).map((r) => [r.id, r]));
 
-  const found = frameTargets(doc, req.split, collected, (rows) => engine.hidden(packed, Uint32Array.from(rows), host));
+  const found = frameTargets(doc, req.split, collected, (rows) => engine.hidden(packed, Uint32Array.from(rows), host, true), req.inFocusOrder);
   const specs = spec(found.map((f) => f.row));
   const all: FrameTarget[] = found.map((f, i) => ({ element: f.element, context: f.context, spec: specs[i] as NodeSpec }));
   const inContext = all.filter((_, i) => found[i]?.whole === true);

@@ -102,7 +102,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `document-title` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `duplicate-id-aria` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `form-field-multiple-labels` | moderate | yes | planned |  |
-| `frame-focusable-content` | serious | yes | planned |  |
+| `frame-focusable-content` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `frame-tested` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `frame-title-unique` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `frame-title` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
@@ -122,7 +122,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `meta-refresh` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `meta-viewport` | moderate | yes | planned |  |
 | `nested-interactive` | serious | yes | planned |  |
-| `no-autoplay-audio` | moderate | yes | planned |  |
+| `no-autoplay-audio` | moderate | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `object-alt` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `p-as-heading` | serious | no | **same** | differential suite: 100%; ACT cases not run yet |
 | `role-img-alt` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |

@@ -2,9 +2,9 @@
 //! `<frame>` with a `title` that is not blank, when assistive technology can reach them
 //! (`aria-label` does not count; presentational frames do). none: unique-frame-title, whose
 //! data is the normalised title (lower-cased, white space collapsed and trimmed). The check
-//! cannot tell when another applicable frame of the same document has the same normalised
-//! title, so every frame of such a group needs review; it never fails. Frames of other
-//! documents (nested frames) take part once frame runs combine results (pending).
+//! cannot tell when another applicable frame, in this document or any other frame of the run,
+//! has the same normalised title, so every frame of such a group needs review; it never fails.
+//! That comparison is the check's `after` step, run where partial results are finished.
 
 use alloc::string::String;
 
@@ -32,18 +32,11 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     Ok(is_frame(page, n) && titled(page, n).is_some() && !is_hidden_for_at(page, n)?)
 }
 
+/// Unique on its own: frames are compared by the check's `after` step where results from
+/// every frame are finished (js/src/frames/builtin-after.ts).
 fn unique(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOutcome, CheckError> {
     let own = titled(page, n).unwrap_or_default();
-    let snap = page.snapshot();
-    let mut shared = false;
-    for other in snap.nodes().filter(|&o| o != n && snap.in_context(o)) {
-        if titled(page, other).as_ref() == Some(&own) && applies(page, other)? {
-            shared = true;
-            break;
-        }
-    }
-    let result = if shared { Tri::Undefined } else { Tri::False };
-    Ok(CheckOutcome::with_data(result, Value::String(own)))
+    Ok(CheckOutcome::with_data(Tri::False, Value::String(own)))
 }
 
 pub const RULE: Rule = Rule {

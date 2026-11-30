@@ -7,7 +7,7 @@ use glance_a11y::engine::rule::Tri;
 use glance_a11y::rules::frames::frame_focusable_content::{applies_in, frame_focusable_content};
 use glance_a11y::snapshot::NodeId;
 use serde_json::{Value, json};
-use support::rules::check_page;
+use support::rules::{check_page, check_page_with};
 use support::{Builder, ReplayHost, page, with_page};
 
 fn frame(b: &mut Builder, body: NodeId, attrs: &[(&str, &str)]) -> NodeId {
@@ -62,7 +62,8 @@ fn frame_title_unique_cases() {
         frame(b, body, &[("title", "Map A")]);
         frame(b, body, &[("title", " map  a ")]);
     });
-    assert_eq!(r, "cantTell");
+    // Grouping by title is the after step at finish (js/src/frames/builtin-after.ts).
+    assert_eq!(r, "passed");
     assert_eq!(n.len(), 2);
     assert_eq!(n[0].data("unique-frame-title"), json!("map a"));
     let (r, _) = check_page("frame-title-unique", |b, body, _| {
@@ -123,4 +124,35 @@ fn frame_focusable_content_core() {
         frame(b, body, &[]);
     };
     assert_eq!(focusable_content(false, nested), (true, Some(Tri::True)));
+}
+
+#[test]
+fn frame_focusable_content_follows_the_run() {
+    let link = |b: &mut Builder, body: NodeId, _: &mut support::ReplayHost| {
+        let a = b.el(Some(body), "a", &[("href", "#x")]);
+        b.text(a, "x");
+    };
+    let (r, _) = check_page("frame-focusable-content", link);
+    assert_eq!(r, "inapplicable");
+    let (r, n) = check_page_with("frame-focusable-content", link, |o| {
+        o.initiator = false;
+        o.in_focus_order = false;
+    });
+    assert_eq!((r.as_str(), n.len()), ("failed", 1));
+}
+
+#[test]
+fn bypass_applies_in_frames_without_links() {
+    let (r, _) = check_page("bypass", |b, body, _| {
+        b.el(Some(body), "p", &[]);
+    });
+    assert_eq!(r, "inapplicable");
+    let (r, _) = check_page_with(
+        "bypass",
+        |b, body, _| {
+            b.el(Some(body), "p", &[]);
+        },
+        |o| o.initiator = false,
+    );
+    assert_eq!(r, "cantTell");
 }

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use glance_a11y::host::{Host, HostError, Pseudo, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{Host, HostError, MediaState, Pseudo, Rect, ScrollBox, Viewport};
 use glance_a11y::snapshot::NodeId;
 use glance_a11y::style::{STYLE_PROPERTIES, StyleRow};
 use serde::Deserialize;
@@ -22,6 +22,7 @@ pub struct ReplayHost {
     pub default_style: Option<StyleRow>,
     pub boxes: BTreeMap<u32, Rect>,
     pub viewport: Viewport,
+    pub media: BTreeMap<u32, MediaState>,
     pub calls: usize,
 }
 
@@ -76,6 +77,7 @@ impl ReplayHost {
             default_style: None,
             boxes: BTreeMap::new(),
             viewport,
+            media: BTreeMap::new(),
             calls: 0,
         }
     }
@@ -154,6 +156,13 @@ impl Host for ReplayHost {
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         self.calls += 1;
         Ok(self.viewport)
+    }
+    fn media(&mut self, node: NodeId) -> Result<MediaState, HostError> {
+        self.calls += 1;
+        self.media
+            .get(&node.0)
+            .cloned()
+            .ok_or_else(|| HostError::new("media", format!("no media state for row {}", node.0)))
     }
 }
 
