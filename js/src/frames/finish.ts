@@ -63,9 +63,12 @@ export function mergeSpec(prefix: readonly NodeSpec[], s: NodeSpec): NodeSpec {
 }
 
 function placedNode(p: Placed, n: PartialNode): PartialNode {
+  const frameTested = n.all.some((c) => c.id === FRAME_TESTED);
+  // The top window's own nodes need no prefix (mergeSpec is the identity), so stay as they are.
+  if (p.prefix.length === 0 && !frameTested) return n;
   const fix = (cs: PartialNode['any']): PartialNode['any'] =>
     cs.map((c) => ({ ...c, relatedNodes: c.relatedNodes.map((r) => mergeSpec(p.prefix, r)) }));
-  const own = n.all.some((c) => c.id === FRAME_TESTED) ? settleFrameTested(n, p.partial.frames, p.tested) : n;
+  const own = frameTested ? settleFrameTested(n, p.partial.frames, p.tested) : n;
   return { any: fix(own.any), all: fix(own.all), none: fix(own.none), node: mergeSpec(p.prefix, own.node) };
 }
 
@@ -99,7 +102,7 @@ export function finishRaw(deps: FinishDeps, partials: unknown, resultTypes: stri
     for (const r of p.partial.results) {
       const m = merged.get(r.id) ?? { nodes: [], first: r };
       if (m.first.error === undefined && r.error !== undefined) m.first = r;
-      m.nodes.push(...r.nodes.map((n) => placedNode(p, n)));
+      for (const n of r.nodes) m.nodes.push(placedNode(p, n));
       merged.set(r.id, m);
     }
   }

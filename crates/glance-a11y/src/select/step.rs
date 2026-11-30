@@ -74,6 +74,14 @@ pub fn step(snap: &Snapshot, ix: &Index<'_>, n: NodeId) -> Compound {
     c
 }
 
+/// A positioned step as targets use it: its CSS, written once, and an id shared by every
+/// step with the same CSS in the run, so chains compare by ids.
+pub struct Step {
+    pub c: Compound,
+    pub css: String,
+    pub id: u32,
+}
+
 /// The step with `:nth-child` added when a DOM sibling also matches it.
 pub fn positioned(snap: &Snapshot, ix: &Index<'_>, n: NodeId) -> Compound {
     let mut c = step(snap, ix, n);

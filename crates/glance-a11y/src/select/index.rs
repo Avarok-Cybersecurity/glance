@@ -85,14 +85,17 @@ impl<'a> Index<'a> {
             *self.classes.entry(c).or_default() += 1;
             self.by_class.entry((root, c)).or_default().push(n);
         }
-        for (name, value) in snap.attrs(n) {
-            self.by_attr.entry((root, name, value)).or_default().push(n);
-            if let Some(t) = tail(value) {
-                self.by_tail.entry((root, name, t)).or_default().push(n);
-            }
+        // Only attributes a step can name are indexed: `[name=v]` steps come from usable
+        // attributes and match only equal (so usable) values; `[name$=v]` steps match values
+        // visible to uniqueness checks (feature.rs).
+        for (name, value) in snap.attrs(n).filter(|(k, _)| feature::usable_name(k)) {
             if feature::usable(name, value) {
+                self.by_attr.entry((root, name, value)).or_default().push(n);
                 let (op, v) = feature::of(name, value);
                 *self.feats.entry((name, op, v)).or_default() += 1;
+            }
+            if let Some(t) = tail(value).filter(|_| feature::visible(name, value)) {
+                self.by_tail.entry((root, name, t)).or_default().push(n);
             }
         }
     }

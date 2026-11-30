@@ -95,8 +95,14 @@ impl Snapshot {
         })
     }
 
+    /// Compares names only; the value is read for the matching attribute alone.
     pub fn attr(&self, n: NodeId, name: &str) -> Option<&str> {
-        self.attrs(n).find(|(k, _)| *k == name).map(|(_, v)| v)
+        let start = self.tables.nodes.attr_start[n.idx()] as usize;
+        let end = start + self.tables.nodes.attr_count[n.idx()] as usize;
+        let a = &self.tables.attrs;
+        (start..end)
+            .find(|&i| self.strings.get(a.name[i]) == name)
+            .map(|i| self.strings.get(a.value[i]))
     }
 
     /// What the element's exposed ElementInternals hold, as (name, value): `role` and ARIA

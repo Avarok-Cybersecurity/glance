@@ -114,13 +114,18 @@ impl Complex {
     }
 
     pub fn to_css(&self) -> String {
-        let mut out = String::new();
-        for (i, part) in self.0.iter().enumerate() {
-            if i > 0 {
-                out.push_str(" > ");
-            }
-            part.write(&mut out);
-        }
-        out
+        chain_css(&self.0)
     }
+}
+
+/// Compounds joined by child combinators, as CSS.
+pub fn chain_css(parts: &[Compound]) -> String {
+    let mut out = String::new();
+    for (i, part) in parts.iter().enumerate() {
+        if i > 0 {
+            out.push_str(" > ");
+        }
+        part.write(&mut out);
+    }
+    out
 }
