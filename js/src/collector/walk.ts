@@ -6,6 +6,7 @@ import {
   createTables, readDocument, readElementProps, readTextProps,
   type Tables,
 } from '../generated/snapshot.js';
+import type { ReadInternals } from './internals.js';
 import { SiblingIndex } from './siblings.js';
 import { Interner } from './strings.js';
 
@@ -48,7 +49,8 @@ function flatChildren(n: Node, out: Node[]): void {
   }
 }
 
-export function collect(doc: Document, ctx: ContextSets): Collected {
+/** `internals` reads what each element's ElementInternals expose (collector/internals.ts). */
+export function collect(doc: Document, ctx: ContextSets, internals: ReadInternals): Collected {
   const t = createTables();
   const s = new Interner();
   const nodes: Node[] = [];
@@ -97,6 +99,11 @@ export function collect(doc: Document, ctx: ContextSets): Collected {
       t.attrs.value.push(s.intern(a.value));
     }
     nd.attrCount.push(el.attributes.length);
+    for (const [name, value] of internals(el)) {
+      t.internals.node.push(row);
+      t.internals.name.push(s.intern(name));
+      t.internals.value.push(s.intern(value));
+    }
     const domParent = el.parentElement === null ? undefined : rows.get(el.parentElement);
     nd.domParent.push(domParent ?? NONE);
     const pos = siblings.of(el);
