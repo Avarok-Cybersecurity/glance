@@ -163,3 +163,74 @@ log its choice):
 - The docs path in one place says `tests/integration`; the repository path is `test/integration`.
 - Related reference suites (ACT mapping, APG) exist under `test/` but are separate from the
   integration fixtures and not covered here.
+
+## 6. Running fixtures: page setup and options (gap G1)
+
+Answers to G1 (`docs/design/04-proof.md` §4.3), from public docs, PR prose and black-box runs of
+axe-core 4.14.1 in pages we wrote (Playwright Chromium; sources in `SOURCES.md` §F). Probe pages
+for implemented rules are differential cases; their paths are given as "case".
+
+**(a) ElementInternals.** The reference reads ARIA semantics from custom elements' internals by
+default since 4.13.0 (changelog #5284; before that it was opt-in). It cannot reach internals
+through the platform, so a page must expose them: a global `WeakMap` `globalThis._elementInternals`
+keyed by element, or a property `_internals`, `internals` or `internals_`, or a symbol described
+`internals` or `privateInternals` (`doc/element-internals.md`); a symbol from `Symbol.for` works
+too (obs). Internals held only in a private field are invisible (obs). Alternatively a harness
+can hand the data in with `axe.externalAPIs({ getElementInternals })` (`api-frames.md`); then the
+engine trusts that data alone, and it applies even to elements that were never defined (obs).
+The element-internals doc still says only `role` is used; 4.13.0 added ARIA properties (changelog
+#5163-#5172), and the black-box runs confirm both. Observed per rule, with internals exposed by a
+discoverable property, versus the same markup with a private field:
+
+| Rule | Effect of exposed internals (obs) | Case |
+|---|---|---|
+| `list` | a child whose internals role is `listitem` counts as a list item | `list/33-internals-children` |
+| `listitem` | a parent whose internals role is `list` satisfies the item | `listitem/17-internals-parent` |
+| `aria-required-parent` | a `[role]` child passes inside an internals-role parent; a child whose role is only internal is not judged | `aria-required-parent/34-internals-parent` |
+| `aria-required-children` | an internals-role child is an allowed owned child; a parent whose role is only internal is not judged | `aria-required-children/53-internals-child` |
+| `aria-required-attr` | a required state set on internals (`ariaChecked`) satisfies a `[role]` element; an element whose role is only internal is not judged | `aria-required-attr/55-internals-props` |
+| `aria-allowed-attr` | the internals role decides which attributes are allowed | `aria-allowed-attr/41-internals-role` |
+| `aria-valid-attr-value` | internals `ariaExpanded="false"` lets `aria-controls` name a missing id | `aria-valid-attr-value/42-internals-expanded` |
+| `heading-order` | internals `ariaLevel` sets a `role=heading` element's level | page below |
+| `target-size` | an internals widget role makes a custom element a target and a neighbour | page below |
+
+Related, without internals: a custom element (valid custom-element name, defined or not) with no
+role and a non-global ARIA attribute is `incomplete` for `aria-allowed-attr`, where a `div` is a
+violation (case `aria-allowed-attr/42-custom-element-no-role`).
+
+**(b) Options that make results depend on more than the page.** From `doc/API.md`,
+`doc/check-options.md`, `doc/external-apis.md` and `options-run.md`: `axe.configure` (rule and
+check options such as `target-size.minSize`, `target-offset.minOffset`, standards objects, rule
+enabling), run options `runOnly`/`rules`, `iframes`, `frameWaitTime`, `preload`, and
+`axe.externalAPIs` (internals). `selectors`, `ancestry`, `xpath`, `absolutePaths` and
+`elementRef` change only the shape of each node, never which nodes are in which group (obs,
+`options-run.md`). Of these, only `externalAPIs` and `configure` can turn the ten fixtures'
+expected outcomes on or off; nothing public says which, if any, the reference's harness calls.
+
+**(c) Context.** `doc/context.md` describes includes, excludes, frames and shadow DOM, and says
+nothing about fixture containers. The context counts as the whole page only when it is the
+document (`options-context.md`); `html`, `head` and `body` are judged only when in context.
+
+**(d) Page-level rules.** Both read the page beyond the context (obs, pages below):
+`heading-order` judges an in-context heading against headings outside it (an `h1` before a
+container holding an `h3` makes the `h3` a violation; without the `h1` it passes), and orders
+headings in frames by their frame's position (an `h4` in a frame between an `h1` and an `h2`
+fails). `target-size` counts an out-of-context target as a neighbour or overlap (a 10x10 target
+fails beside an out-of-context target 2 px away and passes alone). So content the harness page
+holds outside the fixture could change these two rules; our wrapper holds none.
+
+Pages for (d) and the last two rows of (a) (rules glance has not built, so not cases):
+`<h1>` outside `<div id=fixture><h3><h4></div>`, run on `#fixture`; `<h1>`, `<iframe>` whose
+document holds `<h4>`, `<h2>`; `<x-h role=heading>` whose internals set `ariaLevel` 4 after an
+`<h1>` (violation; level 2 without internals); absolutely placed 10x10 buttons beside a custom
+element whose internals role is `button`, exposed (violation) or private (pass).
+
+Conclusion. All ten fixtures stay unexplained by anything public, so they are recorded as
+depending on the reference's own harness (`docs/COMPAT.md`). Three of them expect ids
+containing `internal`, and every one of the ten moves in the direction the rows above move when internals
+are not exposed (an expected pass or incomplete node lands in another group; an expected violation
+is not reported). That fits a harness that defines the elements or supplies their internals before
+the run, but it is not shown. Ruled out under our runner: no fixture page raised an error or
+requested a missing script (CI 404 log), and the probes listed in §4.3.
+PR prose says the reference's tests gained shared helpers for element internals (#5080, #5099);
+what they do is not public, and glance's runner must not imitate an unpublished harness.

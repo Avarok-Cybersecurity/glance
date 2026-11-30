@@ -39,6 +39,14 @@ only the globals (case 6). Elements without a role attribute use their implicit 
 rules-aria-tables-elements.md §1 (for example an `<input type=email>` is a textbox, so
 `aria-expanded` fails, case 12).
 
+Custom elements (**obs**, differential cases `aria-allowed-attr/41-internals-role`,
+`42-custom-element-no-role`): an element with a valid custom-element name, defined or not, that
+has no role attribute and no ElementInternals role makes a non-global attribute **incomplete**,
+not a violation; the `aria-allowed-attr` check's data is then `{values: ['name="value"', ...]}`
+with no `messageKey`. A `role` attribute on it, or an internals role the page exposes
+(`api-frames.md` § externalAPIs), is the effective role as usual (`aria-checked` on an internals
+`button` is a violation, `aria-pressed` passes).
+
 ### Outcome
 - V when `aria-allowed-attr` or `aria-allowed-attr-elm` fails (impact critical).
 - I when only `aria-no-deprecated-attr` fails (impact critical reported).

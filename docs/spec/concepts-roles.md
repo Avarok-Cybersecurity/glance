@@ -11,7 +11,10 @@ roles and attributes are in `concepts-aria-tables.md`.
    conflict resolution.
 2. Otherwise its implicit (native) role from the table below; `null` when HTML gives none.
 3. A custom element exposing ElementInternals `role` (`api-frames.md` § externalAPIs) uses that
-   as its implicit role.
+   as its implicit role. Rules that select elements by a `role` attribute (`aria-required-attr`,
+   the element side of `aria-required-parent`/`-children`) do not judge an element whose role
+   is only internal; it still counts as another element's parent or owned child (**obs**,
+   `integration-fixtures.md` §6).
 
 ### The `role` attribute
 

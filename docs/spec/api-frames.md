@@ -131,12 +131,18 @@ Supplies data the engine cannot gather itself (for example from an isolated exte
 (The key is `getElementInternals`, as in the type declarations; the prose docs' `elementInternals`
 key is ignored, **obs**.) `getElementInternals()` returns a promise of
 `[{ ancestry, internals: { role?: string, <idref prop>: { type: 'HTMLElement', value: selector },
-<idrefs prop>: { type: 'NodeList', value: [selector] } } }]`. Only `internals.role` is used in
-4.14.1 (docs). When set, the engine uses only this data. `elementInternalsTimeout` (ms, default
+<idrefs prop>: { type: 'NodeList', value: [selector] } } }]`. The docs say only `internals.role`
+is used, but 4.14.1 also uses ARIA properties: `ariaExpanded` and `ariaChecked` supplied this way
+change `aria-valid-attr-value` and `aria-required-attr`, and the data applies even to elements
+never defined as custom elements (**obs**, `integration-fixtures.md` §6). When set, the engine uses only this data. `elementInternalsTimeout` (ms, default
 1000) bounds the wait; on timeout `run` rejects with `Timeout called for elementInternals`; if the
 promise rejects, `run` rejects with that error (**obs**). `externalAPIs({})` clears both.
 
 Without `externalAPIs`, custom elements expose internals to the engine by the community protocol:
 a global `WeakMap` `globalThis._elementInternals` keyed by element, or a property `_internals`,
 `internals`, `internals_`, or symbol `Symbol('internals')` / `Symbol('privateInternals')` on the
-element (docs). The internals' `role` then acts as the element's implicit role.
+element (docs), or a symbol made with `Symbol.for('internals')` (**obs**); internals kept only in
+a private field are not found (**obs**). The internals' `role` then acts as the element's implicit
+role, and its ARIA properties (`ariaChecked`, `ariaExpanded`, `ariaLevel`, …) act like the
+matching attributes where an attribute is absent (**obs**; per-rule table in
+`integration-fixtures.md` §6). On by default since 4.13.0 (changelog #5284).

@@ -68,7 +68,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | Rule | Impact | Default | Status | Notes |
 |---|---|---|---|---|
 | `area-alt` | critical | yes | **same** | differential suite: every case agrees; ACT c487ae: departures in COMPAT-ACT.md |
-| `aria-allowed-attr` | critical | yes | **same** | differential suite: every case agrees; ACT 5c01ea: departures in COMPAT-ACT.md |
+| `aria-allowed-attr` | critical | yes | **differs** | differential suite: 15 known differences on 2 cases (conformance/differential/known.json, see Known differences); ACT 5c01ea: departures in COMPAT-ACT.md |
 | `aria-braille-equivalent` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-command-name` | serious | yes | **same** | differential suite: every case agrees; ACT 97a4e1: departures in COMPAT-ACT.md |
 | `aria-conditional-attr` | serious | yes | **same** | differential suite: every case agrees; ACT 5c01ea: departures in COMPAT-ACT.md |
@@ -79,15 +79,15 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `aria-meter-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-progressbar-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-prohibited-attr` | serious | yes | **same** | differential suite: every case agrees; ACT 5c01ea: departures in COMPAT-ACT.md |
-| `aria-required-attr` | critical | yes | **same** | differential suite: every case agrees; ACT 4e8ab6: departures in COMPAT-ACT.md |
-| `aria-required-children` | critical | yes | **same** | differential suite: every case agrees; ACT bc4a75, ff89c9: departures in COMPAT-ACT.md |
-| `aria-required-parent` | critical | yes | **same** | differential suite: every case agrees; ACT ff89c9: departures in COMPAT-ACT.md |
+| `aria-required-attr` | critical | yes | **differs** | differential suite: 4 known differences on 2 cases (conformance/differential/known.json, see Known differences); ACT 4e8ab6: departures in COMPAT-ACT.md |
+| `aria-required-children` | critical | yes | **differs** | differential suite: 3 known differences on 1 case (conformance/differential/known.json, see Known differences); ACT bc4a75, ff89c9: departures in COMPAT-ACT.md |
+| `aria-required-parent` | critical | yes | **differs** | differential suite: 3 known differences on 1 case (conformance/differential/known.json, see Known differences); ACT ff89c9: departures in COMPAT-ACT.md |
 | `aria-roledescription` | serious | no | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-roles` | critical | yes | **same** | differential suite: every case agrees; ACT 674b10: departures in COMPAT-ACT.md |
 | `aria-tab-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-toggle-field-name` | serious | yes | **same** | differential suite: every case agrees; ACT e086e5: departures in COMPAT-ACT.md |
 | `aria-tooltip-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
-| `aria-valid-attr-value` | critical | yes | **same** | differential suite: every case agrees; ACT 6a7281: departures in COMPAT-ACT.md |
+| `aria-valid-attr-value` | critical | yes | **differs** | differential suite: 3 known differences on 1 case (conformance/differential/known.json, see Known differences); ACT 6a7281: departures in COMPAT-ACT.md |
 | `aria-valid-attr` | critical | yes | **same** | differential suite: every case agrees; ACT 5f99a7: departures in COMPAT-ACT.md |
 | `audio-caption` | critical | no | **same** | differential suite: every case agrees; ACT 2eb176, afb423: departures in COMPAT-ACT.md |
 | `autocomplete-valid` | serious | yes | **same** | differential suite: every case agrees; ACT 73f2c2: departures in COMPAT-ACT.md |
@@ -116,12 +116,12 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `label` | critical | yes | **same** | differential suite: every case agrees; ACT e086e5: departures in COMPAT-ACT.md |
 | `link-in-text-block` | serious | yes | planned |  |
 | `link-name` | serious | yes | **same** | differential suite: every case agrees; ACT c487ae: departures in COMPAT-ACT.md |
-| `list` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
-| `listitem` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
+| `list` | serious | yes | **differs** | differential suite: 18 known differences on 1 case (conformance/differential/known.json, see Known differences); no ACT rule |
+| `listitem` | serious | yes | **differs** | differential suite: 6 known differences on 1 case (conformance/differential/known.json, see Known differences); no ACT rule |
 | `marquee` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `meta-refresh` | critical | yes | **same** | differential suite: every case agrees; ACT bc659a, bisz58: departures in COMPAT-ACT.md |
 | `meta-viewport` | moderate | yes | planned |  |
-| `nested-interactive` | serious | yes | **same** | differential suite: every case agrees; ACT 307n5z: departures in COMPAT-ACT.md |
+| `nested-interactive` | serious | yes | **differs** | differential suite: 4 known differences on 2 cases (conformance/differential/known.json, see Known differences); ACT 307n5z: departures in COMPAT-ACT.md |
 | `no-autoplay-audio` | moderate | yes | **same** | differential suite: every case agrees; ACT 80f0bf: departures in COMPAT-ACT.md |
 | `object-alt` | serious | yes | **same** | differential suite: every case agrees; ACT 8fc3b6: departures in COMPAT-ACT.md |
 | `p-as-heading` | serious | no | **same** | differential suite: every case agrees; no ACT rule |
@@ -169,3 +169,37 @@ Still text far off the left of the page, inside a box that reaches the screen, i
 known difference. An example is a `marquee` with `scrollamount="0"` at `left:-9999px` that
 stretches to the viewport's right edge. The reference passes the text, while glance finds it
 not applicable because its text box lies before the page origin. No case pins it.
+
+## Known differences: ElementInternals and custom elements
+
+The reference reads ARIA semantics that a page exposes on its custom elements' ElementInternals
+(docs/spec/integration-fixtures.md §6). glance does not yet, apart from data handed in with
+`axe.externalAPIs`. The differences are listed in conformance/differential/known.json.
+
+| Row | Where | Reference | glance |
+|---|---|---|---|
+| `community-protocol internals` | cases `list/33-internals-children`, `listitem/17-internals-parent`, `aria-required-parent/34-internals-parent`, `aria-required-children/53-internals-child`, `aria-allowed-attr/41-internals-role`, `aria-required-attr/55-internals-props`, `aria-valid-attr-value/42-internals-expanded` (and `nested-interactive`, `aria-required-attr` in their default mode) | uses the internals role and ARIA properties a page exposes through `globalThis._elementInternals`, `_internals`, `internals`, `internals_` or an `internals`/`privateInternals` symbol | ignores them, so these elements have no role and no ARIA properties |
+| `custom element without a role` | cases `aria-allowed-attr/41-internals-role`, `aria-allowed-attr/42-custom-element-no-role` | a non-global ARIA attribute on a role-less custom element is `incomplete` | `violation` |
+
+## Reference fixtures that depend on the reference's own test harness
+
+Fixtures from the reference's integration suite (conformance/fixtures/) that the reference itself
+fails under our runner. Nothing public explains them (gap G1, docs/spec/integration-fixtures.md
+§6). Ruled out for all ten: loading the engine in the head or after load, viewport 800x600 or
+1280x900, a 1.5 s wait, fragment by `innerHTML` or parsed, Chromium 131/140/159, the whole
+document as context; no page error and no missing script in any of them. Every one is
+consistent with the reference running without access to custom elements' internals that its own
+harness would provide, but that is not shown.
+
+| Rule | Fixture | Status | Reference under our runner; also ruled out |
+|---|---|---|---|
+| `aria-allowed-attr` | `failures` | inherent: depends on the reference's own test harness | `#fail11` not a violation; matches a custom element whose internals role is hidden (then `incomplete`) |
+| `aria-allowed-attr` | `passes` | inherent: depends on the reference's own test harness | `#pass105` not a pass; same mechanism |
+| `aria-required-attr` | `required-attr` | inherent: depends on the reference's own test harness | `#pass15` a violation; matches a required state set only on hidden internals |
+| `aria-required-children` | `aria-required-children` | inherent: depends on the reference's own test harness | `#pass20` a violation, `#pass21` incomplete; matches owned children whose internals roles are hidden |
+| `aria-required-parent` | `aria-required-parent` | inherent: depends on the reference's own test harness | `#pass15` a violation; matches a parent whose internals role is hidden |
+| `aria-valid-attr-value` | `aria-valid-attr-value` | inherent: depends on the reference's own test harness | `#internals-pass` a violation; matches internals properties that are hidden |
+| `list` | `list` | inherent: depends on the reference's own test harness | `#internalul`, `#internalol` violations; matches list items whose internals roles are hidden |
+| `listitem` | `listitem` | inherent: depends on the reference's own test harness | `#internal` a violation; matches a list parent whose internals role is hidden |
+| `heading-order` | `heading-order` | inherent: depends on the reference's own test harness | `#heading9` a pass, not a violation; candidates: a hidden internals `ariaLevel`, or headings outside the fixture container (the rule reads them; our page has none) |
+| `target-size` | `target-size` | inherent: depends on the reference's own test harness | `#incomplete8` a violation, not incomplete; candidates: a hidden internals widget role, or targets outside the container (the rule reads them; our page has none) |
