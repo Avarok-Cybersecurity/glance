@@ -111,3 +111,46 @@ fn a_media_elements_children_are_never_asked_for_a_style() {
         "the rule is inapplicable, not errored"
     );
 }
+
+/// A 50px-high scroller whose own text run is in view, followed by a child div with the given
+/// style and box (the overflow); scroll height 220.
+fn own_text_then(child: &[(&str, &str)], child_box: (f64, f64)) -> usize {
+    let (mut b, body) = page(Some("en"));
+    let div = b.el(Some(body), "div", &[]);
+    let t = b.text(div, "Text");
+    let filler = b.el(Some(div), "div", &[]);
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    let scroller = [("overflow-x", "auto"), ("overflow-y", "auto")];
+    host.styles.insert(div.0, style(&scroller));
+    host.styles.insert(filler.0, style(child));
+    host.boxes.insert(div.0, rect(8.0, 8.0, 300.0, 50.0));
+    host.boxes
+        .insert(filler.0, rect(8.0, child_box.0, 300.0, child_box.1));
+    host.rects.insert(t.0, vec![rect(8.0, 8.0, 30.0, 18.0)]);
+    host.scrolls.insert(
+        div.0,
+        ScrollBox {
+            client_width: 300.0,
+            client_height: 50.0,
+            scroll_width: 300.0,
+            scroll_height: 220.0,
+            scroll_left: 0.0,
+            scroll_top: 0.0,
+        },
+    );
+    let r = run_rule("scrollable-region-focusable", &snap, &mut host, &[]);
+    nodes(&r).len()
+}
+
+/// srf-empty-filler: beside text of its own, an element that leaves the box makes the
+/// region scrollable content even when it is empty; one with no box
+/// of its own (`display: none` or `contents`) does not.
+#[test]
+fn an_empty_child_beside_own_text_that_leaves_the_box_applies() {
+    assert_eq!(own_text_then(&[], (26.0, 200.0)), 1);
+    assert_eq!(own_text_then(&[("visibility", "hidden")], (26.0, 200.0)), 1);
+    assert_eq!(own_text_then(&[("display", "none")], (0.0, 0.0)), 0);
+    assert_eq!(own_text_then(&[("display", "contents")], (0.0, 0.0)), 0);
+    assert_eq!(own_text_then(&[], (26.0, 20.0)), 0, "a child in view");
+}

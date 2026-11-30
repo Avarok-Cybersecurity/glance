@@ -1,7 +1,8 @@
 //! scrollable-region-focusable: a region that scrolls can be scrolled from the keyboard
 //! (WCAG 2.1.1, 2.1.3). Applies to elements whose `overflow-x` or `overflow-y` is `auto` or
 //! `scroll`, whose scroll size exceeds the client size by more than 13px on such an axis, and
-//! that hold text or embedded content not wholly inside their box at the initial position. Native controls
+//! that hold text or embedded content not wholly inside their box at the initial position, or
+//! an element beside text that is not (even an empty one). Native controls
 //! (`textarea`, `select`), the document scroller (`html`, `body`) and a `listbox` a combobox
 //! controls are not tested. any: `focusable-content` (a descendant in the tab order; cannot
 //! tell when the only focusable descendants have a negative tabindex, which are related),
@@ -14,11 +15,11 @@ use crate::facts::at::is_hidden_for_at;
 use crate::facts::focus::{is_focusable, is_tabbable};
 use crate::facts::roles::role;
 use crate::facts::text_boxes::descendants;
-use crate::facts::visibility::is_hidden_for_everyone;
+use crate::facts::visibility::{has_own_box, is_hidden_for_everyone};
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-use crate::style::Overflow;
+use crate::style::{Display, Overflow};
 
 const NATIVE: [&str; 4] = ["html", "body", "textarea", "select"];
 const EMBEDDED: [&str; 8] = [
@@ -60,21 +61,45 @@ fn controlled_listbox(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
 }
 
 /// Some text run (rendered or `visibility: hidden`) or embedded content of `n` is not wholly
-/// inside `n`'s border box.
+/// inside `n`'s border box, or an element beside a text run (a child of the element holding
+/// it, `n` included) is not, even an empty one (observed: srf-empty-filler).
 fn hides_content(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     let own = page.border_box(n)?;
     let snap = page.snapshot();
-    for d in descendants(page, n) {
+    for d in core::iter::once(n).chain(descendants(page, n)) {
         if !snap.is_element(d) && !snap.text(d).trim().is_empty() {
             if page.text_rects(d)?.iter().any(|r| !in_view(&own, r)) {
                 return Ok(true);
             }
             continue;
         }
+        if snap.is_element(d) && sibling_leaves(page, d, &own)? {
+            return Ok(true);
+        }
+        if d == n {
+            continue;
+        }
         if EMBEDDED.iter().any(|t| snap.tag(d) == *t)
             && !is_hidden_for_everyone(page, d)?
             && !in_view(&own, &page.border_box(d)?)
         {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// `e` holds a text run of its own and an element child with a box of its own (not
+/// `display: none` or `contents`, observed) not wholly inside `own`.
+fn sibling_leaves(page: &Page<'_>, e: NodeId, own: &Rect) -> Result<bool, HostError> {
+    let snap = page.snapshot();
+    let has_text = |c: NodeId| !snap.is_element(c) && !snap.text(c).trim().is_empty();
+    if !snap.children(e).any(has_text) {
+        return Ok(false);
+    }
+    for c in snap.children(e).filter(|&c| snap.is_element(c)) {
+        let boxed = has_own_box(page, c)? && page.style(c, Pseudo::None)?.display != Display::None;
+        if boxed && !in_view(own, &page.border_box(c)?) {
             return Ok(true);
         }
     }

@@ -146,6 +146,7 @@ descendants vs the scroller's client box, focusability, ARIA role.
 | srf-10 | `role=listbox` controlled by `role=combobox` input | NA |
 | srf-11 | image below the fold | V |
 | srf-visible | `<div S><p style="height:200px">Text</p></div>` (text visible) | NA |
+| srf-empty-filler | `<div S>Text<div style="height:200px"></div></div>`: an element child (even empty, even `visibility:hidden`) of an element with its own text, leaving the box | V; NA when the child is `display:none`/`contents`, a grandchild, or the text is in a sibling element (`<span>Text</span><div …>`) |
 | srf-nested | outer scroller containing an inner `tabindex=0` scroller | P (outer content, inner element) |
 | srf-native | `<textarea>` / `<select multiple>` with overflow | NA |
 
