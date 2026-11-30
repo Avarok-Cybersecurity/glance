@@ -139,3 +139,24 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `valid-lang` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `video-caption` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 <!-- rules:end -->
+
+### Known differences: color-contrast
+
+These are per-node differences that remain on recorded real pages and one fixture page,
+outside the rule's own cases (all of which agree). They are kept in view for a follow-up.
+
+| Where | Node | Reference | glance |
+|---|---|---|---|
+| `facts/visibility.html` (default mode) | text in an `overflow: auto` box, below its fold, not yet scrolled to ("scrolled below") | `bgOverlap` | `elmPartiallyObscured` |
+| Wikipedia, World War II (recorded HAR) | a paragraph whose lines cross the bottom of the viewport (`p#mwOg`) | `elmPartiallyObscuring` | passes |
+| Wikipedia, World War II (recorded HAR) | a list item far below the viewport (`li#mwGE8`) | `elmPartiallyObscuring` | passes |
+
+Per node, the recorded pages otherwise agree. The WHATWG parsing spec gives 10273/10273, MDN's
+elements reference 723/723, Wikipedia 5135/5137 and the generated stress page 12139/12139.
+Text scaled by a transform to under 1px (for example `scale(0.05)`) is a further known
+difference. The reference reports it as incomplete with no message key, or as `bgOverlap`, in
+ways that depend on how the page rounds hit testing. glance tests it as ordinary text.
+`marquee/01-visible.html` in default mode also differs now and then. Its text moves. In 1
+run of 20, the reference found the text not applicable at the moment it sampled. glance
+passed it in all 20 runs. The flake is the reference's timing, and nothing for glance to
+reproduce.
