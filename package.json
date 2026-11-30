@@ -6,7 +6,7 @@
   "license": "MIT OR Apache-2.0",
   "main": "dist/index.cjs",
   "types": "dist/index.d.ts",
-  "files": ["dist/"],
+  "files": ["dist/", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "scripts": {
     "gen": "node scripts/gen-schema.mjs && node scripts/gen-rules.mjs",
     "gen:check": "node scripts/gen-schema.mjs --check && node scripts/gen-rules.mjs --check",

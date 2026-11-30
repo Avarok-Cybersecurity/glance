@@ -28,6 +28,11 @@ axe-core 4.14.1 is a development dependency only: the differential suite under
 conformance/differential/ runs it unmodified in a browser page as the reference whose
 results glance is compared against. It is not included in any glance build or package.
 
+The reference's integration fixtures (MPL-2.0) are fetched at test time, at the pinned tag,
+into the CI runner's temporary directory by conformance/fixtures/, and deleted after the run.
+They are not distributed: never committed, cached, uploaded or included in any package, and
+a CI guard step fails the job if any of them reaches the working tree.
+
 The glance mark and palette under assets/ are original to this project.
 
 "axe" and "axe-core" are names of their owner; they are used here only to identify the
