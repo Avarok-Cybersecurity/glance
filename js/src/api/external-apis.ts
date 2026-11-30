@@ -1,13 +1,14 @@
-// axe.externalAPIs (api-frames.md): data the engine cannot gather itself. `run` waits for the
-// element-internals promise before testing; only `internals.role` matters in 4.14.1.
+// axe.externalAPIs (api-frames.md): data the engine cannot gather itself. Each window's pass
+// waits for the element-internals promise before its walk; the collector reads the answer
+// (collector/internals.ts): `role` and the ARIA properties.
+import type { ElementInternalsEntry } from '../collector/internals.js';
 
-export interface ElementInternalsEntry { ancestry: unknown; internals: { role?: string; [prop: string]: unknown } }
 type Getter = () => Promise<ElementInternalsEntry[]>;
 
 export class ExternalApis {
   private getter: Getter | null = null;
   private timeout = 1000;
-  /** The last answer, for the facts that read custom-element internals. */
+  /** The last answer, for the collector's internals reader; null when none was supplied. */
   internals: ElementInternalsEntry[] | null = null;
 
   set(spec: unknown): void {

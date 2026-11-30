@@ -1,6 +1,7 @@
 // axe.utils.getFrameContexts (api-frames.md): the in-context frames of this window, each with
 // its ancestry selector and the part of the context that applies inside it.
 import { pack } from '../collector/pack.js';
+import { internalsReader, type ElementInternalsEntry } from '../collector/internals.js';
 import { collect } from '../collector/walk.js';
 import { PageHost } from '../host/host.js';
 import type { CoreRelated, Engine } from '../api/core-types.js';
@@ -14,11 +15,13 @@ export interface FrameContextEntry {
   frameContext: FrameContext;
 }
 
-export function getFrameContexts(win: Window, engine: Engine, context: unknown, options: unknown): FrameContextEntry[] {
+export function getFrameContexts(
+  win: Window, engine: Engine, internals: readonly ElementInternalsEntry[] | null, context: unknown, options: unknown,
+): FrameContextEntry[] {
   if (typeof options === 'object' && options !== null && (options as { iframes?: unknown }).iframes === false) return [];
   const doc = win.document;
   const split = splitContext(context ?? doc, doc);
-  const collected = collect(doc, split.resolved.sets);
+  const collected = collect(doc, split.resolved.sets, internalsReader(doc, internals));
   const packed = pack(collected.tables, collected.strings);
   const host = new PageHost(win, collected.nodes, collected.rows);
   const targets = frameTargets(doc, split, collected, (rows) => engine.hiddenForAt(packed, Uint32Array.from(rows), host), hostsInFocusOrder(context));

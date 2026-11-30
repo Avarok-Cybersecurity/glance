@@ -15,8 +15,8 @@ pub mod text;
 use std::collections::BTreeMap;
 
 use glance_a11y::generated::snapshot_columns::{
-    AttrsTable, DocumentTable, KIND_ELEMENT, KIND_TEXT, NONE, NS_HTML, NodesTable, RootsTable,
-    Tables,
+    AttrsTable, DocumentTable, InternalsTable, KIND_ELEMENT, KIND_TEXT, NONE, NS_HTML, NodesTable,
+    RootsTable, Tables,
 };
 use glance_a11y::snapshot::{NodeId, Snapshot, StringTable};
 
@@ -40,6 +40,7 @@ pub struct Builder {
     namespaces: BTreeMap<u32, u8>,
     node_roots: BTreeMap<u32, u32>,
     shadow_hosts: Vec<u32>,
+    internals: BTreeMap<u32, Vec<(String, String)>>,
 }
 
 impl Builder {
@@ -138,6 +139,11 @@ impl Builder {
                     .collect(),
             },
             document: DocumentTable { title: vec![] },
+            internals: InternalsTable {
+                node: vec![],
+                name: vec![],
+                value: vec![],
+            },
         };
         let title = self.title.clone();
         t.document.title.push(self.intern(&title));
@@ -209,6 +215,14 @@ impl Builder {
                 let (k, v) = (self.intern(&k), self.intern(&v));
                 t.attrs.name.push(k);
                 t.attrs.value.push(v);
+            }
+        }
+        for (node, pairs) in self.internals.clone() {
+            for (k, v) in pairs {
+                let (k, v) = (self.intern(&k), self.intern(&v));
+                t.internals.node.push(node);
+                t.internals.name.push(k);
+                t.internals.value.push(v);
             }
         }
         Snapshot::from_parts(t, StringTable::from_strings(&self.strings).unwrap()).unwrap()
