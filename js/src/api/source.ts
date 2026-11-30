@@ -34,8 +34,11 @@ export function getElementSource(node: Node | null | undefined, opts: SourceOpti
   if (node.nodeType !== Node.ELEMENT_NODE) return node.textContent ?? '';
   const el = node as Element;
   const max = opts.maxLength ?? DEFAULT_MAX_LENGTH;
-  const outer = el.outerHTML;
-  if (outer.length <= max) return outer;
+  // outerHTML is never shorter than textContent, so a long text skips serialising the subtree.
+  if ((el.textContent ?? '').length <= max) {
+    const outer = el.outerHTML;
+    if (outer.length <= max) return outer;
+  }
   const open = openingTag(el);
   if (open.length <= max) return open;
   const attrs = Array.from(el.attributes).map((a) => {

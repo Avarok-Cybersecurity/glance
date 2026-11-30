@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><title>t</title><style>body{margin:8px;font:16px/1.4 Arial;color:#000;background:#fff}</style></head><body>
+<div id="side"></div>
+<div id="plain"></div>
+<script>
+const s=document.getElementById('side').attachShadow({mode:'open'});
+s.innerHTML='<section style="position:relative;width:200px;height:120px"><div style="position:absolute;inset:0;background:linear-gradient(#fff,#eee)"><p>in content</p></div><span id="n" style="position:absolute;top:4px;right:4px"></span></section>';
+const n=s.getElementById('n').attachShadow({mode:'open'});
+n.innerHTML='<a href="#" style="opacity:.85;background:rgba(249,249,251,.816);color:#313131">Ad</a>';
+const p=document.getElementById('plain').attachShadow({mode:'open'});
+p.innerHTML='<div style="position:relative;height:60px"><div style="position:absolute;inset:0;background:#123"></div><span style="position:absolute;color:#eee">over dark</span></div>';
+</script></body></html>

@@ -1,0 +1,61 @@
+{
+  "$comment": "Differences the differential allows: case, mode, rule and node (its target), each with a reason citing its docs/COMPAT.md row. known.mjs fails any unlisted difference and any entry that agrees now.",
+  "known": [
+    {
+      "case": "facts/visibility",
+      "mode": "default",
+      "rule": "color-contrast",
+      "node": ["div:nth-child(20) > span[data-vis=\"011\"]"],
+      "reason": "docs/COMPAT.md, Known differences: color-contrast, row `facts/visibility.html` (text below an overflow:auto box's fold, not yet scrolled to)"
+    },
+    {
+      "case": "html-has-lang/20-xml-math-root",
+      "mode": "default",
+      "rule": "color-contrast",
+      "node": null,
+      "reason": "docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"
+    },
+    {
+      "case": "html-has-lang/20-xml-math-root",
+      "mode": "default",
+      "rule": "color-contrast",
+      "node": [".header > span"],
+      "reason": "docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"
+    },
+    {
+      "case": "html-has-lang/20-xml-math-root",
+      "mode": "default",
+      "rule": "color-contrast",
+      "node": [".html-tag:nth-child(1)"],
+      "reason": "docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"
+    },
+    {
+      "case": "html-has-lang/20-xml-math-root",
+      "mode": "default",
+      "rule": "color-contrast",
+      "node": [".html-attribute-name"],
+      "reason": "docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"
+    },
+    {
+      "case": "html-has-lang/20-xml-math-root",
+      "mode": "default",
+      "rule": "color-contrast",
+      "node": [".html-attribute-value"],
+      "reason": "docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"
+    },
+    {
+      "case": "html-has-lang/20-xml-math-root",
+      "mode": "default",
+      "rule": "color-contrast",
+      "node": [".line > span:nth-child(2)"],
+      "reason": "docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"
+    },
+    {
+      "case": "html-has-lang/20-xml-math-root",
+      "mode": "default",
+      "rule": "color-contrast",
+      "node": [".html-tag:nth-child(3)"],
+      "reason": "docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"
+    }
+  ]
+}

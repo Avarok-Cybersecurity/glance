@@ -10,8 +10,20 @@
     { "name": "overflow-y", "field": "overflow_y", "parse": "keyword", "enum": "Overflow", "open": false, "keywords": ["visible", "hidden", "clip", "scroll", "auto"] },
     { "name": "clip", "field": "clip", "parse": "string" },
     { "name": "clip-path", "field": "clip_path", "parse": "string" },
+    { "name": "color", "field": "color", "parse": "string" },
+    { "name": "background-color", "field": "background_color", "parse": "string" },
+    { "name": "background-image", "field": "background_image", "parse": "string" },
+    { "name": "font-size", "field": "font_size", "parse": "string" },
     { "name": "font-weight", "field": "font_weight", "parse": "number" },
     { "name": "font-style", "field": "font_style", "parse": "keyword", "enum": "FontStyle", "open": true, "keywords": ["normal", "italic", "oblique"] },
-    { "name": "font-size", "field": "font_size", "parse": "string" }
+    { "name": "text-shadow", "field": "text_shadow", "parse": "string" },
+    { "name": "-webkit-text-stroke-width", "field": "text_stroke_width", "parse": "string" },
+    { "name": "-webkit-text-stroke-color", "field": "text_stroke_color", "parse": "string" },
+    { "name": "z-index", "field": "z_index", "parse": "string" },
+    { "name": "float", "field": "float", "parse": "keyword", "enum": "Float", "open": true, "keywords": ["none", "left", "right"] },
+    { "name": "pointer-events", "field": "pointer_events", "parse": "keyword", "enum": "PointerEvents", "open": true, "keywords": ["auto", "none"] },
+    { "name": "content", "field": "content", "parse": "string" },
+    { "name": "width", "field": "width", "parse": "string" },
+    { "name": "height", "field": "height", "parse": "string" }
   ]
 }

@@ -22,6 +22,19 @@ pub enum Tri {
 /// Whatever a check records; `Value::Null` when it records nothing.
 pub type Data = Value;
 
+/// The key of the object that stands for JavaScript `undefined` in check data: the API layer
+/// (js/src/api/undefined.ts, which must use the same key) replaces every such object with
+/// `undefined`, so a data key can be present without a value, as the reference's are (for
+/// example color-contrast's `shadowColor` when no shadow was used).
+pub const UNDEFINED_KEY: &str = "$glance:undefined";
+
+/// A data value the API layer turns into `undefined`.
+pub fn undefined() -> Value {
+    let mut m = serde_json::Map::new();
+    m.insert(String::from(UNDEFINED_KEY), Value::Bool(true));
+    Value::Object(m)
+}
+
 /// A check's options: rules.json defaults, replaced as a whole by `configure`.
 pub type CheckOptions = Value;
 

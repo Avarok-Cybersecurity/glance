@@ -3,6 +3,7 @@
 import type { CoreEvaluated, CoreRelated, CoreRule } from '../api/core-types.js';
 import type { NodeSpec } from '../api/reporter-types.js';
 import { getElementSource } from '../api/source.js';
+import { restoreUndefined } from '../api/undefined.js';
 import { partialRule, type PartialCheck, type PartialNode, type PartialRule } from './types.js';
 
 export const ERROR_OCCURRED = 'error-occurred';
@@ -38,7 +39,7 @@ export function partialCheck(id: string, data: unknown, result: boolean | null, 
 function node(c: SpecContext, n: CoreEvaluated): PartialNode {
   const out: PartialNode = { any: [], all: [], none: [], node: specOf(c, n) };
   for (const k of n.checks) {
-    out[k.group].push(partialCheck(k.id, k.data, k.result, k.related.map((r) => specOf(c, r))));
+    out[k.group].push(partialCheck(k.id, restoreUndefined(k.data), k.result, k.related.map((r) => specOf(c, r))));
   }
   return out;
 }

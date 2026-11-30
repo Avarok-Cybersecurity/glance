@@ -77,6 +77,35 @@ pub fn is_visible_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostErro
     .copied()
 }
 
+/// How far a user can scroll back towards the start to reach `n`: the window's scroll offsets
+/// plus those of every scrolling (`overflow: auto|scroll`) ancestor. A box above or left of
+/// the page origin is off screen only when no such scrolling brings it back.
+pub fn scroll_reach(page: &Page<'_>, n: NodeId) -> Result<(f64, f64), HostError> {
+    let vp = page.viewport()?;
+    let snap = page.snapshot();
+    let (mut sx, mut sy) = (vp.scroll_x, vp.scroll_y);
+    for a in snap.ancestors(n).filter(|&a| snap.is_element(a)) {
+        let s = page.style(a, Pseudo::None)?;
+        let scrolls = |o: Overflow| matches!(o, Overflow::Auto | Overflow::Scroll);
+        if scrolls(s.overflow_x) || scrolls(s.overflow_y) {
+            let b = page.scroll(a)?;
+            (sx, sy) = (sx + b.scroll_left, sy + b.scroll_top);
+        }
+    }
+    Ok((sx, sy))
+}
+
+/// True when `r` (a box of `n` or of its text) lies wholly above or left of the page origin
+/// and no scrolling brings it back. Scrolling ancestors are asked only for such boxes.
+pub fn before_origin(page: &Page<'_>, n: NodeId, r: Rect) -> Result<bool, HostError> {
+    let vp = page.viewport()?;
+    if r.right() + vp.scroll_x > 0.0 && r.bottom() + vp.scroll_y > 0.0 {
+        return Ok(false);
+    }
+    let (sx, sy) = scroll_reach(page, n)?;
+    Ok(r.right() + sx <= 0.0 || r.bottom() + sy <= 0.0)
+}
+
 fn select_of_option(page: &Page<'_>, n: NodeId) -> Option<NodeId> {
     let snap = page.snapshot();
     if !snap.is_html(n, "option") {
@@ -94,8 +123,7 @@ fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     }
     let snap = page.snapshot();
     let own = page.border_box(n)?;
-    let vp = page.viewport()?;
-    if own.right() + vp.scroll_x <= 0.0 || own.bottom() + vp.scroll_y <= 0.0 {
+    if before_origin(page, n, own)? {
         return Ok(false);
     }
     for a in core::iter::once(n).chain(snap.ancestors(n)) {
