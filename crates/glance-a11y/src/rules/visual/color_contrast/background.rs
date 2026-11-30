@@ -100,7 +100,8 @@ impl Walk<'_> {
         {
             return Ok(step);
         }
-        if e != self.n && is_replaced(page, e) {
+        // The text's own element counts too: an object's fallback text (x-object-own-text).
+        if is_replaced(page, e) {
             return Ok(Step::Unknown("imgNode", alloc::vec![e]));
         }
         let s = page.style(e, Pseudo::None)?;

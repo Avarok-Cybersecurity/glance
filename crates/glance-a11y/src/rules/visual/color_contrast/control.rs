@@ -54,7 +54,9 @@ const TEXT_INPUTS: [&str; 16] = [
 ];
 
 pub fn input_shows_text(page: &Page<'_>, n: NodeId) -> bool {
-    let ty = page.snapshot().attr(n, "type").map(str::trim).unwrap_or("");
+    // Not trimmed: `type=" image"` is no type HTML defines, so it is the text state
+    // (x-input-type-padded).
+    let ty = page.snapshot().attr(n, "type").unwrap_or("");
     ty.is_empty()
         || TEXT_INPUTS.iter().any(|t| t.eq_ignore_ascii_case(ty))
         || !KNOWN_INPUT_TYPES.iter().any(|t| t.eq_ignore_ascii_case(ty))
@@ -69,7 +71,7 @@ pub fn is_empty_entry(page: &Page<'_>, n: NodeId) -> bool {
     let snap = page.snapshot();
     let entry = snap.is_html(n, "textarea")
         || (snap.is_html(n, "input") && {
-            let ty = snap.attr(n, "type").map(str::trim).unwrap_or("");
+            let ty = snap.attr(n, "type").unwrap_or("");
             !LABELLED_INPUTS.iter().any(|t| t.eq_ignore_ascii_case(ty))
         });
     entry && snap.value(n).unwrap_or("").trim().is_empty()
