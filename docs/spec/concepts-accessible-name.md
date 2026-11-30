@@ -22,6 +22,9 @@ test names (`button-name`, `link-name`, `label`, `image-alt`, `aria-*-name`, `fr
    itself (`<input id=a aria-labelledby=a value=x>` has no name; a `<button>` naming itself
    still gives its content), and `script`, `style` and `noscript` give no text, as a reference
    target or as content.
+   An `<input type=hidden>` gives no value, as a reference target or embedded in content,
+   though its `title` still names it (black-box:
+   conformance/cases/label/72-labelledby-hidden-input.html).
 2. **aria-label** — when its trimmed value is non-empty (`" "` is ignored and content is used;
    `"  pad  "` → `pad`). That holds only for the element being named. On any other element —
    a descendant, a label, an `aria-labelledby` target — a white-space-only `aria-label`
