@@ -4,6 +4,7 @@
 // frame with the context getFrameContexts gives for it, depth-first, `null` for a frame that
 // cannot be reached, and finishRun in a blank page holding only the engine.
 
+import { HELD, navigatesAway, watchFailedFrames } from '../hold-navigation.mjs';
 import { pngFor } from './png.mjs';
 import { wavFor } from './wav.mjs';
 
@@ -14,10 +15,13 @@ const ORIGIN = 'http://main.test';
  * srcdoc frame's content was never tested. `frames` (url -> html) adds same- and cross-origin
  * frame documents; `type` is the case document's media type (text/html when absent: XML and
  * XHTML cases set it); generated media (`/media/tone-<seconds>s.wav`, wav.mjs; `/media/pixel.png`,
- * png.mjs) is served too. */
+ * png.mjs) is served too. A page that navigates itself keeps the document it loaded
+ * (hold-navigation.mjs). */
 export async function load(page, c) {
+  const frames = watchFailedFrames(page);
   const pages = { [`${ORIGIN}/`]: c.html, ...(c.frames ?? {}) };
   await page.route('**/*', (route) => {
+    if (navigatesAway(route.request())) return route.fulfill(HELD);
     const url = route.request().url();
     const body = pages[url];
     // The case files are UTF-8; without a charset the browser would decode them as windows-1252.
@@ -31,6 +35,7 @@ export async function load(page, c) {
       .then(() => route.fulfill({ status: 200, contentType: 'audio/wav', body: audio.body }));
   });
   await page.goto(`${ORIGIN}/`);
+  await frames.settled();
 }
 
 /** Children first, so every frame answers before the top window asks; `noEngine` lists the

@@ -1,7 +1,9 @@
 // Serves one ACT case to a Playwright page: the case document at CASE_URL and the ACT test
 // assets under /test-assets/ (also when a case names act-rules.github.io absolutely); every
-// other request is aborted, as in the differential harness.
+// other request is aborted, and a page that navigates itself is held to the case document
+// (hold-navigation.mjs), as in the differential harness.
 import { extname } from 'node:path';
+import { HELD, navigatesAway, watchFailedFrames } from '../hold-navigation.mjs';
 import { testAsset } from './fetch.mjs';
 
 const ORIGIN = 'http://act.test';
@@ -25,6 +27,7 @@ export function caseUrl(c) {
 /** Installs the routes on `page` and navigates it to the case. */
 export async function load(page, repoRoot, c) {
   await page.route('**/*', (route) => {
+    if (navigatesAway(route.request())) return route.fulfill(HELD);
     const url = new URL(route.request().url());
     if (url.href === caseUrl(c)) return route.fulfill({ status: 200, contentType: DOC_TYPES[c.lang], body: c.code });
     const path = url.pathname.replace(/^\/WAI\/content-assets\/wcag-act-rules/, '');
@@ -35,5 +38,7 @@ export async function load(page, repoRoot, c) {
     }
     return route.abort();
   });
+  const frames = watchFailedFrames(page);
   await page.goto(caseUrl(c), { waitUntil: 'load', timeout: 15000 });
+  await frames.settled();
 }
