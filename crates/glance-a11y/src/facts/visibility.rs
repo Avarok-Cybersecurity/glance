@@ -116,6 +116,13 @@ fn select_of_option(page: &Page<'_>, n: NodeId) -> Option<NodeId> {
     snap.ancestors(n).find(|&a| snap.is_html(a, "select"))
 }
 
+/// False for an element with no computed style or with `display: contents`: it has no box of
+/// its own (Chrome reports 0x0 at the origin), so only its ancestors can put it off screen.
+pub fn has_own_box(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    let d = page.style(n, Pseudo::None)?.display;
+    Ok(!matches!(d, Display::Uncomputed | Display::Contents))
+}
+
 fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     if let Some(proxy) = area_proxy(page, n).or_else(|| select_of_option(page, n)) {
         return is_visible_on_screen(page, proxy);
@@ -125,13 +132,7 @@ fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     }
     let snap = page.snapshot();
     let own = page.border_box(n)?;
-    // An element with no computed style, or with `display: contents`, has no box of its own
-    // (Chrome reports 0x0 at the origin), so only its ancestors can put it off screen.
-    let boxless = matches!(
-        page.style(n, Pseudo::None)?.display,
-        Display::Uncomputed | Display::Contents
-    );
-    if !boxless && before_origin(page, n, own)? {
+    if has_own_box(page, n)? && before_origin(page, n, own)? {
         return Ok(false);
     }
     for a in core::iter::once(n).chain(snap.ancestors(n)) {
