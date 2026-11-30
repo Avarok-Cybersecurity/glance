@@ -144,6 +144,9 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 
 These are per-node differences that remain on recorded real pages and one fixture page,
 outside the rule's own cases (all of which agree). They are kept in view for a follow-up.
+The fixture-page row is also listed in conformance/differential/known.json, so the
+differential allows it. If it starts to agree, the differential fails until it is removed
+from there.
 
 | Where | Node | Reference | glance |
 |---|---|---|---|
@@ -156,3 +159,7 @@ elements reference 723/723, Wikipedia 5135/5137 and the generated stress page 12
 Text scaled by a transform to under 1px (for example `scale(0.05)`) is a further known
 difference. The reference reports it as incomplete with no message key, or as `bgOverlap`, in
 ways that depend on how the page rounds hit testing. glance tests it as ordinary text.
+Still text far off the left of the page, inside a box that reaches the screen, is another
+known difference. An example is a `marquee` with `scrollamount="0"` at `left:-9999px` that
+stretches to the viewport's right edge. The reference passes the text, while glance finds it
+not applicable because its text box lies before the page origin. No case pins it.
