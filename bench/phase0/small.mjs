@@ -2,9 +2,9 @@
 import { chromium } from 'playwright';
 import axe from 'axe-core';
 import { appendFileSync } from 'node:fs';
+import { smallPage } from '../pages.mjs';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const item = (i) => `<li><a href="#r${i}">Room ${i}</a> <button aria-label="Mute ${i}">x</button><span style="color:#777">note ${i}</span></li>`;
-const html = `<!doctype html><html lang="en"><head><title>t</title></head><body><header><nav><ul>${Array.from({length:40},(_, i)=>item(i)).join('')}</ul></nav></header><main><h1>Chat</h1><form><label for=m>Message</label><input id=m><button>Send</button></form>${Array.from({length:40},(_, i)=>`<p>Message <strong>${i}</strong> <a href="#">link</a></p>`).join('')}</main></body></html>`;
+const html = smallPage();
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 const b = await chromium.launch(); const p = await b.newPage();
 const inject = [], run = [];

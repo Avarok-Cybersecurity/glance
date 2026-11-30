@@ -47,6 +47,20 @@ jobs:
       - name: File-length guard
         run: node scripts/check-lines.mjs
 
+  bench-charts:
+    name: Benchmark charts match bench/results
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Timing never runs on CI: this only redraws the committed results and requires no diff.
+      - name: Regenerate the charts and the table from the JSONL
+        run: node scripts/bench-charts.mjs
+      - name: No difference from the committed charts
+        run: git diff --exit-code -- assets/bench-whole.svg assets/bench-whole-dark.svg bench/results/whole.md
+
   js:
     name: Wasm build, TypeScript, vitest
     runs-on: ubuntu-latest
@@ -140,9 +154,9 @@ jobs:
       - working-directory: fuzz
         run: cargo fmt --check
       - working-directory: fuzz
-        run: cargo fuzz run snapshot_decode -- -max_total_time=90 -timeout=10
+        run: cargo fuzz run --target x86_64-unknown-linux-gnu snapshot_decode -- -max_total_time=90 -timeout=10
       - working-directory: fuzz
-        run: cargo fuzz run css_color -- -max_total_time=90 -timeout=10
+        run: cargo fuzz run --target x86_64-unknown-linux-gnu css_color -- -max_total_time=90 -timeout=10
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

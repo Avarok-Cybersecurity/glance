@@ -12,13 +12,14 @@ import { PhaseTimer } from './timer.js';
 
 const isOptions = (x: unknown): x is RunOptions => typeof x === 'object' && x !== null && !Array.isArray(x);
 
-/** Partial results cross windows as JSON: never carry live elements. */
+/** Partial results cross windows: never carry live elements. A structured clone, not JSON, so a
+ * check's data keeps the keys whose value is undefined, as the reference's partial results do. */
 function plain(p: PartialResult): PartialResult {
   const strip = (s: NodeSpec): NodeSpec => {
     const { element: _drop, ...rest } = s;
     return rest;
   };
-  return JSON.parse(JSON.stringify({ ...p, frames: p.frames.map(strip) })) as PartialResult;
+  return structuredClone({ ...p, frames: p.frames.map(strip) });
 }
 
 export async function runPartial(rt: Runtime, state: RunState, context: unknown, options: unknown): Promise<PartialResult> {

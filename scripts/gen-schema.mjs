@@ -118,15 +118,20 @@ impl ${p.enum} {
     return `${p.field}: String::from(${v}),`;
   });
   const names = styles.properties.map((p) => rustStr(p.name));
-  return `${rsBanner}
+  // The keyword enums live in their own file so that neither file outgrows the line limit.
+  const keywords = `${rsBanner}
+use crate::style::StyleParseError;
+
+${enumSrc.join('\n\n')}
+`;
+  const row = `${rsBanner}
 use alloc::string::String;
 
+use super::style_keywords::*;
 use crate::style::{StyleParseError, parse_number};
 
 /// The properties of a StyleRow, in transfer order.
 pub const STYLE_PROPERTIES: [&str; ${names.length}] = [${names.join(', ')}];
-
-${enumSrc.join('\n\n')}
 
 /// One element's (or pseudo-element's) computed values for the properties in schema/styles.json.
 #[derive(Debug, Clone, PartialEq)]
@@ -144,6 +149,7 @@ impl StyleRow {
     }
 }
 `;
+  return { keywords, row };
 }
 
 function tsSnapshot() {
@@ -225,7 +231,9 @@ ${names.join('\n')}
 }
 
 out.add(`${RS}/snapshot_columns.rs`, rustSnapshot());
-out.add(`${RS}/style_row.rs`, rustStyles());
+const rs = rustStyles();
+out.add(`${RS}/style_keywords.rs`, rs.keywords);
+out.add(`${RS}/style_row.rs`, rs.row);
 out.add(`${TS}/snapshot.ts`, tsSnapshot());
 out.add(`${TS}/styles.ts`, tsStyles());
 out.finish();

@@ -1,9 +1,9 @@
 //! `valid-lang` (none): fires when a checked attribute holds a language tag whose primary
 //! subtag is not known. Options: `attributes`, the attributes to check (rules.json default
 //! `["lang", "xml:lang"]`), and `value`, an optional list of accepted primary codes that
-//! replaces the IANA registry. Empty values are not judged; white space alone is invalid. On an element other than the root
-//! `<html>` that has no text (its content gives none and it is not an `<img alt>`), nothing is
-//! judged and the check does not fire. Data when firing: one string per bad attribute,
+//! replaces the IANA registry. Empty values are not judged; white space alone is invalid. On an
+//! element other than the root `<html>` that no text inherits its language from
+//! (`facts::lang::has_own_language_text`), nothing is judged and the check does not fire. Data when firing: one string per bad attribute,
 //! `name="value"`.
 
 use alloc::format;
@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 use serde_json::Value;
 
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Tri};
-use crate::facts::name::subtree_text;
+use crate::facts::lang::has_own_language_text;
 use crate::lang::{is_valid_lang, is_valid_lang_in};
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -30,12 +30,10 @@ fn strings<'o>(options: &'o CheckOptions, key: &str) -> Result<Option<Vec<&'o st
 }
 
 fn has_text(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
-    let snap = page.snapshot();
-    if snap.parent(n).is_none() {
+    if page.snapshot().parent(n).is_none() {
         return Ok(true);
     }
-    let alt = snap.is_html(n, "img") && snap.attr(n, "alt").is_some_and(|a| !a.trim().is_empty());
-    Ok(alt || !subtree_text(page, n)?.is_empty())
+    Ok(has_own_language_text(page, n)?)
 }
 
 fn evaluate(

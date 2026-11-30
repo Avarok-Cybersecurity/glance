@@ -6,7 +6,7 @@ mod support;
 use glance_a11y::generated::snapshot_columns::NS_SVG;
 use glance_a11y::snapshot::NodeId;
 use serde_json::json;
-use support::replay::style;
+use support::replay::{rect, style};
 use support::rule_pages::check_page;
 use support::{Builder, ReplayHost};
 
@@ -82,19 +82,34 @@ fn object_alt_cases() {
         obj(b, body);
     });
     assert_eq!((r.as_str(), n[0].ids().len()), ("failed", 4));
-    let (r, _) = check_page("object-alt", |b, body, _| {
-        let o = obj(b, body);
-        b.text(o, "Fallback");
-    });
-    assert_eq!(r, "inapplicable");
+    let fallback = |shown: bool| {
+        check_page("object-alt", move |b, body, host| {
+            let o = obj(b, body);
+            let t = b.text(o, "Fallback");
+            let boxes = if shown {
+                vec![rect(8.0, 8.0, 60.0, 18.0)]
+            } else {
+                vec![]
+            };
+            host.rects.insert(t.0, boxes);
+        })
+        .0
+    };
+    assert_eq!(fallback(true), "inapplicable");
+    assert_eq!(
+        fallback(false),
+        "failed",
+        "a loaded object does not show its fallback"
+    );
     let (r, _) = check_page("object-alt", |b, body, _| {
         let o = obj(b, body);
         b.text(o, "   ");
     });
     assert_eq!(r, "failed", "white space is not fallback content");
-    let (r, _) = check_page("object-alt", |b, body, _| {
+    let (r, _) = check_page("object-alt", |b, body, host| {
         let o = obj(b, body);
-        b.el(Some(o), "img", &[("alt", "Pic")]);
+        let img = b.el(Some(o), "img", &[("alt", "Pic")]);
+        host.rects.insert(img.0, vec![rect(8.0, 8.0, 20.0, 20.0)]);
     });
     assert_eq!(r, "inapplicable");
     let (r, n) = check_page("object-alt", |b, body, _| {

@@ -1,0 +1,6 @@
+{
+  "frames": {
+    "http://other.test/f.html": "<!doctype html><html lang=\"en\"><head><title>f</title></head><body><a href=\"#x\">x</a></body></html>"
+  },
+  "configure": { "allowedOrigins": ["<unsafe_all_origins>"] }
+}

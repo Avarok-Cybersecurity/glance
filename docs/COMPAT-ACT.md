@@ -13,6 +13,22 @@ inapplicable, a passed or inapplicable example not reported failed.
 | 047fe0 Document has heading for non-repeated content | failed-3 | failed | cantTell | yes |
 | 047fe0 Document has heading for non-repeated content | failed-4 | failed | passed | no |
 | 047fe0 Document has heading for non-repeated content | passed-9 | passed | inapplicable | yes |
+| 09o5cg Text has enhanced contrast | failed-1 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-2 | failed | cantTell | yes |
+| 09o5cg Text has enhanced contrast | failed-3 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-5 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-6 | failed | cantTell | yes |
+| 09o5cg Text has enhanced contrast | failed-7 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-8 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-9 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-10 | failed | cantTell | yes |
+| 09o5cg Text has enhanced contrast | failed-11 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-12 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-13 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | inapplicable-3 | inapplicable | cantTell | yes |
+| 09o5cg Text has enhanced contrast | inapplicable-4 | inapplicable | cantTell | yes |
+| 09o5cg Text has enhanced contrast | passed-2 | passed | cantTell | yes |
+| 09o5cg Text has enhanced contrast | passed-3 | passed | cantTell | yes |
 | 2eb176 Audio element content has transcript | failed-1 | failed | cantTell | yes |
 | 2eb176 Audio element content has transcript | failed-2 | failed | cantTell | yes |
 | 2eb176 Audio element content has transcript | failed-3 | failed | cantTell | yes |
@@ -26,7 +42,6 @@ inapplicable, a passed or inapplicable example not reported failed.
 | 2eb176 Audio element content has transcript | passed-3 | passed | cantTell | yes |
 | 2ee8b8 Visible label is part of accessible name | passed-5 | passed | cantTell | yes |
 | 2ee8b8 Visible label is part of accessible name | passed-6 | passed | failed | no |
-| 2ee8b8 Visible label is part of accessible name | passed-15 | passed | failed | no |
 | 3e12e1 Block of repeated content is collapsible | failed-1 | failed | cantTell | yes |
 | 3e12e1 Block of repeated content is collapsible | failed-2 | failed | cantTell | yes |
 | 3e12e1 Block of repeated content is collapsible | failed-3 | failed | cantTell | yes |
@@ -70,7 +85,6 @@ inapplicable, a passed or inapplicable example not reported failed.
 | 8fc3b6 Object element rendering non-text content has non-empty accessible name | inapplicable-1 | inapplicable | passed | yes |
 | 8fc3b6 Object element rendering non-text content has non-empty accessible name | inapplicable-5 | inapplicable | passed | yes |
 | 8fc3b6 Object element rendering non-text content has non-empty accessible name | inapplicable-6 | inapplicable | passed | yes |
-| 8fc3b6 Object element rendering non-text content has non-empty accessible name | inapplicable-8 | inapplicable | error | yes |
 | 97a4e1 Button has non-empty accessible name | inapplicable-3 | inapplicable | passed | yes |
 | 97a4e1 Button has non-empty accessible name | inapplicable-5 | inapplicable | passed | yes |
 | a25f45 Headers attribute specified on a cell refers to cells in the same table element | inapplicable-1 | inapplicable | passed | yes |
@@ -82,6 +96,14 @@ inapplicable, a passed or inapplicable example not reported failed.
 | afb423 Audio element content is media alternative for text | inapplicable-1 | inapplicable | cantTell | yes |
 | afb423 Audio element content is media alternative for text | inapplicable-2 | inapplicable | cantTell | yes |
 | afb423 Audio element content is media alternative for text | passed-1 | passed | cantTell | yes |
+| afw4f7 Text has minimum contrast | failed-2 | failed | cantTell | yes |
+| afw4f7 Text has minimum contrast | failed-3 | failed | cantTell | yes |
+| afw4f7 Text has minimum contrast | failed-7 | failed | cantTell | yes |
+| afw4f7 Text has minimum contrast | inapplicable-3 | inapplicable | cantTell | yes |
+| afw4f7 Text has minimum contrast | inapplicable-4 | inapplicable | cantTell | yes |
+| afw4f7 Text has minimum contrast | passed-2 | passed | cantTell | yes |
+| afw4f7 Text has minimum contrast | passed-3 | passed | cantTell | yes |
+| afw4f7 Text has minimum contrast | passed-7 | passed | cantTell | yes |
 | akn7bn Iframe with interactive elements is not excluded from tab-order | inapplicable-1 | inapplicable | passed | yes |
 | akn7bn Iframe with interactive elements is not excluded from tab-order | inapplicable-4 | inapplicable | passed | yes |
 | akn7bn Iframe with interactive elements is not excluded from tab-order | inapplicable-6 | inapplicable | failed | no |
@@ -103,8 +125,7 @@ inapplicable, a passed or inapplicable example not reported failed.
 | bc659a Meta element has no refresh delay | inapplicable-6 | inapplicable | passed | yes |
 | bc659a Meta element has no refresh delay | inapplicable-7 | inapplicable | passed | yes |
 | bc659a Meta element has no refresh delay | inapplicable-8 | inapplicable | passed | yes |
-| bc659a Meta element has no refresh delay | passed-1 | passed | error | yes |
-| bc659a Meta element has no refresh delay | passed-2 | passed | error | yes |
+| bc659a Meta element has no refresh delay | passed-2 | passed | failed | no |
 | bisz58 Meta element has no refresh delay (no exception) | failed-2 | failed | passed | no |
 | bisz58 Meta element has no refresh delay (no exception) | failed-3 | failed | passed | no |
 | bisz58 Meta element has no refresh delay (no exception) | inapplicable-3 | inapplicable | passed | yes |
@@ -113,8 +134,7 @@ inapplicable, a passed or inapplicable example not reported failed.
 | bisz58 Meta element has no refresh delay (no exception) | inapplicable-6 | inapplicable | passed | yes |
 | bisz58 Meta element has no refresh delay (no exception) | inapplicable-7 | inapplicable | passed | yes |
 | bisz58 Meta element has no refresh delay (no exception) | inapplicable-8 | inapplicable | passed | yes |
-| bisz58 Meta element has no refresh delay (no exception) | passed-1 | passed | error | yes |
-| bisz58 Meta element has no refresh delay (no exception) | passed-2 | passed | error | yes |
+| bisz58 Meta element has no refresh delay (no exception) | passed-2 | passed | failed | no |
 | c487ae Link has non-empty accessible name | inapplicable-1 | inapplicable | passed | yes |
 | c487ae Link has non-empty accessible name | passed-2 | passed | inapplicable | yes |
 | c487ae Link has non-empty accessible name | passed-3 | passed | inapplicable | yes |

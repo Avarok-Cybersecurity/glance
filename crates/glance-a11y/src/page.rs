@@ -2,6 +2,7 @@
 //! so every host answer is fetched at most once per node per run.
 
 use alloc::boxed::Box;
+use alloc::string::String;
 use alloc::vec::Vec;
 use core::cell::{OnceCell, RefCell};
 
@@ -22,6 +23,7 @@ pub struct Page<'a> {
     snap: &'a Snapshot,
     host: RefCell<&'a mut dyn Host>,
     styles: [Slots<Box<StyleRow>>; 3],
+    pseudo_contents: [Slots<Box<str>>; 2],
     border_boxes: Slots<Rect>,
     client_rects: Slots<Box<[Rect]>>,
     text_rects: Slots<Box<[Rect]>>,
@@ -30,6 +32,7 @@ pub struct Page<'a> {
     facts: FactCache<'a>,
     initiator: bool,
     in_focus_order: bool,
+    host_shown: bool,
 }
 
 impl<'a> Page<'a> {
@@ -39,6 +42,7 @@ impl<'a> Page<'a> {
             snap,
             host: RefCell::new(host),
             styles: [slots(n), slots(n), slots(n)],
+            pseudo_contents: [slots(n), slots(n)],
             border_boxes: slots(n),
             client_rects: slots(n),
             text_rects: slots(n),
@@ -47,16 +51,19 @@ impl<'a> Page<'a> {
             facts: FactCache::new(n),
             initiator: true,
             in_focus_order: true,
+            host_shown: true,
         }
     }
 
     /// The page of a document a run reaches: in the window the run started in (`initiator`)
-    /// or in a frame, whose hosts are or are not all in the focus order. A page made with
-    /// [`Page::new`] is the top window's, which no frame hosts.
+    /// or in a frame, whose hosts are or are not all in the focus order, and whose own host is
+    /// or is not large enough to show content. A page made with [`Page::new`] is the top
+    /// window's, which no frame hosts.
     #[must_use]
-    pub fn run_in(mut self, initiator: bool, in_focus_order: bool) -> Self {
+    pub fn run_in(mut self, initiator: bool, in_focus_order: bool, host_shown: bool) -> Self {
         self.initiator = initiator;
         self.in_focus_order = in_focus_order;
+        self.host_shown = host_shown;
         self
     }
 
@@ -68,6 +75,11 @@ impl<'a> Page<'a> {
     /// Whether every frame hosting this document is in the focus order.
     pub fn in_focus_order(&self) -> bool {
         self.in_focus_order
+    }
+
+    /// Whether the frame hosting this document is large enough to show content.
+    pub fn host_shown(&self) -> bool {
+        self.host_shown
     }
 
     pub fn snapshot(&self) -> &'a Snapshot {
@@ -83,6 +95,24 @@ impl<'a> Page<'a> {
         let cell = &self.styles[pseudo.code() as usize][n.idx()];
         memo(cell, || {
             self.host.borrow_mut().styles(n, pseudo).map(Box::new)
+        })
+        .map(|b| &**b)
+    }
+
+    /// Computed `content` of an element's `::before` / `::after`.
+    pub fn pseudo_content(&self, n: NodeId, pseudo: Pseudo) -> Result<&str, HostError> {
+        let slot = match pseudo {
+            Pseudo::Before => 0,
+            Pseudo::After => 1,
+            Pseudo::None => {
+                return Err(HostError::new("pseudoContent", "not a pseudo-element"));
+            }
+        };
+        memo(&self.pseudo_contents[slot][n.idx()], || {
+            self.host
+                .borrow_mut()
+                .pseudo_content(n, pseudo)
+                .map(String::into_boxed_str)
         })
         .map(|b| &**b)
     }

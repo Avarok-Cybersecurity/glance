@@ -139,6 +139,12 @@ fn frame_focusable_content_follows_the_run() {
         o.in_focus_order = false;
     });
     assert_eq!((r.as_str(), n.len()), ("failed", 1));
+    let (r, _) = check_page_with("frame-focusable-content", link, |o| {
+        o.initiator = false;
+        o.in_focus_order = false;
+        o.host_shown = false;
+    });
+    assert_eq!(r, "inapplicable");
 }
 
 #[test]
