@@ -14,7 +14,7 @@ table (`conformance/act-map.json`).
 
 - Pass criterion: glance's outcome for each case equals the reference's outcome on the
   same case. Where the reference itself disagrees with the ACT expectation, that case is
-  listed in COMPAT.md with the reference's behaviour, which glance follows.
+  listed in COMPAT-ACT.md with the reference's behaviour, which glance follows.
 
 ## 4.2 Differential test against the reference
 

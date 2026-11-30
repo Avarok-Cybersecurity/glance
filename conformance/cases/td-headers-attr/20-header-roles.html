@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><title>Header roles and table roles</title></head>
+<body>
+  <table><tr><td role="columnheader" id="h1">H</td></tr><tr><td headers="h1">x</td></tr></table>
+  <table><tr><td role="rowheader" id="h2">H</td><td headers="h2">x</td></tr></table>
+  <table><tr><th role="cell" id="h3">H</th></tr><tr><td headers="h3">x</td></tr></table>
+  <table role="heading" aria-level="2"><tr><td id="s1" headers="s1">x</td></tr></table>
+  <table role="region" aria-label="r"><tr><td id="s2" headers="s2">x</td></tr></table>
+  <table role="grid"><tr><td id="s3" headers="s3">x</td></tr></table>
+  <table role="foo"><tr><td id="s4" headers="s4">x</td></tr></table>
+</body>
+</html>

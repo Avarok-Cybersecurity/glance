@@ -1,5 +1,5 @@
 //! role-img-alt: every element given `role="img"` (or `image`) that assistive technology can
-//! reach has a name (WCAG 1.1.1). `<img>` and `<svg>` belong to image-alt and svg-img-alt.
+//! reach has a name (WCAG 1.1.1). `<img>` belongs to image-alt; an `<svg>` and everything inside one to svg-img-alt.
 //! The role attribute must be exactly `img` or `image` (observed: case, padding and token
 //! lists are not matched). Inner text does not name it. any: aria-label, aria-labelledby, non-empty-title.
 
@@ -12,10 +12,11 @@ use crate::snapshot::NodeId;
 
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     let snap = page.snapshot();
-    let is_svg = snap.namespace(n) == NS_SVG && snap.tag(n) == "svg";
+    let is_svg = |m: NodeId| snap.namespace(m) == NS_SVG && snap.tag(m) == "svg";
     Ok(snap.is_element(n)
         && !snap.is_html(n, "img")
-        && !is_svg
+        && !is_svg(n)
+        && !snap.ancestors(n).any(is_svg)
         && matches!(snap.attr(n, "role"), Some("img" | "image"))
         && !is_hidden_for_at(page, n)?)
 }

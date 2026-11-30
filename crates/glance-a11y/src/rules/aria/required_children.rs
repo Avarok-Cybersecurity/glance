@@ -67,16 +67,20 @@ fn unallowed_data(list: &[Unallowed]) -> Value {
     let all_presentational = list
         .iter()
         .all(|u| matches!(u, Unallowed::Presentational { .. }));
-    let names: Vec<String> = list
-        .iter()
-        .map(|u| match u {
+    let mut names: Vec<String> = Vec::new();
+    for u in list {
+        let name = match u {
             Unallowed::Named(s) => s.clone(),
             Unallowed::Presentational { attr, .. } if all_presentational => {
                 alloc::format!("[{attr}]")
             }
             Unallowed::Presentational { role, attr } => alloc::format!("[role={role}][{attr}]"),
-        })
-        .collect();
+        };
+        // Each descriptor once, in first-seen order; `related` keeps every element.
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
     let key = if all_presentational {
         "unallowedPresentational"
     } else {
