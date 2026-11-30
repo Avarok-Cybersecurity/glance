@@ -15,6 +15,16 @@ describe('built-in after steps', () => {
     expect(kept.map((r) => r.result)).toEqual([undefined, false, undefined]);
   });
 
+  it('header-present: a heading in any document of the page counts for all of them', () => {
+    const after = BUILTIN_AFTER.get('header-present');
+    if (after === undefined) throw new Error('missing');
+    const header = (r: boolean, sel: string[]): AfterResult => ({ id: 'header-present', data: null, result: r, relatedNodes: [], node: spec(sel) });
+    const one = after([header(false, ['html']), header(true, ['iframe', 'html'])], null) as AfterResult[];
+    expect(one.map((r) => r.result)).toEqual([true, true]);
+    const none = after([header(false, ['html']), header(false, ['iframe', 'html'])], null) as AfterResult[];
+    expect(none.map((r) => r.result)).toEqual([false, false]);
+  });
+
   it('has no after step for other checks', () => {
     expect(BUILTIN_AFTER.has('non-empty-title')).toBe(false);
   });

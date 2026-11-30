@@ -39,8 +39,7 @@ fn run(
             scroll_top: 0.0,
         },
     );
-    host.text_rects
-        .insert(t.0, vec![rect(8.0, text_y, 30.0, 18.0)]);
+    host.rects.insert(t.0, vec![rect(8.0, text_y, 30.0, 18.0)]);
     if let Some(c) = child {
         host.boxes.insert(c.0, rect(8.0, 8.0, 20.0, 20.0));
     }

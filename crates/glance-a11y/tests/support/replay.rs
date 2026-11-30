@@ -25,12 +25,13 @@ pub struct ReplayHost {
     pub styles: BTreeMap<u32, StyleRow>,
     pub default_style: Option<StyleRow>,
     pub boxes: BTreeMap<u32, Rect>,
+    /// Client rects of elements and text rects of text nodes, by row; a row not listed has no
+    /// recorded answer.
+    pub rects: BTreeMap<u32, Vec<Rect>>,
     pub viewport: Viewport,
     pub media: BTreeMap<u32, MediaState>,
     pub calls: usize,
     /// Hand-set answers of the other methods; a node without an entry is an error.
-    pub client_rects: BTreeMap<u32, Vec<Rect>>,
-    pub text_rects: BTreeMap<u32, Vec<Rect>>,
     pub scrolls: BTreeMap<u32, ScrollBox>,
     pub inline: BTreeMap<u32, Vec<InlineDeclaration>>,
     /// Hit tests: the topmost-first stack at a point is every listed (node, rect) containing
@@ -52,11 +53,10 @@ impl ReplayHost {
             styles: BTreeMap::new(),
             default_style: None,
             boxes: BTreeMap::new(),
+            rects: BTreeMap::new(),
             viewport,
             media: BTreeMap::new(),
             calls: 0,
-            client_rects: BTreeMap::new(),
-            text_rects: BTreeMap::new(),
             scrolls: BTreeMap::new(),
             inline: BTreeMap::new(),
             paint: None,
@@ -122,7 +122,7 @@ impl Host for ReplayHost {
     fn client_rects(&mut self, node: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
         self.calls += 1;
         let r = self
-            .client_rects
+            .rects
             .get(&node.0)
             .ok_or_else(|| missing("clientRects", node))?;
         out.extend_from_slice(r);
@@ -131,7 +131,7 @@ impl Host for ReplayHost {
     fn text_rects(&mut self, text: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
         self.calls += 1;
         let r = self
-            .text_rects
+            .rects
             .get(&text.0)
             .ok_or_else(|| missing("textRects", text))?;
         out.extend_from_slice(r);

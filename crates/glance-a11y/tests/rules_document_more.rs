@@ -160,6 +160,11 @@ fn meta_refresh_cases() {
         (r.as_str(), n[0].data("meta-refresh")),
         ("failed", json!({"redirectDelay": 72000.0}))
     );
+    // The default upper bound is 72000 s, exclusive (ACT bc659a passed 3, bisz58 failed 2, 3).
+    assert_eq!(meta("72000.5", None).0, "passed");
+    assert_eq!(meta("72001; url=/x", None).0, "passed");
+    let no_max = json!({"minDelay": 0, "maxDelay": false});
+    assert_eq!(meta("72001", Some(no_max)).0, "failed");
     let (r, n) = meta("abc", None);
     assert_eq!(
         (r.as_str(), n[0].data("meta-refresh")),

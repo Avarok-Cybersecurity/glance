@@ -1,5 +1,6 @@
-// Generates, from rules.json: the Rust registry metadata, the TS types, and the rule table in
-// docs/COMPAT.md (between its rules markers). Usage: node scripts/gen-rules.mjs [--check]
+// Generates, from rules.json: the Rust registry metadata, the TS types, the rule table in
+// docs/COMPAT.md (between its rules markers) and conformance/act-map.json, the table from ACT rule
+// id to the glance rules that implement it, read by the ACT runner (conformance/act/). Usage: node scripts/gen-rules.mjs [--check]
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Outputs, ROOT, banner, pascal, readJson, rustStr } from './lib/gen-util.mjs';
@@ -130,15 +131,25 @@ function compat() {
   if (i < 0 || j < i) throw new Error('docs/COMPAT.md: rules markers missing');
   const rows = file.rules.map((r) => {
     const status = r.implemented ? '**same**' : 'planned';
-    const note = r.implemented ? 'differential suite: 100%; ACT cases not run yet' : '';
+    const act = r.actIds.length > 0 ? `ACT ${r.actIds.join(', ')}: departures in COMPAT-ACT.md` : 'no ACT rule';
+    const note = r.implemented ? `differential suite: 100%; ${act}` : '';
     return `| \`${r.id}\` | ${r.impact} | ${r.enabled ? 'yes' : 'no'} | ${status} | ${note} |`;
   });
   const table = ['| Rule | Impact | Default | Status | Notes |', '|---|---|---|---|---|', ...rows].join('\n');
   return `${text.slice(0, i + begin.length)}\n${table}\n${text.slice(j)}`;
 }
 
+function actMap() {
+  const map = new Map();
+  for (const r of file.rules) for (const act of r.actIds) map.set(act, [...(map.get(act) ?? []), r.id]);
+  const rows = [...map].sort(([a], [b]) => a.localeCompare(b)).map(([act, ids]) => `    ${JSON.stringify(act)}: ${JSON.stringify(ids)}`);
+  const comment = `${banner('scripts/gen-rules.mjs', 'the actIds of rules.json', '').trim()} ACT rule id -> glance rule ids, implemented or not.`;
+  return `{\n  "$comment": ${JSON.stringify(comment)},\n  "rules": {\n${rows.join(',\n')}\n  }\n}\n`;
+}
+
 validate();
 out.add('crates/glance-a11y/src/generated/rules_meta.rs', rust());
 out.add('js/src/generated/rules.ts', ts());
 out.add('docs/COMPAT.md', compat());
+out.add('conformance/act-map.json', actMap());
 out.finish();

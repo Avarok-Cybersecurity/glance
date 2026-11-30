@@ -1,6 +1,7 @@
 //! svg-img-alt: every `<svg>` given an image role (`img`, `image`, `graphics-document`,
-//! `graphics-symbol`, the role attribute matched exactly) that assistive technology can reach
-//! has a name (WCAG 1.1.1).
+//! `graphics-symbol`, the role attribute matched exactly), and every element inside an svg with
+//! `img`, `image` or `graphics-symbol`, that assistive technology can reach has a name (WCAG
+//! 1.1.1).
 //! any: svg-non-empty-title, aria-label, aria-labelledby, non-empty-title.
 //! `svg-non-empty-title` reads only the first `<title>` child of the svg itself: a title in a
 //! `<g>` does not count. It fails with `messageKey` `noTitle` (no such child) or `emptyTitle`
@@ -23,14 +24,18 @@ fn is_svg(page: &Page<'_>, n: NodeId, tag: &str) -> bool {
     snap.is_element(n) && snap.namespace(n) == NS_SVG && snap.tag(n) == tag
 }
 
+/// An `<svg>` with any of the four roles, or any element inside an `<svg>` (an SVG shape or
+/// group, or HTML in a `foreignObject`) with `img`, `image` or `graphics-symbol` (observed: a
+/// `<circle role=graphics-symbol>` applies, a `<g role=graphics-document>` does not).
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
-    let role = page.snapshot().attr(n, "role");
-    Ok(is_svg(page, n, "svg")
-        && matches!(
-            role,
-            Some("img" | "image" | "graphics-document" | "graphics-symbol")
-        )
-        && !is_hidden_for_at(page, n)?)
+    let snap = page.snapshot();
+    let in_svg = || snap.ancestors(n).any(|a| is_svg(page, a, "svg"));
+    let role_applies = match snap.attr(n, "role") {
+        Some("graphics-document") => is_svg(page, n, "svg"),
+        Some("img" | "image" | "graphics-symbol") => is_svg(page, n, "svg") || in_svg(),
+        _ => false,
+    };
+    Ok(role_applies && !is_hidden_for_at(page, n)?)
 }
 
 fn svg_non_empty_title(

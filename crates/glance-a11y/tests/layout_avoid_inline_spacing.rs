@@ -33,7 +33,7 @@ fn run(
     let runs = (0..lines)
         .map(|i| rect(8.0, 8.0 + 22.0 * i as f64, 60.0, 18.0))
         .collect();
-    host.text_rects.insert(t.0, runs);
+    host.rects.insert(t.0, runs);
     let r = run_rule("avoid-inline-spacing", &snap, &mut host, options);
     nodes(&r)
 }

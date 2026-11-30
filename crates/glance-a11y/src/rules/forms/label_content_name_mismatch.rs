@@ -47,7 +47,10 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
 fn evaluate(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOutcome, CheckError> {
     let visible = words(&without_parentheses(&visible_text(page, n)?));
     let letters: usize = visible.iter().map(|w| w.chars().count()).sum();
-    if letters <= 1 {
+    // A single character goes to review, unless it is an ASCII digit (ACT 2ee8b8 failed 15).
+    let digit =
+        visible.len() == 1 && visible[0].len() == 1 && visible[0].as_bytes()[0].is_ascii_digit();
+    if letters <= 1 && !digit {
         return Ok(CheckOutcome::bare(Tri::Undefined));
     }
     let name = accessible_name(page, n)?;

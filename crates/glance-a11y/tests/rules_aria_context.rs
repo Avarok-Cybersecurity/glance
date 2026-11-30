@@ -76,6 +76,12 @@ fn unallowed_descriptors() {
         ("button", &[]),
     ]);
     assert_eq!(v["values"], "[role=none][tabindex], button");
+    let opt: (&str, Attrs) = ("span", &[("role", "option")]);
+    let v = values(&[opt, ("button", &[]), opt, ("button", &[])]);
+    assert_eq!(
+        v["values"], "[role=option], button",
+        "each descriptor once, in first-seen order (ACT bc4a75 failed 6, 8, 9)"
+    );
     assert_eq!(
         result(&tree(
             C,

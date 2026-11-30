@@ -1,0 +1,3 @@
+{
+  "$comment": "glance/reference disagreements on ACT cases that are reported and not yet fixed. The ACT runner tolerates exactly these: a new disagreement fails it, and so does an entry here that has started to agree (remove it). Key: <act id>/<expected>-<n>."
+}
