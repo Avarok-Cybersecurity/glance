@@ -28,7 +28,7 @@ use crate::snapshot::{NodeId, Snapshot};
 
 /// Selector generation for one run: the index is built on first use, each element's positioned
 /// step once, since every descendant's target may reuse it, and each element's target once,
-/// since many rules list the same element.
+/// since many rules list the same element; chains' candidate lists are shared (target.rs).
 pub struct Paths<'a> {
     snap: &'a Snapshot,
     selectors: bool,
@@ -38,6 +38,7 @@ pub struct Paths<'a> {
     index: OnceCell<Index<'a>>,
     steps: RefCell<BTreeMap<u32, Compound>>,
     targets: RefCell<BTreeMap<u32, Vec<SelectorPath>>>,
+    chains: target::Chains,
 }
 
 impl<'a> Paths<'a> {
@@ -63,6 +64,7 @@ impl<'a> Paths<'a> {
             index: OnceCell::new(),
             steps: RefCell::new(BTreeMap::new()),
             targets: RefCell::new(BTreeMap::new()),
+            chains: target::Chains::default(),
         }
     }
 
@@ -115,9 +117,9 @@ impl<'a> Paths<'a> {
         self.levels(n, |p, e| {
             let positioned = |x| p.positioned(x);
             if p.absolute {
-                target::absolute(p.snap, p.index(), e, positioned)
+                target::absolute(p.snap, p.index(), &p.chains, e, positioned)
             } else {
-                target::selector(p.snap, p.index(), e, positioned)
+                target::selector(p.snap, p.index(), &p.chains, e, positioned)
             }
         })
     }
