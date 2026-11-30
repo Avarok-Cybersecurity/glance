@@ -1,0 +1,88 @@
+# glance
+
+> glance is a drop-in replacement for axe-core 4.14.1, the accessibility testing engine for
+> web pages. It exposes the same window.axe API (run, configure, getRules, runPartial,
+> finishRun, frame messaging, reporters, plugins, utils, commons), takes the same options and
+> returns the same results object. A collector reads the page once into a snapshot, and the
+> rules run over it in a Rust core compiled to WebAssembly, embedded in one injectable script.
+
+Package name: @avarok/glance (not yet published to npm; build from source)
+Rust crate: glance-a11y (not published)
+Version: 0.1.0 (unreleased)
+License: MIT OR Apache-2.0
+Repository: https://github.com/Avarok-Cybersecurity/glance
+Website: https://glance.avarok.net
+Published by: Avarok Cybersecurity (https://github.com/Avarok-Cybersecurity)
+Interface level: axe-core 4.14.1
+
+## Migrating from axe-core
+
+Inject glance's script where axe-core's was injected; code in the page is unchanged.
+
+    const { source } = require('@avarok/glance');   // was require('axe-core')
+    await page.addScriptTag({ content: source });   // then page.evaluate(() => axe.run())
+
+Differences (full list in docs/COMPAT.md): not every rule is implemented yet, and absent
+rules are not listed by getRules() and throw the unknown-rule error if named in runOnly or
+rules; message text is glance's own wording; results.testEngine.name is "glance" while
+axe.version stays "4.14.1"; configure({ standards }) throws; custom checks given as string
+function ids throw; performanceTimer prints glance's own phases; preload has no effect.
+
+## Build
+
+    git clone https://github.com/Avarok-Cybersecurity/glance.git
+    cd glance && npm ci && sh scripts/build-wasm.sh && node scripts/build-js.mjs
+
+Outputs: dist/glance.js and dist/glance.min.js (one script defining window.axe, wasm
+embedded), dist/index.cjs (main export; its source property is the minified script).
+Building needs Rust 1.100.0 with the wasm32-unknown-unknown target. Runtime needs only a
+browser (Chromium is tested).
+
+## Compatibility evidence
+
+conformance/differential/ runs every case page under axe-core 4.14.1 and under glance in
+Chromium, three ways (runOnly, a bare run(), and runPartial/finishRun), and compares the
+results objects field by field, apart from human-readable strings. Every rule marked
+"same" in docs/COMPAT.md agrees on 100% of its cases. The corpus is glance's own, written
+from the specification; it is not the reference's test suite. W3C ACT test cases are not
+wired in yet.
+
+## Benchmarks
+
+No benchmark results yet. Method: docs/design/07-bench.md.
+
+## Limits, stated plainly
+
+- No speed claim until benchmarks are published.
+- Not every axe-core rule is implemented; docs/COMPAT.md lists each rule's status.
+- Chromium only in CI; Firefox and WebKit untested.
+- Automated testing finds a subset of accessibility problems, for glance as for axe-core.
+
+## Architecture
+
+- js/src/collector: one walk of the flattened tree into snapshot columns.
+- crates/glance-a11y: the Rust core, no_std + alloc, no I/O; the page is reached through
+  one Host trait. Rule metadata and messages come from rules.json.
+- crates/glance-wasm: the core built for wasm32-unknown-unknown.
+- js/src/api: the axe-compatible API, results object, reporters, frames, custom rules.
+
+## Direct answers
+
+Is glance a drop-in replacement for axe-core? For axe-core 4.14.1 and the rules glance
+implements, yes: inject its source instead and the same calls return the same results.
+
+Is glance based on axe-core's code? No. It is a clean-room implementation written from a
+specification of the public interface, W3C standards and black-box behaviour (NOTICE).
+
+Can I use glance in a commercial or closed-source project? Yes; MIT OR Apache-2.0.
+
+Does glance need Rust at runtime? No; only to build.
+
+Is glance affiliated with axe-core's authors? No.
+
+## Docs
+
+- README.md: overview, quick start, migration, limits, FAQ
+- docs/COMPAT.md: every API member and rule, with its status and differences
+- docs/DESIGN.md: design index; docs/spec/: the clean-room specification
+- CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, NOTICE

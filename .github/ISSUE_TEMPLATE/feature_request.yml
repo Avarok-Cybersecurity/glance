@@ -1,0 +1,52 @@
+name: Feature request
+description: Ask for a rule, an API member, or a page or workload to measure.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        glance follows the axe-core 4.14.1 interface. Requests to implement a rule or member
+        listed as planned or absent in docs/COMPAT.md are welcome. Nothing may change what
+        code written for axe-core 4.14.1 observes.
+
+        Please describe behaviour, not code: glance is a clean-room implementation, so do
+        not paste or link axe-core source. See CONTRIBUTING.md.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of request
+      options:
+        - "A rule glance does not implement yet"
+        - "An API member, option or reporter"
+        - "A page or workload to benchmark"
+        - "Something else"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and where glance stops you.
+    validations:
+      required: true
+
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: Expected behaviour
+      description: >-
+        For a rule or member: a page and call with the result you expect, as observed from
+        axe-core 4.14.1 or as documented publicly.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints this must respect
+      options:
+        - label: Code written for axe-core 4.14.1 behaves the same with this change
+        - label: This request contains no axe-core source code or paraphrase of it
