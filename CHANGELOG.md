@@ -33,6 +33,9 @@ first release, 0.1.0.
   that script.
 - **Selectors**: `target`, `ancestry` and `xpath` in results match the reference's.
 - **Rules**: the ARIA, name and form rules marked **same** in `docs/COMPAT.md`.
+- **ElementInternals**: the collector reads the role and ARIA properties a page exposes on its
+  custom elements' internals, or that `axe.externalAPIs` supplies; the core uses them as the
+  implicit role and in place of absent ARIA attributes (`docs/COMPAT.md`).
 - **Differential suite** (`conformance/differential/`): every case runs under the reference
   and under glance, three ways (`runOnly`, bare `run()`, `runPartial`/`finishRun`), and the
   results objects are compared field by field.

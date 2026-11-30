@@ -83,11 +83,13 @@ export function pathFlags(o: RunOptions, choice: ReporterChoice | null): PathFla
 }
 
 export async function local(rt: Runtime, prep: Prepared, timer: PhaseTimer, flags: PathFlags, elementRef: boolean): Promise<LocalResult> {
+  await rt.external.load();
   await timer.phaseAsync('preload', () => preload(rt.win.document, preloadPlan(prep.options.preload, prep.rules)));
   return localPass({
     win: rt.win,
     config: rt.config,
     engine: rt.engine,
+    internals: rt.external.internals,
     jsRules: (pass, rules, coreEvaluated, page) =>
       evaluateJsRules({ config: rt.config, engine: rt.engine(), page, coreEvaluated, checks: prep.checks }, pass, rules),
   }, {
