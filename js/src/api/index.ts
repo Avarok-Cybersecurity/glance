@@ -44,8 +44,8 @@ export function createAxe(deps: AxeDeps) {
     if (deps.win === null) throw new Error(NEEDS_PAGE);
     return deps.win;
   };
-  const tree = new TreeState(win);
   const external = new ExternalApis();
+  const tree = new TreeState(win, () => external.internals);
   const comms = deps.win === null ? null : new FrameComms(deps.win, () => config.allowedOrigins);
   const rt = (): Runtime => {
     if (comms === null) throw new Error(NEEDS_PAGE);
@@ -122,7 +122,7 @@ export function createAxe(deps: AxeDeps) {
     getReporter(name: string): ReporterFn {
       return reporters.fn(reporters.resolve(name, config.reporter));
     },
-    utils: makeUtils({ config, tree, engine: deps.engine, win, comms }),
+    utils: makeUtils({ config, tree, engine: deps.engine, win, comms, internals: () => external.internals }),
     commons: makeCommons(tree, deps.engine),
   };
   return axe;

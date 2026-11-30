@@ -86,153 +86,30 @@ pub fn is_naming_prohibited_element(tag: &str, has_href: bool) -> bool {
         .any(|t| t.eq_ignore_ascii_case(tag))
 }
 
-/// HTML elements the naming decision knows by tag: the elements of the HTML standard and a few
-/// obsolete ones (observed: `applet`, `basefont`, `frame`, `frameset`, `image`, `noembed`,
-/// `noframes`). Any other HTML element that is not a custom element (`font`, `center`, `tt`,
-/// `marquee`, `menuitem`, `bgsound`, `foo`) has naming prohibited, like a `div`.
-const KNOWN_HTML: &[&str] = &[
-    "a",
-    "abbr",
-    "address",
-    "applet",
-    "area",
-    "article",
-    "aside",
-    "audio",
-    "b",
-    "base",
-    "basefont",
-    "bdi",
-    "bdo",
-    "blockquote",
-    "body",
-    "br",
-    "button",
-    "canvas",
-    "caption",
-    "cite",
-    "code",
-    "col",
-    "colgroup",
-    "data",
-    "datalist",
-    "dd",
-    "del",
-    "details",
-    "dfn",
-    "dialog",
-    "div",
-    "dl",
-    "dt",
-    "em",
-    "embed",
-    "fieldset",
-    "figcaption",
-    "figure",
-    "footer",
-    "form",
-    "frame",
-    "frameset",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "head",
-    "header",
-    "hgroup",
-    "hr",
-    "html",
-    "i",
-    "iframe",
-    "image",
-    "img",
-    "input",
-    "ins",
-    "kbd",
-    "label",
-    "legend",
-    "li",
-    "link",
-    "main",
-    "map",
-    "mark",
-    "math",
-    "menu",
-    "meta",
-    "meter",
-    "nav",
-    "noembed",
-    "noframes",
-    "noscript",
-    "object",
-    "ol",
-    "optgroup",
-    "option",
-    "output",
-    "p",
-    "param",
-    "picture",
-    "pre",
-    "progress",
-    "q",
-    "rp",
-    "rt",
-    "ruby",
-    "s",
-    "samp",
-    "script",
-    "search",
-    "section",
-    "select",
-    "selectedcontent",
-    "slot",
-    "small",
-    "source",
-    "span",
-    "strong",
-    "style",
-    "sub",
-    "summary",
-    "sup",
-    "svg",
-    "table",
-    "tbody",
-    "td",
-    "template",
-    "textarea",
-    "tfoot",
-    "th",
-    "thead",
-    "time",
-    "title",
-    "tr",
-    "track",
-    "u",
-    "ul",
-    "var",
-    "video",
-    "wbr",
+/// Names the HTML standard reserves although they match the custom-element grammar.
+const RESERVED_CUSTOM_NAMES: [&str; 8] = [
+    "annotation-xml",
+    "color-profile",
+    "font-face",
+    "font-face-format",
+    "font-face-name",
+    "font-face-src",
+    "font-face-uri",
+    "missing-glyph",
 ];
 
-/// An HTML element without a `role` attribute has naming prohibited by its tag: a listed one
-/// (`a` only without `href`), or one the naming decision does not know that is not a custom
-/// element.
-pub fn is_naming_prohibited_html(tag: &str, has_href: bool) -> bool {
-    is_naming_prohibited_element(tag, has_href)
-        || (!tag.contains('-') && !KNOWN_HTML.iter().any(|t| t.eq_ignore_ascii_case(tag)))
-}
-
-/// An SVG or MathML element without a `role` attribute has naming prohibited unless it has a
-/// native role: the `svg` root, `title` and `a` with a link in SVG, the `math` root in MathML
-/// (observed: `g`, `rect`, `text`, `use`, `image`, `foreignObject`, `a` without `href`, `mi` and
-/// `mrow` are prohibited).
-pub fn is_naming_prohibited_foreign(svg: bool, tag: &str, has_href: bool) -> bool {
-    let is = |t: &str| tag.eq_ignore_ascii_case(t);
-    if svg {
-        !(is("svg") || is("title") || (is("a") && has_href))
-    } else {
-        !is("math")
-    }
+/// A valid custom element name (HTML § valid custom element name): a lower-case ASCII letter,
+/// then PCENChars including at least one `-`, and not a reserved name. Defined or not.
+pub fn is_custom_element_name(name: &str) -> bool {
+    let pcen = |c: char| {
+        matches!(c, '-' | '.' | '_' | '0'..='9' | 'a'..='z' | '\u{B7}')
+            || matches!(c as u32, 0xC0..=0xD6 | 0xD8..=0xF6 | 0xF8..=0x37D | 0x37F..=0x1FFF)
+            || matches!(c as u32, 0x200C..=0x200D | 0x203F..=0x2040 | 0x2070..=0x218F)
+            || matches!(c as u32, 0x2C00..=0x2FEF | 0x3001..=0xD7FF | 0xF900..=0xFDCF)
+            || matches!(c as u32, 0xFDF0..=0xFFFD | 0x10000..=0xEFFFF)
+    };
+    name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name.contains('-')
+        && name.chars().all(pcen)
+        && !RESERVED_CUSTOM_NAMES.contains(&name)
 }

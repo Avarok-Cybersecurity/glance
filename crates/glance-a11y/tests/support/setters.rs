@@ -34,4 +34,10 @@ impl Builder {
     pub fn ns(&mut self, n: NodeId, ns: u8) {
         self.namespaces.insert(n.0, ns);
     }
+
+    /// Exposes ElementInternals values on an element: `role` and ARIA attribute names.
+    pub fn internals(&mut self, n: NodeId, pairs: &[(&str, &str)]) {
+        let row = self.internals.entry(n.0).or_default();
+        row.extend(pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())));
+    }
 }

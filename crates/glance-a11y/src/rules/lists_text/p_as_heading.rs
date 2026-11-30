@@ -205,3 +205,22 @@ pub const RULE: Rule = Rule {
     checks: &[P_AS_HEADING],
     after: None,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::punctuation_runs;
+
+    #[test]
+    fn counts_runs_of_sentence_punctuation() {
+        assert_eq!(punctuation_runs("Heading"), 0);
+        assert_eq!(punctuation_runs("One. Two"), 1);
+        assert_eq!(punctuation_runs("One. Two."), 2);
+        assert_eq!(punctuation_runs("One... Two?!"), 2);
+        assert_eq!(punctuation_runs("Meet at 10:30; today"), 2);
+        assert_eq!(punctuation_runs("One. . Two"), 2);
+        assert_eq!(
+            punctuation_runs("One\u{2026} Two\u{3002} Three\u{ff01}, four"),
+            0
+        );
+    }
+}

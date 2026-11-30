@@ -5,48 +5,21 @@
 // whose 1-minute load rose above LOAD_MAX is measured again (07-bench.md 7.3).
 //   GLANCE_HAR_DIR=<phase-0 HARs> GLANCE_MACHINE="<model>" node bench/whole/run.mjs [workload]...
 // Appends one line per (workload, configuration, engine) to bench/results/whole-<date>.jsonl.
-import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import os from 'node:os';
-import { resolve } from 'node:path';
+import { appendFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { WORKLOADS } from '../pages.mjs';
+import { ATTEMPTS, LOAD_MAX, REPS, SOURCES, load1, machineFields, outFile, quiet, requiredEnv } from './env.mjs';
 import { CONFIGS, ENGINES, commonRules, sample, summarise } from './measure.mjs';
 import { openWorkload } from './open.mjs';
 
-const REPS = 5;
-const LOAD_MAX = 8;
-const ATTEMPTS = 3;
-const QUIET_WAIT_MS = 10 * 60 * 1000;
-const ROOT = resolve(import.meta.dirname, '../..');
-const require = createRequire(resolve(ROOT, 'package.json'));
-const reference = require('axe-core');
-const SOURCES = { 'axe-core': reference.source, glance: readFileSync(resolve(ROOT, 'dist/glance.min.js'), 'utf8') };
-const HAR_DIR = process.env.GLANCE_HAR_DIR;
-const MODEL = process.env.GLANCE_MACHINE;
-if (!HAR_DIR || !MODEL) throw new Error('set GLANCE_HAR_DIR (the phase-0 HAR recordings) and GLANCE_MACHINE (the machine model)');
+const { harDir: HAR_DIR, model: MODEL } = requiredEnv();
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(WORKLOADS);
 for (const id of ids) if (!(id in WORKLOADS)) throw new Error(`unknown workload ${id}`);
 
 const browser = await chromium.launch();
 const COMMON = await commonRules(browser, ENGINES.map((e) => SOURCES[e]));
-const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
-const machine = {
-  machine: MODEL, cpu: os.cpus()[0].model.trim(), cores: os.cpus().length, ram_gb: Math.round(os.totalmem() / 2 ** 30),
-  os: `${os.platform()} ${os.release()}`, node: process.version, chromium: browser.version(),
-  playwright: require('playwright/package.json').version, versions: { 'axe-core': reference.version, glance: `${JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).version}+${commit}` },
-};
-const OUT = resolve(ROOT, `bench/results/whole-${new Date().toISOString().slice(0, 10)}.jsonl`);
-const load1 = () => Math.round(os.loadavg()[0] * 100) / 100;
-
-async function quiet() {
-  const until = Date.now() + QUIET_WAIT_MS;
-  while (load1() > LOAD_MAX) {
-    if (Date.now() > until) throw new Error(`load stayed above ${LOAD_MAX} for ${QUIET_WAIT_MS / 60000} min`);
-    await new Promise((r) => setTimeout(r, 15000));
-  }
-}
+const machine = machineFields(browser, MODEL);
+const OUT = outFile('whole');
 
 async function cell(id, config) {
   const samples = { 'axe-core': [], glance: [] };
