@@ -3,6 +3,8 @@
 #![allow(dead_code, unused_imports)]
 
 pub mod replay;
+pub mod rules;
+mod setters;
 pub mod text;
 
 use std::collections::BTreeMap;
@@ -28,6 +30,8 @@ pub struct Builder {
     out_of_context: Vec<u32>,
     values: BTreeMap<u32, String>,
     selected: Vec<u32>,
+    checked: BTreeMap<u32, u8>,
+    modal: Vec<u32>,
     namespaces: BTreeMap<u32, u8>,
     node_roots: BTreeMap<u32, u32>,
     shadow_hosts: Vec<u32>,
@@ -48,21 +52,6 @@ impl Builder {
 
     pub fn title(&mut self, title: &str) {
         self.title = title.to_string();
-    }
-
-    /// Sets the DOM `value` property of an input or textarea.
-    pub fn value(&mut self, n: NodeId, v: &str) {
-        self.values.insert(n.0, v.to_string());
-    }
-
-    /// Marks an option as selected.
-    pub fn select(&mut self, n: NodeId) {
-        self.selected.push(n.0);
-    }
-
-    /// Sets an element's namespace (`NS_SVG`, `NS_MATHML`, ...); HTML otherwise.
-    pub fn ns(&mut self, n: NodeId, ns: u8) {
-        self.namespaces.insert(n.0, ns);
     }
 
     /// Attaches an open shadow root to `host`; returns its root row.
@@ -131,6 +120,8 @@ impl Builder {
                 content_editable: vec![],
                 value: vec![],
                 selected: vec![],
+                checked: vec![],
+                modal: vec![],
             },
             attrs: AttrsTable {
                 name: vec![],
@@ -183,6 +174,9 @@ impl Builder {
             nd.content_editable.push(0);
             nd.selected
                 .push(u8::from(self.selected.contains(&(i as u32))));
+            nd.checked
+                .push(self.checked.get(&(i as u32)).copied().unwrap_or(0));
+            nd.modal.push(u8::from(self.modal.contains(&(i as u32))));
             let tag = self.tags[i].clone();
             let data = self.data[i].clone();
             let tag_id = tag.map_or(NONE, |s| self.intern(&s));

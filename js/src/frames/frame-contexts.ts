@@ -21,7 +21,7 @@ export function getFrameContexts(win: Window, engine: Engine, context: unknown, 
   const collected = collect(doc, split.resolved.sets);
   const packed = pack(collected.tables, collected.strings);
   const host = new PageHost(win, collected.nodes, collected.rows);
-  const targets = frameTargets(doc, split, collected, (rows) => engine.hidden(packed, Uint32Array.from(rows), host));
+  const targets = frameTargets(doc, split, collected, (rows) => engine.hiddenForAt(packed, Uint32Array.from(rows), host));
   if (targets.length === 0) return [];
   const flags = { selectors: false, ancestry: true, xpath: false, absolutePaths: false };
   const paths = JSON.parse(engine.paths(packed, JSON.stringify(flags), Uint32Array.from(targets.map((t) => t.row)))) as CoreRelated[];

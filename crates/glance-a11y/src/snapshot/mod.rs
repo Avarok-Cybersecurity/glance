@@ -11,6 +11,7 @@ use alloc::vec::Vec;
 
 pub use decode::DecodeError;
 pub use strings::StringTable;
+pub use tree::CheckState;
 
 use crate::generated::snapshot_columns::{MAGIC, NONE, TABLE_COUNT, Tables, VERSION};
 use decode::Reader;

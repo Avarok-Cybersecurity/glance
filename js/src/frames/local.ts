@@ -4,7 +4,7 @@
 import { pack } from '../collector/pack.js';
 import { collect, type Collected } from '../collector/walk.js';
 import { PageHost } from '../host/host.js';
-import type { Config, EffectiveRule } from '../api/config.js';
+import type { CheckOverride, Config, EffectiveRule } from '../api/config.js';
 import type { CoreEvaluated, CoreOptions, CoreOutput, CoreRelated, Engine } from '../api/core-types.js';
 import { environment } from '../api/environment.js';
 import type { NodeSpec } from '../api/reporter-types.js';
@@ -63,6 +63,8 @@ export interface LocalRequest {
   /** This window is the one the run started in (not a frame tested for a parent). */
   initiator: boolean;
   rules: readonly EffectiveRule[];
+  /** The run's `checks` option, by check id. */
+  checks: ReadonlyMap<string, CheckOverride>;
   flags: PathFlags;
   elementRef: boolean;
   iframes: boolean;
@@ -89,7 +91,8 @@ export function frameContext(el: Element, include: unknown[], exclude: unknown[]
 }
 
 /** Frames to test: frame elements in context and frames a frame selector names, leaving out
- * frames hidden for everyone (their content is not tested; observed in the differential suite). */
+ * frames hidden from assistive technology (their content is not tested and they are not
+ * reported: differential cases frames/11, 15, 16). */
 export function frameTargets(doc: Document, split: SplitContext, c: Collected, hidden: (rows: number[]) => Uint8Array): FoundFrame[] {
   const out: FoundFrame[] = [];
   c.nodes.forEach((n, row) => {
@@ -127,7 +130,7 @@ export async function localPass(deps: LocalDeps, req: LocalRequest, timer: Phase
       if (r.impact === null) throw new Error(`glance: built-in rule ${r.id} without an impact`);
       return { id: r.id, impact: r.impact, reviewOnFail: r.reviewOnFail, raw: true };
     }),
-    checks: Object.fromEntries(toCore.flatMap((r) => (r.builtin?.checks ?? []).map((c) => [c.id, deps.config.checkSettings(c.id)]))),
+    checks: Object.fromEntries(toCore.flatMap((r) => (r.builtin?.checks ?? []).map((c) => [c.id, deps.config.checkSettings(c.id, req.checks.get(c.id))]))),
     page: req.split.resolved.page,
     initiator: req.initiator,
     ...req.flags,
@@ -139,7 +142,7 @@ export async function localPass(deps: LocalDeps, req: LocalRequest, timer: Phase
   const jsRules = req.rules.filter((r) => r.layer === 'js' && (r.builtin === null || evaluated.has(r.id)));
   const fromJs = new Map((await deps.jsRules(pass, jsRules, evaluated, req.split.resolved.page)).map((r) => [r.id, r]));
 
-  const found = frameTargets(doc, req.split, collected, (rows) => engine.hidden(packed, Uint32Array.from(rows), host));
+  const found = frameTargets(doc, req.split, collected, (rows) => engine.hiddenForAt(packed, Uint32Array.from(rows), host));
   const specs = spec(found.map((f) => f.row));
   const all: FrameTarget[] = found.map((f, i) => ({ element: f.element, context: f.context, spec: specs[i] as NodeSpec }));
   const inContext = all.filter((_, i) => found[i]?.whole === true);

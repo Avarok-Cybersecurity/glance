@@ -1,0 +1,1 @@
+{"options": {"runOnly": {"type": "rule", "values": ["aria-prohibited-attr"]}, "checks": {"aria-prohibited-attr": {"options": {"elementsAllowedAriaLabel": ["div"]}}}}}

@@ -1,0 +1,1 @@
+{"options": {"runOnly": {"type": "rule", "values": ["aria-allowed-attr"]}, "checks": {"aria-allowed-attr": {"options": {"link": ["aria-checked"]}}}}}

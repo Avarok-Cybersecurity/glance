@@ -78,10 +78,10 @@ treegrid: activedescendant, colcount, expanded, level, multiselectable, orientat
 treeitem: checked, expanded, level, posinset, selected, setsize";
 
 const GLOBALS: &str = "aria-atomic aria-braillelabel aria-brailleroledescription aria-busy \
-    aria-colindextext aria-controls aria-current aria-describedby aria-description aria-details \
+    aria-controls aria-current aria-describedby aria-description aria-details \
     aria-disabled aria-dropeffect aria-errormessage aria-flowto aria-grabbed aria-haspopup \
     aria-hidden aria-invalid aria-keyshortcuts aria-label aria-labelledby aria-live aria-owns \
-    aria-relevant aria-roledescription aria-rowindextext";
+    aria-relevant aria-roledescription";
 
 #[test]
 fn extra_attributes_match_the_spec_table() {
@@ -131,6 +131,8 @@ fn known_and_deprecated_attributes() {
         assert!(is_known_attr(a), "{a}");
     }
     for a in [
+        "aria-colindextext",
+        "aria-rowindextext",
         "aria-lable",
         "aria-",
         "aria-foo",
@@ -234,7 +236,7 @@ fn required_context_in_data_order() {
 fn attribute_table_is_sorted_and_complete() {
     use glance_a11y::aria::{ATTRS, attr_info};
     assert!(ATTRS.windows(2).all(|w| w[0].name < w[1].name));
-    assert_eq!(ATTRS.len(), 54);
+    assert_eq!(ATTRS.len(), 52);
     for a in ATTRS {
         assert_eq!(attr_info(a.name), Some(a));
     }

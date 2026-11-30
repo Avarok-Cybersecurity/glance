@@ -30,6 +30,8 @@ pub struct FactCache<'a> {
     pub(crate) name: Slots<String>,
     pub(crate) ids: OnceCell<IdIndex<'a>>,
     pub(crate) label_for: OnceCell<LabelIndex<'a>>,
+    pub(crate) modals: OnceCell<Vec<NodeId>>,
+    pub(crate) owners: OnceCell<BTreeMap<NodeId, NodeId>>,
 }
 
 impl FactCache<'_> {
@@ -43,6 +45,8 @@ impl FactCache<'_> {
             name: slots(n),
             ids: OnceCell::new(),
             label_for: OnceCell::new(),
+            modals: OnceCell::new(),
+            owners: OnceCell::new(),
         }
     }
 }

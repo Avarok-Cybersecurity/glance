@@ -1,6 +1,6 @@
 // Run options (docs/spec/options-run.md): runOnly normalisation, the `rules` overrides and rule
 // selection. Pure functions of the options and the effective registry.
-import type { EffectiveRule } from './config.js';
+import type { CheckOverride, EffectiveRule } from './config.js';
 
 export interface RunOnly {
   type: 'rule' | 'tag';
@@ -94,4 +94,19 @@ export function resultTypes(o: RunOptions): string[] | null {
   return Array.isArray(o.resultTypes)
     ? o.resultTypes.filter((g): g is string => typeof g === 'string' && GROUP_NAMES.includes(g))
     : null;
+}
+
+/** The run's `checks` option: per check id, an `enabled` flag and/or replacement `options`. */
+export function runCheckOverrides(checks: unknown): Map<string, CheckOverride> {
+  const m = new Map<string, CheckOverride>();
+  if (typeof checks !== 'object' || checks === null) return m;
+  for (const [id, v] of Object.entries(checks)) {
+    if (typeof v !== 'object' || v === null) continue;
+    const o: CheckOverride = {};
+    const { enabled } = v as { enabled?: unknown };
+    if (typeof enabled === 'boolean') o.enabled = enabled;
+    if ('options' in v) o.options = (v as { options: unknown }).options;
+    m.set(id, o);
+  }
+  return m;
 }

@@ -2,6 +2,7 @@
 //! `rules/<group>/<rule>.rs` exporting `pub const RULE: Rule`, list it in ALL, give it checks in
 //! rules.json and set `"implemented": true`. A test checks ALL against rules.json.
 
+pub mod aria;
 pub mod aria_names;
 pub mod buttons_links;
 pub mod checks;
@@ -14,6 +15,20 @@ use crate::engine::rule::Rule;
 
 /// Every implemented rule. Order does not matter: results follow the registry order.
 pub const ALL: &[&Rule] = &[
+    &aria::allowed_attr::RULE,
+    &aria::braille_equivalent::RULE,
+    &aria::conditional_attr::RULE,
+    &aria::deprecated_role::RULE,
+    &aria::hidden_body::RULE,
+    &aria::hidden_focus::RULE,
+    &aria::prohibited_attr::RULE,
+    &aria::required_attr::RULE,
+    &aria::required_children::RULE,
+    &aria::required_parent::RULE,
+    &aria::roledescription::RULE,
+    &aria::roles::RULE,
+    &aria::valid_attr::RULE,
+    &aria::valid_attr_value::RULE,
     &aria_names::command_name::RULE,
     &aria_names::input_field_name::RULE,
     &aria_names::meter_name::RULE,
