@@ -2,15 +2,20 @@
 // (scripts/build-wasm.sh --names, scripts/build-js.mjs --profile). Pure: profile and bundle text
 // in, totals out. Each sample's time goes to one category, decided by walking its stack from
 // the root: the outermost frame that names a phase wins, so a rule's helpers count toward the
-// rule, and the browser natives a phase calls (getComputedStyle, layout) count toward it.
+// rule, and the browser natives a phase calls count toward it. A host read (js/src/host, the
+// core asking the page for styles, boxes or hit tests) is charged as `host <method>` whoever
+// asked, and time in the wasm bindings themselves as the boundary.
 
 const JS_PHASES = [
-  [/^js\/src\/(collector|generated|host)\//, 'collector'],
+  [/^js\/src\/(collector|generated)\//, 'collector'],
   [/^js\/src\/utils\/(selector|shadow-select)\.ts$/, 'selectors'],
   [/^js\/src\/wasm\.ts$/, 'serialisation'],
   [/^js\/src\/api\/source\.ts$/, 'html snippets (node.html)'],
   [/^js\/src\/(frames\/|api\/(reporters|pipeline)\.ts$)/, 'aggregation'],
+  [/^js\/wasm-pkg\//, 'boundary'],
 ];
+const HOST = /^js\/src\/host\//;
+const NON_FINAL = new Set(['aggregation', 'boundary']);
 const WASM_PHASES = [
   [/::select::/, () => 'selectors'],
   [/serde|::convert::|json/i, () => 'serialisation'],
@@ -22,7 +27,7 @@ const NATIVE = { '(garbage collector)': 'gc', '(program)': 'browser', '(idle)': 
 export function moduleMap(bundle) {
   const starts = [];
   bundle.split('\n').forEach((l, i) => {
-    const m = l.match(/^\s*\/\/ (js\/src\/\S+\.ts)$/);
+    const m = l.match(/^\s*\/\/ (js\/(?:src|wasm-pkg)\/\S+\.[jt]s)$/);
     if (m) starts.push([i, m[1]]);
   });
   return (line) => {
@@ -46,7 +51,7 @@ function frameCategory(frame, moduleAt, bundleUrl, ruleIds) {
   if (url === bundleUrl) {
     const mod = moduleAt(lineNumber);
     const hit = JS_PHASES.find(([re]) => mod !== undefined && re.test(mod));
-    return hit === undefined ? undefined : { name: hit[1], final: hit[1] !== 'aggregation' };
+    return hit === undefined ? undefined : { name: hit[1], final: !NON_FINAL.has(hit[1]) };
   }
   if (url.startsWith('wasm://')) {
     const rule = ruleOf(fn, ruleIds);
@@ -75,6 +80,11 @@ export function attribute(profile, bundle, bundleUrl, ruleIds) {
     const stack = [];
     for (let at = id; at !== undefined; at = parent.get(at)) stack.unshift(byId.get(at).callFrame);
     let cat = 'other (api, browser)';
+    const host = stack.find((f) => f.url === bundleUrl && HOST.test(moduleAt(f.lineNumber) ?? ''));
+    if (host !== undefined) {
+      memo.set(id, `host ${host.functionName.replace(/^.*\./, '')}`);
+      return memo.get(id);
+    }
     for (const f of stack) {
       const c = frameCategory(f, moduleAt, bundleUrl, snake);
       if (c === undefined) continue;
