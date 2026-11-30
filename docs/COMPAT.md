@@ -156,7 +156,3 @@ elements reference 723/723, Wikipedia 5135/5137 and the generated stress page 12
 Text scaled by a transform to under 1px (for example `scale(0.05)`) is a further known
 difference. The reference reports it as incomplete with no message key, or as `bgOverlap`, in
 ways that depend on how the page rounds hit testing. glance tests it as ordinary text.
-`marquee/01-visible.html` in default mode also differs now and then. Its text moves. In 1
-run of 20, the reference found the text not applicable at the moment it sampled. glance
-passed it in all 20 runs. The flake is the reference's timing, and nothing for glance to
-reproduce.
