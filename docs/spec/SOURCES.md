@@ -38,3 +38,18 @@ GitHub contents API listing; no listed file was fetched.
 | `https://github.com/dequelabs/axe-core/pull/5540` (description) | "inapplicable integration fixture" wording |
 | `https://github.com/dequelabs/axe-core/issues/3561`, `/issues/4570` (descriptions) | full-page URLs on port 9876, nightly runs |
 | `https://github.com/dequelabs/axe-core/issues/5450` (description) | context only; a user's `runOnly` usage, not the harness |
+
+## E. Corrections: meta-refresh upper bound, single-digit label content (2026-11-29)
+
+A fifth spec agent re-probed two behaviours with tools/blackbox/record.mjs and two throwaway
+drivers of the same shape (one calling `axe.configure` with check options first), all running
+the installed axe-core 4.14.1 in Playwright Chromium (playwright 1.65.1) with only the one rule
+enabled. Inputs were pages it wrote itself; no implementation, rule, check or test file was read.
+
+| Source (version) | Used for |
+|---|---|
+| Black-box runs, axe-core 4.14.1, rule `meta-refresh` | delays 0 to 100000 with and without a URL; configured `minDelay`/`maxDelay` |
+| Black-box runs, axe-core 4.14.1, rule `label-content-name-mismatch` | single ASCII digits, non-ASCII digits, `²`, `½`, single letters |
+| `https://dequeuniversity.com/rules/axe/4.14/meta-refresh` (retrieved 2026-11-29) | 20-hour threshold wording, impact, standards |
+| `https://raw.githubusercontent.com/dequelabs/axe-core/v4.14.1/CHANGELOG.md` | 4.5.0 "Add WCAG's 20-hour exception" (#3525), `meta-refresh-no-exceptions` (#3530); label-content-name-mismatch entries (#5345, #5419, #5437, #4402, #1822) |
+| WCAG 2.2, Success Criterion 2.2.1 Timing Adjustable | the 20-hour exception |
