@@ -27,13 +27,18 @@ pub fn is_inert(page: &Page<'_>, n: NodeId) -> bool {
 }
 
 /// A modal element (`:modal`) is open and `n` is neither it nor inside it, so the browser
-/// makes `n` inert (HTML "blocked by a modal dialog").
+/// makes `n` inert (HTML "blocked by a modal dialog"). Not judged in a document holding a frame
+/// element, rendered or not: there nothing counts as blocked, so a frame beside an open modal
+/// is still tested (differential document-title/21-26, aria-hidden-focus/26, frames/17).
 pub fn is_blocked_by_modal(page: &Page<'_>, n: NodeId) -> bool {
     let snap = page.snapshot();
-    let modals = page
-        .facts()
-        .modals
-        .get_or_init(|| snap.nodes().filter(|&m| snap.is_modal(m)).collect());
+    let modals = page.facts().modals.get_or_init(|| {
+        let frame = |m: NodeId| snap.is_html(m, "iframe") || snap.is_html(m, "frame");
+        if snap.nodes().any(frame) {
+            return alloc::vec::Vec::new();
+        }
+        snap.nodes().filter(|&m| snap.is_modal(m)).collect()
+    });
     !modals.is_empty()
         && !modals
             .iter()

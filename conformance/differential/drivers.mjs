@@ -4,22 +4,25 @@
 // frame with the context getFrameContexts gives for it, depth-first, `null` for a frame that
 // cannot be reached, and finishRun in a blank page holding only the engine.
 
+import { pngFor } from './png.mjs';
 import { wavFor } from './wav.mjs';
 
 const ORIGIN = 'http://main.test';
 
-/** Cases with `frames` (url -> html) or `served: true` are served over HTTP, so frame origins
- * are real and generated media (`/media/tone-<seconds>s.wav`, wav.mjs) can be fetched. */
+/** Every case is served over HTTP from ORIGIN, so its origin is real: under setContent the page is
+ * about:blank, whose opaque origin ("null") neither engine accepts frame messages from, so a
+ * srcdoc frame's content was never tested. `frames` (url -> html) adds same- and cross-origin
+ * frame documents; `type` is the case document's media type (text/html when absent: XML and
+ * XHTML cases set it); generated media (`/media/tone-<seconds>s.wav`, wav.mjs; `/media/pixel.png`,
+ * png.mjs) is served too. */
 export async function load(page, c) {
-  if (c.frames === undefined && c.served !== true) {
-    await page.setContent(c.html);
-    return;
-  }
   const pages = { [`${ORIGIN}/`]: c.html, ...(c.frames ?? {}) };
   await page.route('**/*', (route) => {
     const url = route.request().url();
     const body = pages[url];
-    if (body !== undefined) return route.fulfill({ status: 200, contentType: 'text/html', body });
+    if (body !== undefined) return route.fulfill({ status: 200, contentType: url === `${ORIGIN}/` ? (c.type ?? 'text/html') : 'text/html', body });
+    const png = pngFor(new URL(url).pathname);
+    if (png !== undefined) return route.fulfill({ status: 200, contentType: 'image/png', body: png });
     const audio = wavFor(new URL(url).pathname);
     if (audio === undefined) return route.abort();
     return new Promise((r) => setTimeout(r, audio.delay))
