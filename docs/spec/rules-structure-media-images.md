@@ -91,6 +91,22 @@ EN-9.1.1.1, RGAAv4, RGAA-1.1.6`; WCAG 1.1.1; ACT 8fc3b6. `any: [aria-label, aria
 non-empty-title, presentational-role]`. **Applicability:** rendered `<object data>` with **no
 fallback content**: an object containing text or an `<img alt>` is NA; whitespace-only content
 is still applicable; `<object>` without `data` is NA; the MIME type does not matter.
+Observed (black-box: conformance/cases/object-alt/18-fallback-boxes.html, 19-roles.html,
+20-roles-more.html): fallback content means any node inside the object that the browser gives a
+box, so an empty `<span>`, a `<br>`, an `<img alt="">`, text hidden with `aria-hidden` and
+content with `visibility:hidden` all make it NA, while comments, `<param>`, `<script>` and
+`display:none` content do not; an object whose data loaded shows no fallback whatever it holds.
+An object whose whole `role` value (trimmed, ASCII case ignored) is one of these is NA: alert,
+article, banner, blockquote, caption, cell, code, columnheader, comment, complementary,
+contentinfo, definition, deletion, directory, document, emphasis, feed, figure, form,
+graphics-document, graphics-object, graphics-symbol, grid, gridcell, group, heading, insertion,
+list, listitem, log, main, mark, marquee, math, menu, menubar, navigation, note, paragraph,
+radiogroup, region, row, rowgroup, rowheader, scrollbar, search, sectionfooter, sectionheader,
+separator, status, strong, subscript, suggestion, superscript, tab, table, tablist, tabpanel,
+term, text, time, timer, tooltip, tree, treegrid. Every other role value keeps it: the DPUB
+roles, widget roles such as link, button, textbox, option, meter, toolbar, dialog, img and
+image, generic, none and presentation, unknown and empty values, and any multi-token value
+(`role="heading img"`). Why this set is unexplained (open question).
 
 | # | input | out |
 |---|---|---|
