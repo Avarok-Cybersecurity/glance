@@ -23,6 +23,23 @@ figcaption, i, ins, kbd, label, legend, mark, p, pre, q, rt, s, samp, small, spa
 sup, time, u, var; and any `div` carrying a DPUB `doc-*` role. (`dd` is flagged here although
 aria-allowed-attr treats it as role definition.)
 
+Observed further (black-box: conformance/cases/aria-prohibited-attr/90-unknown-elements.html,
+91-svg-mathml.html, 92-area-slot.html):
+- `bdo`, and `area` without `href`, are prohibited like `a` without `href`.
+- An HTML element outside the HTML standard that is not a custom element is prohibited, as a
+  `div` is: `acronym`, `big`, `blink`, `center`, `dir`, `font`, `isindex`, `keygen`, `listing`,
+  `marquee`, `menuitem`, `bgsound`, `multicol`, `nextid`, `nobr`, `rb`, `rtc`, `spacer`,
+  `strike`, `tt`, `xmp`, `<foo>`. `applet`, `basefont`, `frame`, `frameset`, `image`, `noembed`
+  and `noframes` are not, and a custom element (`<my-el>`) is not.
+- SVG and MathML elements without a role attribute are prohibited unless they have a native
+  role: the `svg` root, `title`, `a` with `href` (`xlink:href` does not count) and the `math`
+  root are not; `g`, `rect`, `circle`, `text`, `tspan`, `desc`, `use`, `image`, `foreignObject`,
+  unknown SVG elements, `mi` and `mrow` are. `nodeName` in the data is lower case
+  (`foreignobject`).
+- `<slot>` is never applicable, whatever its `display`; this holds for every rule built on the
+  shared ARIA-attribute selection (aria-allowed-attr, aria-conditional-attr, aria-valid-attr,
+  aria-valid-attr-value, aria-prohibited-attr).
+
 The **deciding role** is the explicit role token when one is present, even when presentational
 conflict resolution later discards it (a focusable `<button role=none>` and
 `<img alt="" role=none>` are still judged as `none`, cases 9-10); without a role attribute it is

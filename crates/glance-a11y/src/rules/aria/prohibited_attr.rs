@@ -10,11 +10,14 @@ use serde_json::{Value, json};
 use super::has_aria_attr_and_visible;
 use crate::aria::RoleType;
 use crate::aria::{explicit_role, is_presentational_role};
-use crate::aria::{first_token_role, is_naming_prohibited, is_naming_prohibited_element};
+use crate::aria::{
+    first_token_role, is_naming_prohibited, is_naming_prohibited_foreign, is_naming_prohibited_html,
+};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::ids::idrefs;
 use crate::facts::name::subtree_text;
 use crate::facts::roles::{get_role_type, role};
+use crate::generated::snapshot_columns::{NS_HTML, NS_MATHML, NS_SVG};
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
@@ -59,9 +62,15 @@ fn naming_prohibited(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<boo
         Some(r) => is_naming_prohibited(r),
         None => {
             let tag = snap.tag(n);
-            !allowed.contains(&tag)
-                && is_naming_prohibited_element(tag, snap.attr(n, "href").is_some())
-                && !inside_widget(page, n)?
+            // `xlink:href` does not make an SVG `a` a link here (observed).
+            let href = snap.attr(n, "href").is_some();
+            let by_tag = match snap.namespace(n) {
+                NS_HTML => is_naming_prohibited_html(tag, href),
+                NS_SVG => is_naming_prohibited_foreign(true, tag, href),
+                NS_MATHML => is_naming_prohibited_foreign(false, tag, href),
+                _ => false,
+            };
+            !allowed.contains(&tag) && by_tag && !inside_widget(page, n)?
         }
     })
 }
@@ -103,7 +112,7 @@ fn evaluate(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<CheckOutcome
     let review = resolves || only_unresolved || (!control && !subtree_text(page, n)?.is_empty());
     let data = json!({
         "role": r,
-        "nodeName": snap.tag(n),
+        "nodeName": snap.tag(n).to_ascii_lowercase(),
         "messageKey": key,
         "prohibited": prohibited,
     });
