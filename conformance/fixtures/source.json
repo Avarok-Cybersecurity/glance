@@ -1,0 +1,7 @@
+{
+  "$comment": "The reference's integration fixtures the fixture runner fetches at job time (MPL-2.0: never committed, cached in the repo or uploaded). docs/spec/integration-fixtures.md §4.",
+  "repo": "dequelabs/axe-core",
+  "tag": "v4.14.1",
+  "commit": "c3f48c6357ceafa6677492091adbf89a72cad527",
+  "subtree": "test"
+}

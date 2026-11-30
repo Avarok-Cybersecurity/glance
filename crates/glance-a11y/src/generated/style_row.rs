@@ -123,10 +123,15 @@ pub struct StyleRow {
 }
 
 impl StyleRow {
-    /// Parses the values in STYLE_PROPERTIES order.
+    /// Parses the values in STYLE_PROPERTIES order. Every value empty is the explicit
+    /// "no computed style" row (docs/spec/concepts-visibility.md); one empty value among
+    /// computed ones is parsed, and so rejected, like any other.
     pub fn parse(values: &[&str]) -> Result<Self, StyleParseError> {
         if values.len() != STYLE_PROPERTIES.len() {
             return Err(StyleParseError::Count(values.len()));
+        }
+        if values.iter().all(|v| v.is_empty()) {
+            return Ok(Self::uncomputed());
         }
         Ok(Self {
             display: Display::parse("display", values[0])?,
@@ -166,5 +171,48 @@ impl StyleRow {
             width: String::from(values[34]),
             height: String::from(values[35]),
         })
+    }
+
+    /// The row of an element Chrome computes no style for (every property reads ""): keyword
+    /// fields are `Uncomputed`, numbers NaN (so no comparison holds), strings empty.
+    pub fn uncomputed() -> Self {
+        Self {
+            display: Display::Uncomputed,
+            visibility: Visibility::Uncomputed,
+            opacity: f64::NAN,
+            content_visibility: ContentVisibility::Uncomputed,
+            position: Position::Uncomputed,
+            overflow_x: Overflow::Uncomputed,
+            overflow_y: Overflow::Uncomputed,
+            clip: String::new(),
+            clip_path: String::new(),
+            color: String::new(),
+            background_color: String::new(),
+            background_image: String::new(),
+            font_size: String::new(),
+            font_weight: f64::NAN,
+            letter_spacing: String::new(),
+            word_spacing: String::new(),
+            line_height: String::new(),
+            text_decoration_line: String::new(),
+            border_top_width: String::new(),
+            border_bottom_width: String::new(),
+            border_top_color: String::new(),
+            border_bottom_color: String::new(),
+            outline_style: String::new(),
+            outline_width: String::new(),
+            outline_color: String::new(),
+            font_style: FontStyle::Uncomputed,
+            font_family: String::new(),
+            text_shadow: String::new(),
+            text_stroke_width: String::new(),
+            text_stroke_color: String::new(),
+            z_index: String::new(),
+            float: Float::Uncomputed,
+            pointer_events: PointerEvents::Uncomputed,
+            content: String::new(),
+            width: String::new(),
+            height: String::new(),
+        }
     }
 }
