@@ -93,8 +93,11 @@ diacritics folded (`Café` matches `Cafe`), CJK/full-width normalised (CHANGELOG
   the name (`report` in "Download the report"; `save` in "SAVE, file"; `Save  file` in
   "save   file").
 - Fail when it does not (`Save` vs "Store", `Save` vs "Saved", `save file` vs "file save").
-- Incomplete when the content is a single character or symbolic/private-use text (`X`, `→`,
-  U+E001), and for roles whose name may carry a value text: checkbox
+- Incomplete when the content (after trimming) is a single character other than an ASCII digit,
+  or symbolic/private-use text (`X`, `a`, `→`, U+E001, `²`, `½`, Arabic-Indic `٣`, full-width
+  `３`). A single ASCII digit `0`-`9` is not exempt: it is compared as an ordinary word (`3` in
+  "Page 3" passes, `3` vs "Page 4" fails), and so is a digit with trailing punctuation (`3.`).
+  Also incomplete for roles whose name may carry a value text: checkbox
   (`{messageKey:"valueText"}`), radio, switch, option, menuitemcheckbox (data null).
 Options (public doc): `pixelThreshold` (default 0.1) and `occurrenceThreshold` (default 3) tune
 ligature-font detection; ligature-icon text is ignored.
@@ -118,6 +121,12 @@ ligature-font detection; ligature-icon text is ignored.
 | 14 | `<button aria-label="file save">save file</button>` | V |
 | 15 | `<div role=tablist><div role=tab aria-label=Two>One</div></div>` | V |
 | 16 | `<button aria-label=Store hidden>Save</button>`, `<input type=button value=Save aria-label=Store>` | N/A |
+| 17 | `aria-label="Page 3">3`, `"Step 7 of 9">7`, `"Page 0">0`, `"3">3`, `"Page 3">  3  `, `"Page 3">3.`, `"Page 3"><span>3</span>` | P |
+| 18 | `aria-label="Page 4">3`, `"Step 8">7`, `"Page 4">3.` | V |
+| 19 | `aria-label="Page ٣">٣`, `"Page ٤">٣`, `"Level ²">²`, `"Half ½">½`, `"Page ３">３`, `"Page 3">３`, `"Item a">a`, `"Item b">a`, `"a">a`, `"Close X">X` | I (data null) |
+| 20 | `aria-label="Page 12">12`, `"Page 3 now">3 now` | P; with "Page 13" / "Page 4 now": V |
+
+Rows 17-20 abbreviate `<button aria-label="L">T</button>` as `"L">T`.
 
 Deviation: ACT 2ee8b8 requires the visible label text to be contained in the name, allowing
 any position, and does not send value-text roles to review.
