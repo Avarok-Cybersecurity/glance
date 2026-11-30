@@ -131,6 +131,12 @@ a later header in the row or column describes it whatever its own `scope` (`<th 
 second), but a `<td role=rowheader>` followed in its row by unscoped `th` cells that head
 columns of data is reported, while one followed by `<th scope=col>` is not. glance counts a
 later header only in the header's own scope direction.
+Further observations (black-box probes, not yet a case): with data rows present, an unscoped
+`th` followed in its row only by `th` cells that head data below them is reported (`<tr><th>B
+<th id=c>C</tr><tr><td headers=c>1<td>2`), as is one whose only cell below is a `th` heading
+the data to its right; an empty `td` after it in the row describes it, and with `scope=row`
+the later `th` does. In an all-`th` table every header but the last is described. glance still
+counts every later header in an unscoped header's row and column.
 
 ## td-has-header
 
