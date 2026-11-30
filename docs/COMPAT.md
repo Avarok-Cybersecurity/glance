@@ -132,7 +132,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `summary-name` | serious | yes | planned |  |
 | `svg-img-alt` | serious | yes | planned |  |
 | `table-fake-caption` | serious | no | planned |  |
-| `target-size` | serious | no | planned |  |
+| `target-size` | serious | no | **same** | differential suite: 100%; ACT cases not run yet |
 | `td-has-header` | critical | no | planned |  |
 | `td-headers-attr` | serious | yes | planned |  |
 | `th-has-data-cells` | serious | yes | planned |  |

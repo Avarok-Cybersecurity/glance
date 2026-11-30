@@ -71,7 +71,7 @@ pub const RULES: [RuleMeta; 71] = [
     RuleMeta { id: "summary-name", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "svg-img-alt", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "table-fake-caption", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
-    RuleMeta { id: "target-size", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
+    RuleMeta { id: "target-size", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "target-size", group: Group::Any }, CheckRef { id: "target-offset", group: Group::Any }] },
     RuleMeta { id: "td-has-header", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "td-headers-attr", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "th-has-data-cells", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
@@ -81,7 +81,7 @@ pub const RULES: [RuleMeta; 71] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 20] = [
+pub const CHECKS: [CheckMeta; 22] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
@@ -102,4 +102,6 @@ pub const CHECKS: [CheckMeta; 20] = [
     CheckMeta { id: "meta-viewport", default_options: "{\"scaleMinimum\":2}" },
     CheckMeta { id: "non-empty-title", default_options: "null" },
     CheckMeta { id: "presentational-role", default_options: "null" },
+    CheckMeta { id: "target-offset", default_options: "{\"minOffset\":24}" },
+    CheckMeta { id: "target-size", default_options: "{\"minSize\":24}" },
 ];

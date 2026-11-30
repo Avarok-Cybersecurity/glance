@@ -32,13 +32,26 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
         return Ok(false);
     }
     for t in rendered_text_nodes(page, n)? {
-        if let Some(p) = snap.parent(t)
+        if let Some(p) = snap.parent(t).map(|p| box_owner(page, p))
             && is_box_reachable(page, p)?
         {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// Options lay out no box of their own: their text is where their `<select>` is.
+fn box_owner(page: &Page<'_>, n: NodeId) -> NodeId {
+    let snap = page.snapshot();
+    let mut at = n;
+    while snap.is_html(at, "option") || snap.is_html(at, "optgroup") {
+        match snap.parent(at) {
+            Some(p) => at = p,
+            None => break,
+        }
+    }
+    at
 }
 
 /// Absent options behave as the JS `undefined` they would be: no property, no minimum.

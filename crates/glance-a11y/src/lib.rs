@@ -9,6 +9,7 @@ pub mod css;
 pub mod engine;
 pub mod facts;
 pub mod generated;
+pub mod geometry;
 pub mod host;
 pub mod lang;
 pub mod page;

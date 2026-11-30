@@ -1,0 +1,111 @@
+//! The `target-size` check, option `minSize`: the target's uncovered rect (facts::target_paint)
+//! is at least `minSize` wide and high. Data `{minSize, width, height}` (one decimal), with
+//! `messageKey` `obscured` (wholly covered: passes, related = the cover), `partiallyObscured`
+//! (targets above made it too small: fails, related = them) or `partiallyObscuredNonTabbable`
+//! (only because of targets outside the tab order: cannot tell, related = those). A target
+//! already too small reports its whole box and no related nodes.
+
+use alloc::vec::Vec;
+use serde_json::{Value, json};
+
+use super::round1;
+use crate::engine::rule::{CheckError, CheckOptions, CheckOutcome, Tri};
+use crate::facts::target_paint::uncovered;
+use crate::facts::targets::targets;
+use crate::geometry::largest_free_rect;
+use crate::host::Rect;
+use crate::page::Page;
+use crate::snapshot::NodeId;
+
+/// A number option; absent options behave as `undefined` (every comparison false).
+pub(super) fn number(check: &str, o: &CheckOptions, key: &str) -> Result<Option<f64>, CheckError> {
+    match o.get(key) {
+        None => Ok(None),
+        Some(v) => v
+            .as_f64()
+            .map(Some)
+            .ok_or_else(|| CheckError::bad_options(check, "a size option must be a number")),
+    }
+}
+
+fn big_enough(r: &Rect, min: Option<f64>) -> bool {
+    min.is_none_or(|m| r.width >= m && r.height >= m)
+}
+
+fn data(key: Option<&str>, min: Option<f64>, r: &Rect) -> Value {
+    let mut d = serde_json::Map::new();
+    if let Some(k) = key {
+        d.insert("messageKey".into(), json!(k));
+    }
+    if let Some(m) = min {
+        d.insert("minSize".into(), json!(m));
+    }
+    d.insert("width".into(), json!(round1(r.width)));
+    d.insert("height".into(), json!(round1(r.height)));
+    Value::Object(d)
+}
+
+pub(super) fn target_size(
+    page: &Page<'_>,
+    n: NodeId,
+    o: &CheckOptions,
+) -> Result<CheckOutcome, CheckError> {
+    let min = number("target-size", o, "minSize")?;
+    let idx = targets(page)?;
+    let i = idx
+        .item(n)
+        .ok_or_else(|| CheckError::new("Error", "target-size: not a target"))?;
+    let me = &idx.items[i as usize];
+    let u = uncovered(page, i)?;
+    let nodes = |items: &[u32]| -> Vec<NodeId> {
+        items.iter().map(|&j| idx.items[j as usize].node).collect()
+    };
+    let obscured = json!({ "messageKey": "obscured" });
+    if let Some(cover) = u.covered_by {
+        return Ok(CheckOutcome {
+            result: Tri::True,
+            data: obscured,
+            related: alloc::vec![cover],
+        });
+    }
+    let Some(free) = u.free else {
+        return Ok(CheckOutcome {
+            result: Tri::True,
+            data: obscured,
+            related: nodes(&u.above),
+        });
+    };
+    if !big_enough(&me.rect, min) {
+        return Ok(CheckOutcome::with_data(
+            Tri::False,
+            data(None, min, &me.rect),
+        ));
+    }
+    if big_enough(&free, min) {
+        return Ok(CheckOutcome {
+            result: Tri::True,
+            data: data(None, min, &free),
+            related: nodes(&u.above),
+        });
+    }
+    let (tab, untab): (Vec<u32>, Vec<u32>) = u
+        .above
+        .iter()
+        .partition(|&&j| idx.items[j as usize].tabbable);
+    let tab_rects: Vec<Rect> = tab.iter().map(|&j| idx.items[j as usize].rect).collect();
+    let tabbable_only = largest_free_rect(&me.rect, &tab_rects);
+    if !untab.is_empty() && tabbable_only.is_some_and(|r| big_enough(&r, min)) {
+        let d = data(Some("partiallyObscuredNonTabbable"), min, &free);
+        return Ok(CheckOutcome {
+            result: Tri::Undefined,
+            data: d,
+            related: nodes(&untab),
+        });
+    }
+    let d = data(Some("partiallyObscured"), min, &free);
+    Ok(CheckOutcome {
+        result: Tri::False,
+        data: d,
+        related: nodes(&u.above),
+    })
+}

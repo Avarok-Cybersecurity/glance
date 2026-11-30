@@ -21,5 +21,6 @@ pub const ALL: &[&Rule] = &[
     &images::image_alt::RULE,
     &layout::meta_viewport::RULE,
     &layout::scrollable_region_focusable::RULE,
+    &layout::target_size::RULE,
     &lists_text::blink::RULE,
 ];
