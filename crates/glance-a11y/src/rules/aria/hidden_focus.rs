@@ -78,11 +78,19 @@ fn by_kind(page: &Page<'_>, n: NodeId, disableable: bool) -> Result<CheckOutcome
     if dialog_open(page)? {
         return Ok(CheckOutcome::bare(Tri::True));
     }
-    let found = tabbable(page, n)?
+    let found: Vec<NodeId> = tabbable(page, n)?
         .into_iter()
         .filter(|&e| can_be_disabled(page, e) == disableable)
         .collect();
-    Ok(outcome(Tri::False, found))
+    let snap = page.snapshot();
+    // A focus handler may move focus away, so when every element found has one the check
+    // cannot tell (case 44).
+    let failing = if found.iter().all(|&e| snap.attr(e, "onfocus").is_some()) {
+        Tri::Undefined
+    } else {
+        Tri::False
+    };
+    Ok(outcome(failing, found))
 }
 
 pub const RULE: Rule = Rule {

@@ -60,6 +60,13 @@ counted (case 18). `aria-hidden="false"` inside does not reset anything (case 8)
 | `focusable-not-tabbable` | a focusable element that cannot be disabled (a[href], summary, element with `tabindex=0`, …) is in the tab order | those elements |
 | `focusable-modal-open` | an open dialog exists anywhere and there are tabbable elements in the subtree; result incomplete | the tabbable elements |
 
+Focus handlers (black-box: conformance/cases/aria-hidden-focus/44-focus-handler.html): when
+every element `focusable-disabled` (or `focusable-not-tabbable`) finds has an `onfocus`
+attribute, empty value included, that check is incomplete rather than failed, with those
+elements related; `onblur`, `onfocusin` or a handler on an ancestor do not count. If any found
+element lacks one the check fails and relates all of them. A check that only reviews does not
+contribute related nodes to a violation reported by the other check.
+
 An **open dialog** here is any element, the aria-hidden subtree included, that is visible on
 screen (concepts-visibility.md §3: `opacity:0`, a clip to nothing, or a position off the left
 or top edge disqualify it; an empty box or one right of the fold does not) and is one of:
