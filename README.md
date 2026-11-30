@@ -13,11 +13,11 @@ run in Rust compiled to WebAssembly.**
 Same `window.axe` API, same options, same results object; on the differential corpus its
 results match the reference's field by field. MIT OR Apache-2.0.
 
-[![npm](https://img.shields.io/npm/v/@avarok/glance.svg?style=flat-square&color=6d28d9)](https://www.npmjs.com/package/@avarok/glance)
+[![npm](https://img.shields.io/npm/v/@avarok/glance.svg?style=flat-square&color=5b21b6)](https://www.npmjs.com/package/@avarok/glance)
 [![CI](https://img.shields.io/github/actions/workflow/status/Avarok-Cybersecurity/glance/ci.yml?style=flat-square&label=CI)](https://github.com/Avarok-Cybersecurity/glance/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
 [![node](https://img.shields.io/badge/node-22-339933.svg?style=flat-square)](#compatibility)
-[![axe-core](https://img.shields.io/badge/axe--core%204.14.1-differential%20suite%20passing-6d28d9.svg?style=flat-square)](docs/COMPAT.md)
+[![axe-core](https://img.shields.io/badge/axe--core%204.14.1-differential%20suite%20passing-5b21b6.svg?style=flat-square)](docs/COMPAT.md)
 <!-- BENCH: filled in phase 5 -->
 
 [Quick start](#quick-start) &nbsp;·&nbsp;
