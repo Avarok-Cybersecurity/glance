@@ -34,6 +34,8 @@ extern "C" {
     fn scroll(this: &JsHost, node: u32) -> Result<Vec<f64>, JsValue>;
     #[wasm_bindgen(method, catch)]
     fn media(this: &JsHost, node: u32) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = linkUrl)]
+    fn link_url(this: &JsHost, node: u32) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch)]
     fn viewport(this: &JsHost) -> Result<Vec<f64>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = inlineStyle)]
@@ -129,6 +131,9 @@ impl Host for WasmHost<'_> {
     fn media(&mut self, node: NodeId) -> Result<MediaState, HostError> {
         let v = self.0.media(node.0).map_err(js_err("media"))?;
         convert::media_state(&v)
+    }
+    fn link_url(&mut self, node: NodeId) -> Result<String, HostError> {
+        self.0.link_url(node.0).map_err(js_err("linkUrl"))
     }
 }
 

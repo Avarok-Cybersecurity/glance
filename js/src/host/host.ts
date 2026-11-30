@@ -156,6 +156,15 @@ export class PageHost {
     return [String(e.duration), e.paused ? '1' : '0', e.currentSrc].join(STYLE_SEPARATOR);
   }
 
+  /** The DOM `href` of an HTML `<a>` (its attribute resolved against the base URL). */
+  linkUrl(row: number): string {
+    const el = this.element(row);
+    if (el.localName !== 'a' || el.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
+      throw new Error(`glance host: row ${row} is not an <a>`);
+    }
+    return (el as HTMLAnchorElement).href;
+  }
+
   viewport(): number[] {
     return [this.win.innerWidth, this.win.innerHeight, this.win.scrollX, this.win.scrollY];
   }

@@ -4,7 +4,7 @@
 mod free_rect;
 mod grid;
 
-pub use free_rect::{free_pieces, largest, largest_free_rect, smallest_free_rect};
+pub use free_rect::{all_free_pieces, best, best_free_rect, free_pieces};
 pub use grid::Grid;
 
 use crate::host::Rect;
@@ -29,6 +29,24 @@ pub fn contains(outer: &Rect, inner: &Rect) -> bool {
         && inner.y >= outer.y
         && inner.right() <= outer.right()
         && inner.bottom() <= outer.bottom()
+}
+
+/// The smallest rect holding all of `rects`; `None` for none.
+pub fn bounds(rects: &[Rect]) -> Option<Rect> {
+    let first = rects.first()?;
+    let (mut x, mut y, mut right, mut bottom) = (first.x, first.y, first.right(), first.bottom());
+    for r in &rects[1..] {
+        x = x.min(r.x);
+        y = y.min(r.y);
+        right = right.max(r.right());
+        bottom = bottom.max(r.bottom());
+    }
+    Some(Rect {
+        x,
+        y,
+        width: right - x,
+        height: bottom - y,
+    })
 }
 
 pub fn centre(r: &Rect) -> (f64, f64) {

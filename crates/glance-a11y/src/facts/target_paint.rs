@@ -5,30 +5,39 @@
 use alloc::vec::Vec;
 
 use super::cache::memo;
-use super::targets::{TargetIndex, related_in_tree, targets};
-use crate::geometry::{centre, contains, free_pieces, intersection, largest, smallest_free_rect};
-use crate::host::{HostError, Rect};
+use super::target_pairs::ignore_each_other;
+use super::targets::{TargetIndex, targets};
+use crate::geometry::{all_free_pieces, bounds, centre, contains, free_pieces, intersection};
+use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
+use crate::style::Display;
 
 /// A target's uncovered part.
 pub struct Uncovered {
     /// Items of the targets painted above this one that overlap it, in document order.
     pub above: Vec<u32>,
-    /// The largest rect no target above covers; `None` when they cover all of it.
-    pub free: Option<Rect>,
-    /// The free pieces (pruned): a neighbour's distance to this target is to the nearest.
+    /// The free pieces of its border box (pruned; empty when the targets above cover all of
+    /// it): the checks pick one with geometry::best.
     pub pieces: Vec<Rect>,
-    /// Where the offset check measures from: the centre of the smallest free piece.
-    pub offset_centre: Option<(f64, f64)>,
-    /// The topmost element above the target whose box holds all of it.
-    pub covered_by: Option<NodeId>,
+    /// What a neighbour's distance to this target is to (the nearest): the free pieces of each
+    /// line of an inline target (observed: a link wrapped round a neighbour is measured to its
+    /// lines, not its bounding box), else of its border box.
+    /// Where the offset check measures from: the centre of every piece of the unpruned
+    /// splitting of each line (it keeps the worst); empty when nothing is free.
+    pub offset_centres: Vec<(f64, f64)>,
+    pub edge_pieces: Vec<Rect>,
+    /// Where an undersized neighbour is measured to: the centre of the bounds of its free
+    /// pieces (observed: a target with a small one at its corner is measured to its own centre).
+    pub neighbour_centre: Option<(f64, f64)>,
+    /// The elements above the target whose boxes hold all of it, in document order.
+    pub covered_by: Vec<NodeId>,
 }
 
 impl Uncovered {
     /// Wholly hidden: by one covering element, or by the targets above it together.
     pub fn hidden(&self) -> bool {
-        self.covered_by.is_some() || self.free.is_none()
+        !self.covered_by.is_empty() || self.pieces.is_empty()
     }
 }
 
@@ -78,7 +87,7 @@ fn compute(page: &Page<'_>, idx: &TargetIndex, i: u32) -> Result<Uncovered, Host
     let mut above = Vec::new();
     for j in idx.grid.query(&me.rect) {
         let other = &idx.items[j as usize];
-        if j == i || related_in_tree(page, me.node, other.node) {
+        if j == i || ignore_each_other(page, idx, i, j) {
             continue;
         }
         if let Some(overlap) = intersection(&me.rect, &other.rect)
@@ -89,24 +98,41 @@ fn compute(page: &Page<'_>, idx: &TargetIndex, i: u32) -> Result<Uncovered, Host
     }
     let rects: Vec<Rect> = above.iter().map(|&j| idx.items[j as usize].rect).collect();
     let pieces = free_pieces(&me.rect, &rects);
-    let free = largest(&pieces);
-    let offset_centre = smallest_free_rect(&me.rect, &rects).map(|r| centre(&r));
+    let neighbour_centre = bounds(&pieces).map(|r| centre(&r));
+    let lines: Vec<Rect> = if page.style(me.node, Pseudo::None)?.display == Display::Inline {
+        let all = page.client_rects(me.node)?.iter();
+        all.filter(|r| r.width > 0.0 && r.height > 0.0)
+            .copied()
+            .collect()
+    } else {
+        alloc::vec![me.rect]
+    };
+    let offset_centres = lines
+        .iter()
+        .flat_map(|l| all_free_pieces(l, &rects))
+        .map(|r| centre(&r))
+        .collect();
+    let edge_pieces = lines.iter().flat_map(|l| free_pieces(l, &rects)).collect();
     let (x, y) = centre(&me.rect);
     let stack = page.elements_from_point(x, y)?;
-    let mut covered_by = None;
+    let mut covered_by = Vec::new();
     if let Some(d) = depth(page, &stack, me.node) {
         for &e in &stack[..d] {
-            if !related_in_tree(page, me.node, e) && contains(&page.border_box(e)?, &me.rect) {
-                covered_by = Some(e);
-                break;
+            // A descendant covers only when it is a target itself (#nested).
+            let descendant = page.snapshot().ancestors(e).any(|x| x == me.node);
+            let counts = !descendant || idx.item(e).is_some();
+            if counts && contains(&page.border_box(e)?, &me.rect) {
+                covered_by.push(e);
             }
         }
     }
+    covered_by.sort_unstable();
     Ok(Uncovered {
         above,
-        free,
         pieces,
-        offset_centre,
+        offset_centres,
+        edge_pieces,
+        neighbour_centre,
         covered_by,
     })
 }

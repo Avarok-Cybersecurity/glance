@@ -16,6 +16,11 @@ fn run(buttons: &[(&[(&str, &str)], Rect)]) -> Groups {
 }
 
 fn run_with(buttons: &[(&[(&str, &str)], Rect)], checks: &[(&str, Value)]) -> Groups {
+    nodes(&run_raw(buttons, checks))
+}
+
+/// The rule's raw result for `run_with`'s page.
+fn run_raw(buttons: &[(&[(&str, &str)], Rect)], checks: &[(&str, Value)]) -> Value {
     let (mut b, body) = page(Some("en"));
     let ids: Vec<_> = buttons
         .iter()
@@ -40,7 +45,7 @@ fn run_with(buttons: &[(&[(&str, &str)], Rect)], checks: &[(&str, Value)]) -> Gr
     }
     paint.push((body.0, rect(0.0, 0.0, 800.0, 600.0)));
     host.paint = Some(paint);
-    nodes(&run_rule("target-size", &snap, &mut host, checks))
+    run_rule("target-size", &snap, &mut host, checks)
 }
 
 fn data(g: &Groups, group: &str, check: &str) -> Vec<Value> {
@@ -105,7 +110,7 @@ fn a_failing_target_outside_the_tab_order_is_for_review() {
 }
 
 #[test]
-fn a_target_under_another_measures_from_its_smallest_free_strip() {
+fn a_target_under_another_measures_from_its_closest_free_strip() {
     // 60x60 under an 8x8 at its bottom-right: the 4px strip to the right of the small one is
     // where the offset is taken from (19.6px to its centre, so 2 x 7.6).
     let g = run_with(
@@ -117,4 +122,49 @@ fn a_target_under_another_measures_from_its_smallest_free_strip() {
     );
     let off = data(&g, "violations", "target-offset");
     assert_eq!(off[0], json!({"closestOffset": 21.6, "minOffset": 24.0}));
+}
+
+#[test]
+fn composite_roles_but_listbox_and_combobox_and_tabpanels_are_not_targets() {
+    for (r, target) in [
+        ("tablist", false),
+        ("grid", false),
+        ("radiogroup", false),
+        ("tabpanel", false),
+        ("listbox", true),
+        ("combobox", true),
+        ("tab", true),
+    ] {
+        let g = run(&[(&[("role", r)], rect(10.0, 10.0, 30.0, 30.0))]);
+        assert_eq!(!g.is_empty(), target, "{r}: {g:?}");
+    }
+}
+
+#[test]
+fn a_wholly_covered_target_relates_every_cover_in_document_order() {
+    let r = run_raw(
+        &[
+            (&[], rect(10.0, 10.0, 10.0, 10.0)),
+            (&[], rect(8.0, 8.0, 14.0, 14.0)),
+            (&[], rect(6.0, 6.0, 18.0, 18.0)),
+        ],
+        &[],
+    );
+    let first = r["passes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["any"][0]["data"] == json!({"messageKey": "obscured"}))
+        .unwrap();
+    let related: Vec<&Value> = first["any"][0]["related"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| &r["target"][0])
+        .collect();
+    assert_eq!(
+        related,
+        [&json!("button:nth-child(2)"), &json!("button:nth-child(3)")],
+        "{first}"
+    );
 }

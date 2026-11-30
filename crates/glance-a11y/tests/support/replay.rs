@@ -43,6 +43,8 @@ pub struct ReplayHost {
     pub hit_calls: usize,
     pub sheets: Option<StyleSheets>,
     pub selections: BTreeMap<String, Vec<u32>>,
+    /// Resolved `href` per `<a>` row.
+    pub link_urls: BTreeMap<u32, String>,
 }
 
 impl ReplayHost {
@@ -68,6 +70,7 @@ impl ReplayHost {
             hit_calls: 0,
             sheets: None,
             selections: BTreeMap::new(),
+            link_urls: BTreeMap::new(),
         }
     }
 
@@ -223,6 +226,13 @@ impl Host for ReplayHost {
             .get(&node.0)
             .cloned()
             .ok_or_else(|| HostError::new("media", format!("no media state for row {}", node.0)))
+    }
+    fn link_url(&mut self, node: NodeId) -> Result<String, HostError> {
+        self.calls += 1;
+        self.link_urls
+            .get(&node.0)
+            .cloned()
+            .ok_or_else(|| HostError::new("linkUrl", format!("no link url for row {}", node.0)))
     }
 }
 

@@ -1,9 +1,9 @@
 //! The `target-size` check, option `minSize`: the target's uncovered rect (facts::target_paint)
 //! is at least `minSize` wide and high. Data `{minSize, width, height}` (one decimal), with
-//! `messageKey` `obscured` (wholly covered: passes, related = the cover), `partiallyObscured`
-//! (targets above made it too small: fails, related = them) or `partiallyObscuredNonTabbable`
-//! (only because of targets outside the tab order: cannot tell, related = those). A target
-//! already too small reports its whole box and no related nodes.
+//! `messageKey` `obscured` (wholly covered: passes, related = every cover, in document order),
+//! `partiallyObscured` (targets above made it too small: fails, related = them) or
+//! `partiallyObscuredNonTabbable` (only because of targets outside the tab order: cannot tell,
+//! related = those). A target already too small reports its whole box and no related nodes.
 
 use alloc::vec::Vec;
 use serde_json::{Value, json};
@@ -12,7 +12,7 @@ use super::round1;
 use crate::engine::rule::{CheckError, CheckOptions, CheckOutcome, Tri};
 use crate::facts::target_paint::uncovered;
 use crate::facts::targets::targets;
-use crate::geometry::largest_free_rect;
+use crate::geometry::{best, best_free_rect};
 use crate::host::Rect;
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -61,14 +61,14 @@ pub(super) fn target_size(
         items.iter().map(|&j| idx.items[j as usize].node).collect()
     };
     let obscured = json!({ "messageKey": "obscured" });
-    if let Some(cover) = u.covered_by {
+    if !u.covered_by.is_empty() {
         return Ok(CheckOutcome {
             result: Tri::True,
             data: obscured,
-            related: alloc::vec![cover],
+            related: u.covered_by.clone(),
         });
     }
-    let Some(free) = u.free else {
+    let Some(free) = best(&u.pieces, min) else {
         return Ok(CheckOutcome {
             result: Tri::True,
             data: obscured,
@@ -93,7 +93,7 @@ pub(super) fn target_size(
         .iter()
         .partition(|&&j| idx.items[j as usize].tabbable);
     let tab_rects: Vec<Rect> = tab.iter().map(|&j| idx.items[j as usize].rect).collect();
-    let tabbable_only = largest_free_rect(&me.rect, &tab_rects);
+    let tabbable_only = best_free_rect(&me.rect, &tab_rects, min);
     if !untab.is_empty() && tabbable_only.is_some_and(|r| big_enough(&r, min)) {
         let d = data(Some("partiallyObscuredNonTabbable"), min, &free);
         return Ok(CheckOutcome {

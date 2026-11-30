@@ -165,6 +165,9 @@ pub trait Host {
     fn pseudo_content(&mut self, node: NodeId, pseudo: Pseudo) -> Result<String, HostError>;
     /// Playback state of an `<audio>` or `<video>` element (after metadata preloading).
     fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
+    /// The DOM `href` of an HTML `<a>` element: its `href` attribute resolved against the
+    /// document's base URL. Added for target-size (links to one destination).
+    fn link_url(&mut self, node: NodeId) -> Result<String, HostError>;
 }
 
 /// A media element's playback facts: `duration` (seconds; NaN when unknown, infinite for a

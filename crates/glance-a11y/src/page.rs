@@ -196,6 +196,11 @@ impl<'a> Page<'a> {
         self.host.borrow_mut().media(n)
     }
 
+    /// Resolved `href` of an HTML `<a>`. Not memoised: facts::targets asks once per link.
+    pub fn link_url(&self, n: NodeId) -> Result<String, HostError> {
+        self.host.borrow_mut().link_url(n)
+    }
+
     /// Hit test. Not memoised: callers ask for distinct points.
     pub fn elements_from_point(&self, x: f64, y: f64) -> Result<Vec<NodeId>, HostError> {
         let mut out = Vec::new();

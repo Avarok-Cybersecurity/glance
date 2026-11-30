@@ -3,19 +3,23 @@
 //! questions are answered from stored rects. Painting order, needed only where two targets
 //! overlap or something may cover a target, comes from hit tests (facts::target_paint).
 
+use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 use core::cell::{OnceCell, RefCell};
+use core::iter;
 
 use super::cache::memo;
 use super::focus::{is_focusable, is_tabbable};
-use super::roles::get_role_type;
+use super::roles::{get_role_type, role};
+use super::target_inline::InlineException;
 use super::target_paint::Uncovered;
-use super::text_boxes::rendered_text_nodes;
+use super::target_pairs::destination;
 use super::visibility::is_hidden_for_everyone;
 use crate::aria::RoleType;
+use crate::generated::snapshot_columns::NS_SVG;
 use crate::geometry::Grid;
-use crate::host::{HostError, Pseudo, Rect};
+use crate::host::{HostError, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
 use crate::style::Display;
@@ -30,6 +34,8 @@ pub struct Target {
     pub tabbable: bool,
     /// Inline in text (the exception): not tested itself, but still a neighbour and a cover.
     pub in_text: bool,
+    /// Where a link goes (facts::target_pairs::destination); `None` for other targets.
+    pub dest: Option<Box<str>>,
 }
 
 pub struct TargetIndex {
@@ -55,6 +61,20 @@ pub(crate) fn is_widget(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     ))
 }
 
+/// A role a target can have (observed): widget and link roles but `tabpanel`, and of the
+/// composite roles only `listbox` and `combobox` (a tablist, grid, menu, radiogroup or tree is
+/// not one target; its items are).
+fn is_target_role(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    Ok(match role(page, n)? {
+        Some("tabpanel") => false,
+        Some("listbox" | "combobox") => true,
+        _ => matches!(
+            get_role_type(page, n)?,
+            Some(RoleType::Widget | RoleType::Link)
+        ),
+    })
+}
+
 /// Inline-level display (inline, inline-block, inline-flex, ...).
 pub(crate) fn inline_level(d: Display) -> bool {
     matches!(
@@ -67,53 +87,26 @@ pub(crate) fn inline_level(d: Display) -> bool {
     )
 }
 
-/// A focusable, rendered widget (not an image-map area), before the inline exception.
+/// A focusable, rendered widget (not an image-map area, nothing in an `<svg>`, even in its
+/// `foreignObject` (observed)), before the inline exception.
 fn is_candidate(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     let snap = page.snapshot();
+    let in_svg = || {
+        iter::once(n)
+            .chain(snap.ancestors(n))
+            .any(|a| snap.namespace(a) == NS_SVG)
+    };
     Ok(snap.is_element(n)
         && !snap.is_html(n, "area")
+        && !in_svg()
         && is_focusable(page, n)?
         && !is_hidden_for_everyone(page, n)?
-        && is_widget(page, n)?)
+        && is_target_role(page, n)?)
 }
 
-/// The nearest flattened ancestor of `n` that is not inline-level (nor `display: contents`).
-fn block_container(page: &Page<'_>, n: NodeId) -> Result<Option<NodeId>, HostError> {
-    for a in page.snapshot().ancestors(n) {
-        let d = page.style(a, Pseudo::None)?.display;
-        if !inline_level(d) && d != Display::Contents {
-            return Ok(Some(a));
-        }
-    }
-    Ok(None)
-}
-
-/// Elements whose text is part of a form control, never prose around a target.
-const CONTROL_TEXT: [&str; 4] = ["select", "option", "optgroup", "textarea"];
-
-/// `block` holds rendered text in its own inline content (not inside a block-level
-/// descendant) that no candidate (nor form control) holds.
-fn has_free_text(
-    page: &Page<'_>,
-    block: NodeId,
-    candidates: &BTreeMap<NodeId, u32>,
-) -> Result<bool, HostError> {
-    let snap = page.snapshot();
-    for t in rendered_text_nodes(page, block)? {
-        let held = snap.ancestors(t).take_while(|&a| a != block).any(|a| {
-            candidates.contains_key(&a) || CONTROL_TEXT.iter().any(|t| snap.is_html(a, t))
-        });
-        if !held && block_container(page, t)? == Some(block) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// Builds the index. The inline exception marks `in_text` an inline-level candidate whose
-/// nearest block container holds rendered text outside every candidate (a link in a sentence,
-/// a checkbox in a label with text); a link alone in a list item is not. Marked targets are
-/// not tested but still count as neighbours (observed).
+/// Builds the index, marking `in_text` the candidates under the inline exception
+/// (facts::target_inline). Marked targets are not tested but still count as neighbours
+/// (observed).
 fn build(page: &Page<'_>) -> Result<TargetIndex, HostError> {
     let snap = page.snapshot();
     let mut candidates = BTreeMap::new();
@@ -122,27 +115,15 @@ fn build(page: &Page<'_>) -> Result<TargetIndex, HostError> {
             candidates.insert(n, 0);
         }
     }
-    let mut free_text: BTreeMap<NodeId, bool> = BTreeMap::new();
+    let mut exception = InlineException::default();
     let mut items = Vec::new();
     for &n in candidates.keys() {
-        let mut in_text = false;
-        if inline_level(page.style(n, Pseudo::None)?.display)
-            && let Some(block) = block_container(page, n)?
-        {
-            in_text = match free_text.get(&block) {
-                Some(v) => *v,
-                None => {
-                    let v = has_free_text(page, block, &candidates)?;
-                    free_text.insert(block, v);
-                    v
-                }
-            };
-        }
         items.push(Target {
             node: n,
-            in_text,
+            in_text: exception.in_text(page, n, &candidates)?,
             rect: page.border_box(n)?,
             tabbable: is_tabbable(page, n)?,
+            dest: destination(page, n)?,
         });
     }
     let rects: Vec<Rect> = items.iter().map(|t| t.rect).collect();
@@ -163,10 +144,4 @@ fn build(page: &Page<'_>) -> Result<TargetIndex, HostError> {
 /// The page's targets, built on first use.
 pub fn targets<'p>(page: &'p Page<'_>) -> Result<&'p TargetIndex, HostError> {
     memo(&page.facts().targets, || build(page))
-}
-
-/// One of `a`, `b` is a flattened-tree ancestor of the other.
-pub fn related_in_tree(page: &Page<'_>, a: NodeId, b: NodeId) -> bool {
-    let snap = page.snapshot();
-    snap.ancestors(a).any(|x| x == b) || snap.ancestors(b).any(|x| x == a)
 }

@@ -1,8 +1,9 @@
 //! The largest axis-aligned rectangle of a box that no obstacle covers. Each obstacle splits
 //! every free piece it overlaps into the full-width strip above it, the full-height strip to
 //! its right, the full-width strip below and the full-height strip to its left; pieces inside
-//! other pieces are dropped. The largest piece by area wins, the later one on a tie (the order
-//! the black-box cases showed: a left strip beats an equal top strip, a bottom strip an equal
+//! other pieces are dropped. The largest piece by area among those meeting a minimum size both
+//! ways wins, or the largest of all when none does (observed: a 24x30 strip beats an 80x22
+//! one); the later one on a tie (a left strip beats an equal top strip, a bottom strip an equal
 //! right one).
 
 use alloc::vec::Vec;
@@ -65,31 +66,27 @@ fn pieces(target: &Rect, obstacles: &[Rect], prune: bool) -> Vec<Rect> {
     pieces
 }
 
-/// The largest free piece by area (the later on a tie); `None` when nothing is free.
-pub fn largest_free_rect(target: &Rect, obstacles: &[Rect]) -> Option<Rect> {
-    largest(&free_pieces(target, obstacles))
+/// The best free piece (see `best`); `None` when nothing is free.
+pub fn best_free_rect(target: &Rect, obstacles: &[Rect], min: Option<f64>) -> Option<Rect> {
+    best(&free_pieces(target, obstacles), min)
 }
 
-/// The largest of `pieces` by area, the later on a tie.
-pub fn largest(pieces: &[Rect]) -> Option<Rect> {
+/// The largest of `pieces` by area among those at least `min` wide and high, or of all of
+/// them when none is (or `min` is `None`); the later on a tie.
+pub fn best(pieces: &[Rect], min: Option<f64>) -> Option<Rect> {
+    let meets = |r: &Rect| min.is_some_and(|m| r.width >= m && r.height >= m);
+    let any_meets = pieces.iter().any(meets);
     let mut best: Option<Rect> = None;
-    for &p in pieces {
+    for p in pieces.iter().filter(|p| !any_meets || meets(p)) {
         if best.is_none_or(|b| p.width * p.height >= b.width * b.height) {
-            best = Some(p);
+            best = Some(*p);
         }
     }
     best
 }
 
-/// The smallest piece by area (the earlier on a tie) of the unpruned splitting, where the
-/// offset check measures from (observed: a big target under small ones measures from a thin
-/// strip, including strips that lie inside larger pieces).
-pub fn smallest_free_rect(target: &Rect, obstacles: &[Rect]) -> Option<Rect> {
-    let mut best: Option<Rect> = None;
-    for p in pieces(target, obstacles, false) {
-        if best.is_none_or(|b| p.width * p.height < b.width * b.height) {
-            best = Some(p);
-        }
-    }
-    best
+/// Every piece of the unpruned splitting, including strips inside larger pieces: the offset
+/// check measures from each one's centre and keeps the worst (observed).
+pub fn all_free_pieces(target: &Rect, obstacles: &[Rect]) -> Vec<Rect> {
+    pieces(target, obstacles, false)
 }
