@@ -106,8 +106,11 @@ colour; text straddling the right edge is judged in place).
 `elmPartiallyObscuring` when the boxes under one text box differ from those under the first,
 ancestors included: wrapped lines inside and outside a short parent differ, whatever the
 parent paints (x-spread-parent). Each box is sampled at the middle of the part that shows,
-cut by the element's own `overflow: hidden` too: words wrapping out of a 2px-wide
-`overflow:hidden` span past the body's end still pass (x-clip-tiny-3).
+cut by the element's own `overflow: hidden` or `clip` too (painting is cut by `clip`, though
+§ 2 keeps such text applicable), and a box cut away wholly is left out: words wrapping out of
+a 2px-wide `overflow:hidden` span past the body's end still pass (x-clip-tiny-3), and so do
+those of a 1px `overflow:clip` or `hidden clip` span and of a 2px `hidden` one
+(x-clip-tiny-clip, -hidden-clip, -hidden-2).
 
 ## 7. Boxes painted as nothing; one-character text
 

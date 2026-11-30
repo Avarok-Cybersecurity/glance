@@ -6,14 +6,15 @@
 //! - The stack is read one pixel past that middle, or past the own box's middle when the box
 //!   does not hold the text's (x-hit-point).
 //! - Layers must cover the text that shows: every text box, less what an `overflow: hidden`
-//!   box, the element's own included, cuts away. The element's own box takes part only for
+//!   box, the element's own included, cuts away (its own `clip` too; a box cut away wholly
+//!   is left out). The element's own box takes part only for
 //!   text on one line, and only for the boxes whose middle it holds (x-cover-*).
 
 use super::sample::{Sample, visible_parts};
 use super::stack::is_scroller;
 use super::subject::Subject;
 use crate::engine::rule::CheckError;
-use crate::facts::visibility::hides_overflow;
+use crate::style::Overflow;
 use alloc::vec::Vec;
 
 use crate::host::{Pseudo, Rect};
@@ -64,8 +65,11 @@ pub fn shown(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<Shown, Chec
         // A scroll container's own text is judged in view: only what its box shows takes part,
         // the rest left out (x-own-scroll-area).
         let scrolls = is_scroller(page, n)?;
-        let clip_x = scrolls || hides_overflow(s.overflow_x);
-        let clip_y = scrolls || hides_overflow(s.overflow_y);
+        // Painting is cut by `clip` as well as `hidden`, though `clip` hides nothing from the
+        // rule's applicability (x-clip-tiny-clip, x-clip-tiny-hidden-clip).
+        let cuts = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
+        let clip_x = scrolls || cuts(s.overflow_x);
+        let clip_y = scrolls || cuts(s.overflow_y);
         for r in visible_parts(page, n)? {
             let (mut x0, mut y0, mut x1, mut y1) = (r.x, r.y, r.right(), r.bottom());
             if clip_x {
@@ -74,7 +78,7 @@ pub fn shown(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<Shown, Chec
             if clip_y {
                 (y0, y1) = (y0.max(own.y), y1.min(own.bottom()));
             }
-            if scrolls && (x1 <= x0 || y1 <= y0) {
+            if (clip_x && x1 <= x0) || (clip_y && y1 <= y0) {
                 continue;
             }
             lines.push(Rect {
