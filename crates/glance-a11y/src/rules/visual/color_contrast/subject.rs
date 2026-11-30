@@ -9,7 +9,7 @@ use super::disabled::is_disabled_text;
 use super::px;
 use super::text::{TextClass, classify, own_text, owns_text};
 use crate::facts::at::is_inert;
-use crate::facts::visibility::{before_origin, is_visible_on_screen};
+use crate::facts::visibility::{before_origin, hides_as_tiny_box, is_visible_on_screen};
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -111,10 +111,10 @@ fn rect_painted(page: &Page<'_>, n: NodeId, r: Rect) -> Result<bool, HostError> 
             continue;
         }
         let b = page.border_box(a)?;
-        // A clipping box under 2px either way hides its text however it overlaps (the
-        // visually-hidden pattern; probed: x-clip-tiny). The element's own overflow clips its
-        // own text too.
-        if b.width < 2.0 || b.height < 2.0 {
+        // A tiny hidden-overflow box hides its text however it overlaps (probed: x-clip-tiny;
+        // `clip` or one axis does not: x-clip-tiny-clip, -overflow-x-only). The element's own
+        // overflow clips its own text too.
+        if hides_as_tiny_box(s, b) {
             return Ok(false);
         }
         let out_x = r.x >= b.right() || r.right() <= b.x;

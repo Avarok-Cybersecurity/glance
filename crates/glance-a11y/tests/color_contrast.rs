@@ -229,3 +229,19 @@ fn text_scrolled_up_inside_a_scroller_is_still_tested() {
     host.scrolls.insert(scroller.0, back);
     assert_ne!(run(&snap, &mut host)["result"], "inapplicable");
 }
+
+#[test]
+fn only_a_tiny_box_hidden_on_both_axes_hides_its_text() {
+    for (x, y, want) in [
+        ("hidden", "hidden", false),
+        ("hidden", "auto", true),
+        ("clip", "clip", true),
+    ] {
+        let (snap, p, mut host) = one_p();
+        host.styles
+            .insert(p.0, style(&[("overflow-x", x), ("overflow-y", y)]));
+        host.boxes.insert(p.0, rect(8.0, 8.0, 1.0, 18.0));
+        let r = run(&snap, &mut host);
+        assert_eq!(r["result"] != "inapplicable", want, "overflow {x} {y}");
+    }
+}
