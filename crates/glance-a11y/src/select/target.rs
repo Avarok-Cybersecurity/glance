@@ -8,11 +8,12 @@
 //! Steps arrive interned (step::Step), so a chain is keyed by its step ids and written by
 //! joining the steps' CSS.
 
-use alloc::collections::BTreeMap;
 use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::cell::RefCell;
+
+use hashbrown::HashMap;
 
 use super::index::Index;
 use super::matcher::{Compound, chain_css};
@@ -32,7 +33,7 @@ type Matches = Rc<Vec<(NodeId, NodeId)>>;
 
 /// Each chain's narrowed list, by (root, the chain's step ids top first), for one run.
 #[derive(Default)]
-pub struct Chains(RefCell<BTreeMap<(u32, Vec<u32>), Matches>>);
+pub struct Chains(RefCell<HashMap<(u32, Vec<u32>), Matches>>);
 
 type Parts = [Rc<Step>];
 

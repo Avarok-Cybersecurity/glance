@@ -16,6 +16,19 @@ describe('attribute', () => {
     expect(at(4)).toBe('js/src/api/run.ts');
     expect(at(0)).toBeUndefined();
   });
+  it('charges host reads and the bindings apart from the rule that asked for them', () => {
+    const B = ['(() => {', '  // js/src/host/host.ts', '  function styles() {}', '  // js/wasm-pkg/glance_wasm.js', '  function run() {}', '})();'].join('\n');
+    const nodes = [
+      { id: 1, callFrame: js('run', 4), children: [2] },
+      { id: 2, callFrame: wasm('glance_a11y[0123456789abcdef]::rules::color::link_in_text_block::evaluate'), children: [3, 5] },
+      { id: 3, callFrame: js('styles', 2), children: [4] },
+      { id: 4, callFrame: native('getComputedStyle'), children: [] },
+      { id: 5, callFrame: wasm('glance_a11y[0123456789abcdef]::facts::colors::blend'), children: [] },
+    ];
+    const profile = { nodes, samples: [4, 3, 5, 1], timeDeltas: [0, 1000, 500, 2000, 250] };
+    const r = attribute(profile, B, URL, ['link-in-text-block']);
+    expect(r.categories).toEqual({ 'host styles': 1.5, 'rule link-in-text-block': 2, boundary: 0.25 });
+  });
   it('charges each sample to the outermost phase on its stack', () => {
     const nodes = [
       { id: 1, callFrame: js('run', 4), children: [2, 4] },

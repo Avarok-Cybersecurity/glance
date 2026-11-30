@@ -56,7 +56,9 @@ impl Snapshot {
 
     /// True for an HTML-namespace element with this local name.
     pub fn is_html(&self, n: NodeId, tag: &str) -> bool {
-        self.is_element(n) && self.namespace(n) == NS_HTML && self.tag(n) == tag
+        self.is_element(n)
+            && self.namespace(n) == NS_HTML
+            && self.strings.is(self.tables.nodes.tag[n.idx()], tag)
     }
 
     /// Text data; `""` for elements.
@@ -101,7 +103,7 @@ impl Snapshot {
         let end = start + self.tables.nodes.attr_count[n.idx()] as usize;
         let a = &self.tables.attrs;
         (start..end)
-            .find(|&i| self.strings.get(a.name[i]) == name)
+            .find(|&i| self.strings.is(a.name[i], name))
             .map(|i| self.strings.get(a.value[i]))
     }
 

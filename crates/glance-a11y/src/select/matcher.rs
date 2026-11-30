@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use super::{escape, feature};
 use crate::snapshot::{NodeId, Snapshot};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AttrOp {
     Equals,
     EndsWith,
