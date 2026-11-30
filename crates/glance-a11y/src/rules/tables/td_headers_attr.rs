@@ -2,7 +2,8 @@
 //! 1.3.1). Applies to every `<table>` whose role is table, grid or treegrid and that assistive
 //! technology can reach, one node per table.
 //! all: td-headers-attr. Over the cells with `headers`: an id naming no cell of this table
-//! fails with `messageKey` `cell-header-not-in-table`, one naming a cell that is not a header with
+//! fails with `messageKey` `cell-header-not-in-table` (the list is split on spaces only, so a
+//! tab joins two ids into one), one naming a cell that is not a header with
 //! `cell-header-not-th`, one naming the cell itself with `header-refs-self`. Only the first kind in that
 //! order that any cell has is reported, its cells the related nodes (observed: a missing id
 //! hides a `td` target elsewhere in the table). Without problems, blank `headers` values make
@@ -16,6 +17,7 @@ use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, T
 use crate::facts::at::is_hidden_for_at;
 use crate::facts::ids::element_by_id;
 use crate::facts::roles::role;
+use crate::facts::table_cells::header_role;
 use crate::facts::tables::{row_cells, rows};
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -28,10 +30,11 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
         && !is_hidden_for_at(page, n)?)
 }
 
-/// A header cell is one whose role is columnheader or rowheader, whatever its tag (observed:
-/// `<td role=columnheader>` is a header, `<th role=cell>` is not).
+/// A header cell is one whose role is columnheader or rowheader, whatever its tag, the role
+/// taken from the whole `role` value (observed: `<td role=columnheader>` is a header, `<th
+/// role=cell>` is not, `<th role="foo cell">` is and `<td role="foo rowheader">` is not).
 fn is_header(page: &Page<'_>, h: NodeId) -> Result<bool, CheckError> {
-    Ok(role(page, h)?.is_some_and(|r| matches!(r, "columnheader" | "rowheader")))
+    Ok(header_role(page, h)?.is_some())
 }
 
 /// The problems of one cell's `headers` list, as flags in [`ORDER`] order.
@@ -44,7 +47,7 @@ fn problems(
     let snap = page.snapshot();
     let own = snap.attr(cell, "id");
     let mut found = [false; 3];
-    for id in value.split_ascii_whitespace() {
+    for id in value.split(' ').filter(|id| !id.is_empty()) {
         let slot = if own == Some(id) {
             2
         } else {
