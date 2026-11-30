@@ -27,6 +27,8 @@ pub enum Display {
     Grid,
     /// any value this table does not list
     Other,
+    /// no computed value: the element has no computed style (StyleRow::uncomputed)
+    Uncomputed,
 }
 
 impl Display {
@@ -57,6 +59,8 @@ pub enum Visibility {
     Hidden,
     /// `collapse`
     Collapse,
+    /// no computed value: the element has no computed style (StyleRow::uncomputed)
+    Uncomputed,
 }
 
 impl Visibility {
@@ -80,6 +84,8 @@ pub enum ContentVisibility {
     Hidden,
     /// `auto`
     Auto,
+    /// no computed value: the element has no computed style (StyleRow::uncomputed)
+    Uncomputed,
 }
 
 impl ContentVisibility {
@@ -107,6 +113,8 @@ pub enum Position {
     Fixed,
     /// `sticky`
     Sticky,
+    /// no computed value: the element has no computed style (StyleRow::uncomputed)
+    Uncomputed,
 }
 
 impl Position {
@@ -136,6 +144,8 @@ pub enum Overflow {
     Scroll,
     /// `auto`
     Auto,
+    /// no computed value: the element has no computed style (StyleRow::uncomputed)
+    Uncomputed,
 }
 
 impl Overflow {
@@ -163,6 +173,8 @@ pub enum FontStyle {
     Oblique,
     /// any value this table does not list
     Other,
+    /// no computed value: the element has no computed style (StyleRow::uncomputed)
+    Uncomputed,
 }
 
 impl FontStyle {
@@ -188,6 +200,8 @@ pub enum Float {
     Right,
     /// any value this table does not list
     Other,
+    /// no computed value: the element has no computed style (StyleRow::uncomputed)
+    Uncomputed,
 }
 
 impl Float {
@@ -211,6 +225,8 @@ pub enum PointerEvents {
     None,
     /// any value this table does not list
     Other,
+    /// no computed value: the element has no computed style (StyleRow::uncomputed)
+    Uncomputed,
 }
 
 impl PointerEvents {

@@ -1,8 +1,8 @@
-//! Every element box that hit testing can find, indexed for point queries: the elements a
-//! point lies in, without asking the page. Built once per run, on first use, from the border
-//! boxes and styles the Page already memoises. Elements that hit testing skips are left out:
-//! anything not rendered (`display: none` subtrees, `visibility: hidden|collapse`),
-//! `pointer-events: none`, and empty boxes.
+//! Every rendered element box, indexed for point queries: the elements a point lies in,
+//! without asking the page. Built once per run, on first use, from the border boxes and styles
+//! the Page already memoises. Left out: anything not rendered (`display: none` subtrees,
+//! `visibility: hidden|collapse`), `display: contents` and empty boxes. `pointer-events: none`
+//! boxes are kept: hit testing skips them, color-contrast does not (x-pe-none-cover).
 
 use alloc::vec::Vec;
 
@@ -11,7 +11,7 @@ use crate::geometry::Grid;
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-use crate::style::{Display, PointerEvents};
+use crate::style::Display;
 
 /// Side of a grid cell in CSS px.
 const CELL: f64 = 256.0;
@@ -62,7 +62,7 @@ fn indexed(page: &Page<'_>, n: NodeId) -> Result<Option<Rect>, HostError> {
         return Ok(None);
     }
     let s = page.style(n, Pseudo::None)?;
-    if s.pointer_events == PointerEvents::None || s.display == Display::Contents {
+    if s.display == Display::Contents {
         return Ok(None);
     }
     let r = page.border_box(n)?;

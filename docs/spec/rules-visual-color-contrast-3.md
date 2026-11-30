@@ -1,4 +1,4 @@
-# color-contrast (3 of 3): black-box cases
+# color-contrast (3 of 4): black-box cases
 
 Wrapper: the default from rules-visual-00-conventions.md (body 16px/1.4 Arial, black on white,
 margin 8px). Shorthand in the result column: `fg/bg/ratio/size/weight/exp/key` = `fgColor`,
