@@ -140,9 +140,9 @@ jobs:
       - working-directory: fuzz
         run: cargo fmt --check
       - working-directory: fuzz
-        run: cargo fuzz run snapshot_decode -- -max_total_time=90 -timeout=10
+        run: cargo fuzz run --target x86_64-unknown-linux-gnu snapshot_decode -- -max_total_time=90 -timeout=10
       - working-directory: fuzz
-        run: cargo fuzz run css_color -- -max_total_time=90 -timeout=10
+        run: cargo fuzz run --target x86_64-unknown-linux-gnu css_color -- -max_total_time=90 -timeout=10
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
