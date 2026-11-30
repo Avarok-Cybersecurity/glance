@@ -14,6 +14,7 @@ use crate::aria::{
     first_token_role, is_naming_prohibited, is_naming_prohibited_foreign, is_naming_prohibited_html,
 };
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
+use crate::facts::at::is_hidden_for_at;
 use crate::facts::ids::idrefs;
 use crate::facts::name::subtree_text;
 use crate::facts::roles::{get_role_type, role};
@@ -99,8 +100,18 @@ fn evaluate(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<CheckOutcome
         "Plural"
     };
     let labelledby = prohibited.contains(&"aria-labelledby");
-    let resolves = labelledby && !idrefs(page, n, "aria-labelledby").is_empty();
-    let only_unresolved = labelledby && !resolves && prohibited.len() == 1;
+    let refs = if labelledby {
+        idrefs(page, n, "aria-labelledby")
+    } else {
+        Vec::new()
+    };
+    // A label counts as visible only when every element it names is (observed: one hidden
+    // target among visible ones makes it no label; case 93).
+    let mut resolves = !refs.is_empty();
+    for &r in &refs {
+        resolves &= !is_hidden_for_at(page, r)?;
+    }
+    let only_unresolved = labelledby && refs.is_empty() && prohibited.len() == 1;
     let key = match r {
         _ if resolves => alloc::format!("visibleLabel{count}"),
         _ if only_unresolved => "unresolvedLabel".into(),

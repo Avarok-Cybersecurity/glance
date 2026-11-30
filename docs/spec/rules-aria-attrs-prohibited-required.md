@@ -36,6 +36,11 @@ Observed further (black-box: conformance/cases/aria-prohibited-attr/90-unknown-e
   root are not; `g`, `rect`, `circle`, `text`, `tspan`, `desc`, `use`, `image`, `foreignObject`,
   unknown SVG elements, `mi` and `mrow` are. `nodeName` in the data is lower case
   (`foreignobject`).
+- `visibleLabel*` (and with it the review outcome) needs every element `aria-labelledby` names
+  to be visible: one target hidden by `hidden`, `aria-hidden`, `display:none` or
+  `visibility:hidden` makes the attribute count as no label, so the key is `noRole*`/`hasRole*`
+  and the outcome a violation unless the element has content (black-box:
+  conformance/cases/aria-prohibited-attr/93-hidden-label-targets.html). Missing ids are ignored.
 - `<slot>` is never applicable, whatever its `display`; this holds for every rule built on the
   shared ARIA-attribute selection (aria-allowed-attr, aria-conditional-attr, aria-valid-attr,
   aria-valid-attr-value, aria-prohibited-attr).
