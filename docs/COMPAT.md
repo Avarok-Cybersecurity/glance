@@ -68,68 +68,68 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | Rule | Impact | Default | Status | Notes |
 |---|---|---|---|---|
 | `area-alt` | critical | yes | planned |  |
-| `aria-allowed-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-braille-equivalent` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-command-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-conditional-attr` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-deprecated-role` | minor | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-hidden-body` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-hidden-focus` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-input-field-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-meter-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-progressbar-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-prohibited-attr` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-required-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-required-children` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-required-parent` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-roledescription` | serious | no | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-roles` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-tab-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-toggle-field-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-tooltip-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-valid-attr-value` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-valid-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-allowed-attr` | critical | yes | **same** | differential suite: 100%; ACT 5c01ea: see ACT Rules departures |
+| `aria-braille-equivalent` | serious | yes | **same** | differential suite: 100%; no ACT rule |
+| `aria-command-name` | serious | yes | **same** | differential suite: 100%; ACT 97a4e1: see ACT Rules departures |
+| `aria-conditional-attr` | serious | yes | **same** | differential suite: 100%; ACT 5c01ea: see ACT Rules departures |
+| `aria-deprecated-role` | minor | yes | **same** | differential suite: 100%; ACT 674b10: see ACT Rules departures |
+| `aria-hidden-body` | critical | yes | **same** | differential suite: 100%; no ACT rule |
+| `aria-hidden-focus` | serious | yes | **same** | differential suite: 100%; ACT 6cfa84: see ACT Rules departures |
+| `aria-input-field-name` | serious | yes | **same** | differential suite: 100%; ACT e086e5: see ACT Rules departures |
+| `aria-meter-name` | serious | yes | **same** | differential suite: 100%; no ACT rule |
+| `aria-progressbar-name` | serious | yes | **same** | differential suite: 100%; no ACT rule |
+| `aria-prohibited-attr` | serious | yes | **same** | differential suite: 100%; ACT 5c01ea: see ACT Rules departures |
+| `aria-required-attr` | critical | yes | **same** | differential suite: 100%; ACT 4e8ab6: see ACT Rules departures |
+| `aria-required-children` | critical | yes | **same** | differential suite: 100%; ACT bc4a75, ff89c9: see ACT Rules departures |
+| `aria-required-parent` | critical | yes | **same** | differential suite: 100%; ACT ff89c9: see ACT Rules departures |
+| `aria-roledescription` | serious | no | **same** | differential suite: 100%; no ACT rule |
+| `aria-roles` | critical | yes | **same** | differential suite: 100%; ACT 674b10: see ACT Rules departures |
+| `aria-tab-name` | serious | yes | **same** | differential suite: 100%; no ACT rule |
+| `aria-toggle-field-name` | serious | yes | **same** | differential suite: 100%; ACT e086e5: see ACT Rules departures |
+| `aria-tooltip-name` | serious | yes | **same** | differential suite: 100%; no ACT rule |
+| `aria-valid-attr-value` | critical | yes | **same** | differential suite: 100%; ACT 6a7281: see ACT Rules departures |
+| `aria-valid-attr` | critical | yes | **same** | differential suite: 100%; ACT 5f99a7: see ACT Rules departures |
 | `audio-caption` | critical | no | planned |  |
-| `autocomplete-valid` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `autocomplete-valid` | serious | yes | **same** | differential suite: 100%; ACT 73f2c2: see ACT Rules departures |
 | `avoid-inline-spacing` | serious | yes | planned |  |
-| `blink` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `button-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `blink` | serious | yes | **same** | differential suite: 100%; no ACT rule |
+| `button-name` | critical | yes | **same** | differential suite: 100%; ACT 97a4e1, m6b1q3: see ACT Rules departures |
 | `bypass` | serious | yes | planned |  |
 | `color-contrast` | serious | yes | planned |  |
 | `css-orientation-lock` | serious | no | planned |  |
 | `definition-list` | serious | yes | planned |  |
 | `dlitem` | serious | yes | planned |  |
-| `document-title` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `document-title` | serious | yes | **same** | differential suite: 100%; ACT 2779a5: see ACT Rules departures |
 | `duplicate-id-aria` | critical | yes | planned |  |
-| `form-field-multiple-labels` | moderate | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `form-field-multiple-labels` | moderate | yes | **same** | differential suite: 100%; no ACT rule |
 | `frame-focusable-content` | serious | yes | planned |  |
-| `frame-tested` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `frame-tested` | critical | yes | **same** | differential suite: 100%; no ACT rule |
 | `frame-title-unique` | serious | yes | planned |  |
 | `frame-title` | serious | yes | planned |  |
-| `html-has-lang` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `html-has-lang` | serious | yes | **same** | differential suite: 100%; ACT b5c3f8: see ACT Rules departures |
 | `html-lang-valid` | serious | yes | planned |  |
 | `html-xml-lang-mismatch` | moderate | yes | planned |  |
-| `image-alt` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `input-button-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `image-alt` | critical | yes | **same** | differential suite: 100%; ACT 23a2a8: see ACT Rules departures |
+| `input-button-name` | critical | yes | **same** | differential suite: 100%; ACT 97a4e1: see ACT Rules departures |
 | `input-image-alt` | critical | yes | planned |  |
-| `label-content-name-mismatch` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `label` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `label-content-name-mismatch` | serious | yes | **same** | differential suite: 100%; ACT 2ee8b8: see ACT Rules departures |
+| `label` | critical | yes | **same** | differential suite: 100%; ACT e086e5: see ACT Rules departures |
 | `link-in-text-block` | serious | yes | planned |  |
-| `link-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `link-name` | serious | yes | **same** | differential suite: 100%; ACT c487ae: see ACT Rules departures |
 | `list` | serious | yes | planned |  |
 | `listitem` | serious | yes | planned |  |
 | `marquee` | serious | yes | planned |  |
 | `meta-refresh` | critical | yes | planned |  |
 | `meta-viewport` | moderate | yes | planned |  |
-| `nested-interactive` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `nested-interactive` | serious | yes | **same** | differential suite: 100%; ACT 307n5z: see ACT Rules departures |
 | `no-autoplay-audio` | moderate | yes | planned |  |
 | `object-alt` | serious | yes | planned |  |
 | `p-as-heading` | serious | no | planned |  |
 | `role-img-alt` | serious | yes | planned |  |
 | `scrollable-region-focusable` | serious | yes | planned |  |
-| `select-name` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `select-name` | critical | yes | **same** | differential suite: 100%; ACT e086e5: see ACT Rules departures |
 | `server-side-image-map` | minor | yes | planned |  |
-| `summary-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `summary-name` | serious | yes | **same** | differential suite: 100%; no ACT rule |
 | `svg-img-alt` | serious | yes | planned |  |
 | `table-fake-caption` | serious | no | planned |  |
 | `target-size` | serious | no | planned |  |
@@ -139,3 +139,36 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `valid-lang` | serious | yes | planned |  |
 | `video-caption` | critical | yes | planned |  |
 <!-- rules:end -->
+
+## ACT Rules departures
+
+<!-- act:begin (generated by conformance/act/run.mjs --write-compat) -->
+ACT Rules at act-rules.github.io commit `50d2bede1ee7`, every case of an ACT rule that maps to an
+implemented glance rule. The reference departs from the ACT expectation on the cases below; glance
+follows the reference. "Consistent" is ACT's own test: a failed example not reported passed or
+inapplicable, a passed or inapplicable example not reported failed.
+
+| ACT rule | Case | Expected | Reference | Consistent |
+|---|---|---|---|---|
+| 2ee8b8 Visible label is part of accessible name | passed-5 | passed | cantTell | yes |
+| 2ee8b8 Visible label is part of accessible name | passed-6 | passed | failed | no |
+| 2ee8b8 Visible label is part of accessible name | passed-15 | passed | failed | no |
+| 4e8ab6 Element with role attribute has required states and properties | inapplicable-2 | inapplicable | passed | yes |
+| 6a7281 ARIA state or property has valid value | inapplicable-3 | inapplicable | cantTell | yes |
+| 6cfa84 Element with aria-hidden has no content in sequential focus navigation | failed-6 | failed | cantTell | yes |
+| 6cfa84 Element with aria-hidden has no content in sequential focus navigation | passed-4 | passed | cantTell | yes |
+| 73f2c2 Autocomplete attribute has valid value | inapplicable-7 | inapplicable | passed | yes |
+| 97a4e1 Button has non-empty accessible name | inapplicable-3 | inapplicable | passed | yes |
+| 97a4e1 Button has non-empty accessible name | inapplicable-5 | inapplicable | passed | yes |
+| b5c3f8 HTML page has lang attribute | inapplicable-2 | inapplicable | failed | no |
+| bc4a75 ARIA required owned elements | failed-10 | failed | inapplicable | no |
+| bc4a75 ARIA required owned elements | inapplicable-4 | inapplicable | passed | yes |
+| bc4a75 ARIA required owned elements | passed-7 | passed | inapplicable | yes |
+| bc4a75 ARIA required owned elements | passed-8 | passed | inapplicable | yes |
+| bc4a75 ARIA required owned elements | passed-9 | passed | inapplicable | yes |
+| c487ae Link has non-empty accessible name | inapplicable-1 | inapplicable | passed | yes |
+| c487ae Link has non-empty accessible name | passed-2 | passed | inapplicable | yes |
+| c487ae Link has non-empty accessible name | passed-3 | passed | inapplicable | yes |
+| e086e5 Form field has non-empty accessible name | inapplicable-3 | inapplicable | passed | yes |
+| ff89c9 ARIA required context role | inapplicable-5 | inapplicable | passed | yes |
+<!-- act:end -->
