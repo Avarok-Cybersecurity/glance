@@ -7,6 +7,7 @@ import type { Engine } from '../api/core-types.js';
 import type { NodeSpec, RawRule } from '../api/reporter-types.js';
 import { FRAME_TESTED, settleFrameTested } from './frame-tested.js';
 import { applyAfter } from './after.js';
+import { aggregateRequest } from './aggregate-request.js';
 import { preloadLast } from '../api/preload.js';
 import { toRawRule, type AggregatedRule } from './raw-rule.js';
 import type { PartialNode, PartialResult, PartialRule } from './types.js';
@@ -118,17 +119,12 @@ export function finishRaw(deps: FinishDeps, partials: unknown, resultTypes: stri
     const sorted = m.nodes.sort(byPosition);
     rules.push({ rule, first: m.first, nodes: applyAfter(deps.config, m.first.pageLevel ? onePageNode(sorted) : sorted) });
   }
-  const request = {
-    resultTypes,
-    rules: rules.map(({ rule, nodes }) => ({
-      reviewOnFail: rule.reviewOnFail,
-      nodes: nodes.map((n) => ({
-        checks: [...n.any.map((c) => ['any', c] as const), ...n.all.map((c) => ['all', c] as const), ...n.none.map((c) => ['none', c] as const)]
-          .map(([group, c]) => ({ group, result: c.result ?? null, impact: deps.config.checkImpact(rule, c.id) })),
-      })),
-    })),
-  };
-  const out = JSON.parse(deps.engine.aggregate(JSON.stringify(request))) as { rules: AggregatedRule[] };
+  const request = aggregateRequest(deps.engine, rules.map(({ rule, nodes }) => ({
+    reviewOnFail: rule.reviewOnFail,
+    nodes,
+    impact: (checkId: string) => deps.config.checkImpact(rule, checkId),
+  })));
+  const out = JSON.parse(deps.engine.aggregate(request, JSON.stringify(resultTypes))) as { rules: AggregatedRule[] };
   const raw = rules.map((r, i) => toRawRule(deps.config, r.rule, r.first, r.nodes, out.rules[i] as AggregatedRule));
   return { raw, top: placed[0]?.partial ?? null };
 }
