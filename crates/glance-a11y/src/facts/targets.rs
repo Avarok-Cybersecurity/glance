@@ -25,6 +25,8 @@ pub struct Target {
     pub node: NodeId,
     pub rect: Rect,
     pub tabbable: bool,
+    /// Inline in text (the exception): not tested itself, but still a neighbour and a cover.
+    pub in_text: bool,
 }
 
 pub struct TargetIndex {
@@ -84,7 +86,8 @@ fn block_container(page: &Page<'_>, n: NodeId) -> Result<Option<NodeId>, HostErr
 /// Elements whose text is part of a form control, never prose around a target.
 const CONTROL_TEXT: [&str; 4] = ["select", "option", "optgroup", "textarea"];
 
-/// `block` holds rendered text that no candidate (nor form control) holds.
+/// `block` holds rendered text in its own inline content (not inside a block-level
+/// descendant) that no candidate (nor form control) holds.
 fn has_free_text(
     page: &Page<'_>,
     block: NodeId,
@@ -95,16 +98,17 @@ fn has_free_text(
         let held = snap.ancestors(t).take_while(|&a| a != block).any(|a| {
             candidates.contains_key(&a) || CONTROL_TEXT.iter().any(|t| snap.is_html(a, t))
         });
-        if !held {
+        if !held && block_container(page, t)? == Some(block) {
             return Ok(true);
         }
     }
     Ok(false)
 }
 
-/// Builds the index. The inline exception drops an inline-level candidate whose nearest block
-/// container holds rendered text outside every candidate (a link in a sentence, a checkbox in
-/// a label with text); a link alone in a list item stays.
+/// Builds the index. The inline exception marks `in_text` an inline-level candidate whose
+/// nearest block container holds rendered text outside every candidate (a link in a sentence,
+/// a checkbox in a label with text); a link alone in a list item is not. Marked targets are
+/// not tested but still count as neighbours (observed).
 fn build(page: &Page<'_>) -> Result<TargetIndex, HostError> {
     let snap = page.snapshot();
     let mut candidates = BTreeMap::new();
@@ -116,10 +120,11 @@ fn build(page: &Page<'_>) -> Result<TargetIndex, HostError> {
     let mut free_text: BTreeMap<NodeId, bool> = BTreeMap::new();
     let mut items = Vec::new();
     for &n in candidates.keys() {
+        let mut in_text = false;
         if inline_level(page.style(n, Pseudo::None)?.display)
             && let Some(block) = block_container(page, n)?
         {
-            let text = match free_text.get(&block) {
+            in_text = match free_text.get(&block) {
                 Some(v) => *v,
                 None => {
                     let v = has_free_text(page, block, &candidates)?;
@@ -127,12 +132,10 @@ fn build(page: &Page<'_>) -> Result<TargetIndex, HostError> {
                     v
                 }
             };
-            if text {
-                continue;
-            }
         }
         items.push(Target {
             node: n,
+            in_text,
             rect: page.border_box(n)?,
             tabbable: is_tabbable(page, n)?,
         });

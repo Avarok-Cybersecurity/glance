@@ -32,9 +32,18 @@ impl Uncovered {
     }
 }
 
-/// Position of `n` in a topmost-first stack.
-fn depth(stack: &[NodeId], n: NodeId) -> Option<usize> {
-    stack.iter().position(|&x| x == n)
+/// Position of `n` in a topmost-first stack. Hit tests from the document report a node in a
+/// shadow tree as its host, so a node not listed takes its nearest listed host's position.
+fn depth(page: &Page<'_>, stack: &[NodeId], n: NodeId) -> Option<usize> {
+    let snap = page.snapshot();
+    let mut at = Some(n);
+    while let Some(x) = at {
+        if let Some(d) = stack.iter().position(|&s| s == x) {
+            return Some(d);
+        }
+        at = snap.root_host(snap.root(x));
+    }
+    None
 }
 
 /// Whether item `b` is painted above item `a` where they overlap. When the hit test finds
@@ -52,11 +61,11 @@ fn is_above(
     let (x, y) = centre(overlap);
     let stack = page.elements_from_point(x, y)?;
     let (na, nb) = (idx.items[a as usize].node, idx.items[b as usize].node);
-    let v = match (depth(&stack, na), depth(&stack, nb)) {
-        (Some(da), Some(db)) => db < da,
+    let v = match (depth(page, &stack, na), depth(page, &stack, nb)) {
+        (Some(da), Some(db)) if da != db => db < da,
         (None, Some(_)) => true,
         (Some(_), None) => false,
-        (None, None) => nb > na,
+        _ => nb > na,
     };
     let mut order = idx.order.borrow_mut();
     order.insert((a, b), v);
@@ -85,7 +94,7 @@ fn compute(page: &Page<'_>, idx: &TargetIndex, i: u32) -> Result<Uncovered, Host
     let (x, y) = centre(&me.rect);
     let stack = page.elements_from_point(x, y)?;
     let mut covered_by = None;
-    if let Some(d) = depth(&stack, me.node) {
+    if let Some(d) = depth(page, &stack, me.node) {
         for &e in &stack[..d] {
             if !related_in_tree(page, me.node, e) && contains(&page.border_box(e)?, &me.rect) {
                 covered_by = Some(e);

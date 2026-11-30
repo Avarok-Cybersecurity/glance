@@ -1,12 +1,14 @@
 //! The `target-offset` check, option `minOffset` (docs/spec/rules-visual-target-size-1.md).
 //! The target is measured from c, the centre of its smallest free piece (facts::target_paint);
-//! every neighbour target (not an ancestor or descendant, not wholly hidden) is measured:
+//! every neighbour target (not an ancestor or descendant, not wholly hidden, not of zero
+//! width or height) is measured:
 //! an undersized one (largest free piece below `minOffset` either way) as twice the distance
 //! from c to its own c, less `minOffset`; another as twice the distance from c to its nearest
 //! free piece. Distances are rounded to one decimal first (observed). `closestOffset` is the
 //! smallest, capped at `minOffset` and floored at 0. Fails with every neighbour closer than
 //! `minOffset` related, in document order; cannot tell (`nonTabbableNeighbor`) when all of
-//! those are outside the tab order. A wholly hidden target passes.
+//! those are outside the tab order. A wholly hidden target, or one of zero width or height,
+//! passes.
 
 use alloc::vec::Vec;
 use serde_json::{Value, json};
@@ -45,6 +47,10 @@ pub(super) fn target_offset(
         .item(n)
         .ok_or_else(|| CheckError::new("Error", "target-offset: not a target"))?;
     let u = uncovered(page, i)?;
+    let me = &idx.items[i as usize].rect;
+    if me.width <= 0.0 || me.height <= 0.0 {
+        return Ok(CheckOutcome::with_data(Tri::True, data(None, min, min_opt)));
+    }
     let Some(c) = u.offset_centre.filter(|_| u.covered_by.is_none()) else {
         return Ok(CheckOutcome::with_data(Tri::True, data(None, min, min_opt)));
     };
@@ -59,7 +65,8 @@ pub(super) fn target_offset(
     let mut close: Vec<u32> = Vec::new();
     for j in idx.grid.query(&area) {
         let other = &idx.items[j as usize];
-        if j == i || related_in_tree(page, n, other.node) {
+        let empty = other.rect.width <= 0.0 || other.rect.height <= 0.0;
+        if j == i || empty || related_in_tree(page, n, other.node) {
             continue;
         }
         let ou = uncovered(page, j)?;

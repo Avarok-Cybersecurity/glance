@@ -17,7 +17,8 @@ use crate::page::Page;
 use crate::snapshot::NodeId;
 
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
-    if !page.snapshot().is_element(n) || targets(page)?.item(n).is_none() {
+    let idx = targets(page)?;
+    if !page.snapshot().is_element(n) || idx.item(n).is_none_or(|i| idx.items[i as usize].in_text) {
         return Ok(false);
     }
     Ok(!is_hidden_for_at(page, n)?)

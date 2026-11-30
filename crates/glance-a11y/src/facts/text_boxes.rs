@@ -76,7 +76,9 @@ pub fn is_box_reachable(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
         return Ok(false);
     }
     let outside = |lo: f64, size: f64, alo: f64, asize: f64| lo >= alo + asize || lo + size <= alo;
-    for a in page.snapshot().ancestors(n) {
+    // The element itself counts: with no width or height its own `overflow: hidden` clips
+    // its text away.
+    for a in core::iter::once(n).chain(page.snapshot().ancestors(n)) {
         let s = page.style(a, Pseudo::None)?;
         let (hx, hy) = (
             s.overflow_x == Overflow::Hidden,
