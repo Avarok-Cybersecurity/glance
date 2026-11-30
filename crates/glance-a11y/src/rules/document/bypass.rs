@@ -1,5 +1,6 @@
 //! bypass: a page with links offers a way to skip repeated blocks (WCAG 2.4.1). Page level;
-//! applies to the root `<html>` of a page holding an `<a href>`, and in a frame's document
+//! applies to the root `<html>` of a page whose document (not its shadow trees) holds an
+//! `a[href]` of any namespace, and in a frame's document
 //! with or without links (observed in frame runs). any: internal-link-present
 //! (an `<a>` whose `href` is `#` and a non-empty fragment), header-present (a heading that
 //! assistive technology can reach; related: the headings), landmark (a reachable `main`;
@@ -15,10 +16,16 @@ use crate::facts::roles::role;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
+/// `a[href]` elements of the document itself, in any namespace (SVG links count) but not in
+/// shadow trees.
 fn links<'p>(page: &'p Page<'_>) -> impl Iterator<Item = NodeId> + 'p {
     let snap = page.snapshot();
-    snap.nodes()
-        .filter(move |&n| snap.is_html(n, "a") && snap.attr(n, "href").is_some())
+    snap.nodes().filter(move |&n| {
+        snap.is_element(n)
+            && snap.tag(n) == "a"
+            && snap.root(n) == 0
+            && snap.attr(n, "href").is_some()
+    })
 }
 
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {

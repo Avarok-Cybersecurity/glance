@@ -112,7 +112,8 @@ pub fn labelledby_text(page: &Page<'_>, n: NodeId) -> Result<String, HostError> 
     Ok(collapse_whitespace(&join_refs(page, &refs, walk)?))
 }
 
-/// The text of `label` naming `control`: its accessible text with `control` skipped. Content
+/// The text of `label` naming `control`: its accessible text, with `control` skipped when it is
+/// an embedded value control (a labelled button keeps its name). Content
 /// hidden from assistive technology is included only when the label itself is not rendered
 /// (an `aria-hidden` label gives `""`, a `display:none` one its text).
 pub(crate) fn label_text_for(
@@ -125,7 +126,7 @@ pub(crate) fn label_text_for(
         in_control: false,
         in_labelled_by: false,
         include_hidden: is_hidden_for_everyone(page, label)?,
-        skip: Some(control),
+        skip: controls::is_embedded_control(page, control)?.then_some(control),
     };
     Ok(collapse_whitespace(&element_text(page, label, walk)?))
 }

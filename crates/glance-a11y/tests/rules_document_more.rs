@@ -3,6 +3,7 @@
 
 mod support;
 
+use glance_a11y::generated::snapshot_columns::NS_SVG;
 use glance_a11y::rules::document::meta_refresh::redirect_delay;
 use serde_json::json;
 use support::replay::style;
@@ -217,4 +218,22 @@ fn bypass_cases() {
         h.styles.insert(m.0, style(&[("display", "none")]));
     });
     assert_eq!(r, "cantTell");
+}
+
+#[test]
+fn bypass_counts_document_links_of_any_namespace() {
+    let (r, _) = check_page("bypass", |b, body, _| {
+        let svg = b.el(Some(body), "svg", &[]);
+        let a = b.el(Some(svg), "a", &[("href", "#")]);
+        b.ns(svg, NS_SVG);
+        b.ns(a, NS_SVG);
+    });
+    assert_eq!(r, "cantTell", "an svg link counts");
+    let (r, _) = check_page("bypass", |b, body, _| {
+        let host = b.el(Some(body), "div", &[]);
+        let root = b.shadow(host);
+        let a = b.el(Some(host), "a", &[("href", "#")]);
+        b.in_root(a, root);
+    });
+    assert_eq!(r, "inapplicable", "a shadow link does not");
 }
