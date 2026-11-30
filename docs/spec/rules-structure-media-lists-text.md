@@ -98,12 +98,15 @@ experimental` (off by default). `all: [p-as-heading]`, data null. Options `margi
 size 1.4), `passLength` 1, `failLength` 0.5.
 **Applicability:** a `<p>` without an explicit role, in the accessibility tree (`aria-hidden`
 on it or an ancestor → NA), whose `textContent` is not blank and holds **at most one run of
-sentence punctuation** `. ! ? : ;` (`One. Two` applies, `One. Two.`, `a.b.c`, `x: y;` → NA; a
-run is consecutive marks, so `One?!` and `One..` count once; `,` and `…` are not marks; hidden
-descendants' text counts), with a **later `<p>` sibling** whose `textContent` is not blank
-(other elements may stand between; none → NA). The candidate is compared with its *next* `<p>`
-sibling, which may be empty (ratio infinite → pass). Real pages: most body paragraphs are prose
-of several sentences and are NA.
+sentence punctuation** `. ! ? : ;` (`One. Two` applies, `One. Two.`, `a.b.c`, `x: y;`,
+`10:30 today.` → NA; a run is consecutive marks, so `One?!` and `One..` count once; `,`, `…`,
+`。` and full-width marks are not marks; hidden descendants' text counts, comments do not), with
+a **later `<p>` sibling** whose `textContent` is not blank (other elements may stand between:
+`p, div, p` and `p, h2, p` apply; a `p` nested in a later sibling does not count; none → NA).
+The candidate is compared with its *next* `<p>` sibling, the first later one, which may be
+empty or hidden (an empty one makes the ratio infinite → pass). The next paragraph's own
+sentences do not matter. Real pages: most body paragraphs are prose of several sentences and
+are NA (cases 23*, 24*, 26*, 27*).
 **Check (observed):** compare the candidate with the next paragraph. Styling: weight = computed
 font-weight (where the whole text is inside `<b>`/`<i>`/a sized span, the inner style counts),
 italic, size = font-size ratio. A margin is met when every property it names is exceeded:
@@ -136,6 +139,11 @@ or after 22px → I, after 21px → V; bold+italic after bold → I.
 | 15 | inside `<blockquote>` with LONG after | I (ambiguous) |
 | 16 | next p also 30px | P |
 | 17 | `<p role="heading" aria-level="2">`; empty 30px p | NA |
+| 18 | `One. Two.`; `One! Two?`; `Version 1.5 is here.`; 30px `One. Two.` + LONG | NA |
+| 19 | `One. Two`; `One... Two`; `One… Two。` + LONG | P |
+| 20 | 30px heading, `<div>`, LONG; heading, `<h2>`, LONG | V |
+| 21 | 30px heading, empty `<p>`, LONG; heading, `<div>`, `<p>Short</p>`, LONG | P |
+| 22 | heading followed by `<div>` holding LONG | NA |
 
 **Facts:** DOM siblings, Styles (font-weight, font-style, font-size) of the p and its text
 descendants, text lengths.

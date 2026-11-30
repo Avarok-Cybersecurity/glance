@@ -123,7 +123,7 @@ export async function localPass(deps: LocalDeps, req: LocalRequest, timer: Phase
   const packed = pack(collected.tables, collected.strings);
   const host = new PageHost(deps.win, collected.nodes, collected.rows);
   const engine = deps.engine();
-  const specCtx = { nodes: collected.nodes, noHtml: deps.config.noHtml, elementRef: req.elementRef };
+  const specCtx = { nodes: collected.nodes, noHtml: deps.config.noHtml, elementRef: req.elementRef, sources: new Map<Node, string>() };
   const spec = (rows: readonly number[]): NodeSpec[] => {
     if (rows.length === 0) return [];
     const out = JSON.parse(engine.paths(packed, JSON.stringify(req.flags), Uint32Array.from(rows))) as CoreRelated[];
