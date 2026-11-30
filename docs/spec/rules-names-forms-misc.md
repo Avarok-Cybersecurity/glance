@@ -11,11 +11,23 @@ Notation: rules-aria-00-conventions.md. Token tables: rules-aria-tables-values.m
 Rendered, non-aria-hidden `<input>`, `<select>` and `<textarea>` elements that have an
 `autocomplete` attribute whose value is non-empty after trimming, and that are not `disabled`,
 not `readonly`, not `aria-disabled="true"`. Inputs of type `hidden`, `button`, `submit`, `reset`
-are N/A; `type=image` and `type=checkbox` are selected. `tabindex=-1` and `role=none` do not
-exclude. Other elements (`div`, `form`) are N/A.
+are N/A; `type=image` and `type=checkbox` are selected. `tabindex=-1` and `role=none` each
+alone do not exclude. Other elements (`div`, `form`) are N/A. Also N/A (observed, black-box:
+conformance/cases/autocomplete-valid/26-aria-readonly.html to
+28-role-without-widget-not-focusable.html):
+- `aria-readonly` equal to `true`, ASCII case ignored, not trimmed (`" true "` stays selected);
+- a negative `tabindex` (HTML integer parsing: `" -1"` and `-1x` count, `-0` does not) together
+  with a `role` attribute, even an empty one, whose whole value (trimmed, ASCII case ignored)
+  is not one of `button checkbox combobox gridcell link listbox menuitem menuitemcheckbox
+  menuitemradio option progressbar radio scrollbar searchbox slider spinbutton switch tab
+  textbox treeitem`. So `role=none`, `role=""`, `role=generic`, `role=tabpanel`,
+  `role=separator`, `role=grid`, `role=doc-backlink` and `role="textbox none"` exclude a field
+  with `tabindex=-1`; `role=" TEXTBOX "` and no role attribute do not.
 
 ### Check `autocomplete-valid` (all)
-The value is lower-cased (ASCII), trimmed and split on whitespace. It is valid when it is:
+The value is lower-cased (ASCII), trimmed and split on white space, Unicode white space
+included (`&nbsp;`, U+3000: `"email&nbsp;webauthn"` is two tokens and passes; black-box:
+conformance/cases/autocomplete-valid/29-unicode-white-space.html). It is valid when it is:
 - a single state term: `on`, `off`, or one from option `stateTerms` (default per the public
   check-options doc and confirmed black box: `none`, `false`, `true`, `disabled`, `enabled`,
   `undefined`, `null`); state terms combined with anything else fail (`on email`,
