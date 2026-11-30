@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::aria::{first_token_role, is_presentational_role};
 use crate::engine::rule::{CheckError, CheckOutcome, Tri};
-use crate::facts::roles::{implicit_role, presentation_conflict};
+use crate::facts::roles::{implicit_role, presentation_conflict, starts_with_dpub_role};
 use crate::facts::visibility::is_hidden_for_everyone;
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -37,7 +37,8 @@ pub fn child_role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, Ch
 }
 
 /// A child is allowed when its role attribute names an allowed role first, or, without a role
-/// attribute, when its tag or its implicit role is allowed (observed: `<li role=none
+/// attribute (or one starting with a DPUB role), when its tag or its implicit role is allowed
+/// (observed: `<li role=doc-biblioentry>` is allowed in a list; `<li role=none
 /// tabindex=0>` is not allowed, although its role resolves to `listitem`).
 pub fn allowed(
     page: &Page<'_>,
@@ -46,7 +47,7 @@ pub fn allowed(
     roles: &[&str],
 ) -> Result<bool, CheckError> {
     let snap = page.snapshot();
-    let Some(attr) = snap.attr(n, "role") else {
+    let Some(attr) = snap.attr(n, "role").filter(|v| !starts_with_dpub_role(v)) else {
         let implicit = implicit_role(page, n)?;
         return Ok(
             tags.iter().any(|t| snap.is_html(n, t)) || implicit.is_some_and(|r| roles.contains(&r))

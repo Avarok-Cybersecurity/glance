@@ -127,6 +127,15 @@ fn inherited_presentation(page: &Page<'_>, n: NodeId) -> Result<Option<&'static 
     Ok(role(page, owner)?.filter(|r| is_presentational_role(r)))
 }
 
+/// A role attribute whose first token is a DPUB role (`doc-…`, any case). Rules that read the
+/// role table directly ignore it for the native role (observed in nested-interactive and list).
+pub fn starts_with_dpub_role(value: &str) -> bool {
+    value
+        .trim_start()
+        .get(..4)
+        .is_some_and(|p| p.eq_ignore_ascii_case("doc-"))
+}
+
 /// The element's own role as rules that read the role table directly see it: a `role`
 /// attribute of several tokens gives no explicit role, a DPUB role is ignored for the native
 /// one (`<img role=doc-noteref>` is an image, `<div role=doc-pagebreak>` has none), and a
@@ -135,9 +144,7 @@ fn inherited_presentation(page: &Page<'_>, n: NodeId) -> Result<Option<&'static 
 pub fn own_role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, HostError> {
     let snap = page.snapshot();
     let tokens = snap.attr(n, "role").map_or(0, |v| role_tokens(v).count());
-    let dpub = snap
-        .attr(n, "role")
-        .is_some_and(|v| v.trim().to_ascii_lowercase().starts_with("doc-"));
+    let dpub = snap.attr(n, "role").is_some_and(starts_with_dpub_role);
     if tokens == 1 && !dpub {
         return role(page, n);
     }
