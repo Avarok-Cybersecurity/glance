@@ -33,7 +33,13 @@ A node is tested when **all** of the following hold:
 2. The text is visible: not `display:none`, `visibility:hidden`, zero opacity on itself or an
    ancestor (#a3, #o-op-0), clipped to nothing (#22), inside a zero-height overflow-hidden
    box (#a4), moved fully off-screen horizontally (#37, #a2 `text-indent:-9999px`), `font-size:0`
-   (#87). Text below the fold of the page **is** tested (#36). `aria-hidden="true"` does **not**
+   (#87), inside (or being) a box under 2px wide or high with `overflow:hidden` on both axes
+   (x-clip-tiny; `overflow:clip`, `hidden clip` or hidden on one axis still test the text:
+   x-clip-tiny-clip, -overflow-x-only; the visibility fact of concepts-visibility.md section 3).
+   An element with no box of its own (`display:contents`, or no computed style) is not tested
+   for its own text, though that text is laid out and its child elements are tested
+   (x-display-contents-text, -in-p, -with-child; label/37).
+   Text below the fold of the page **is** tested (#36). `aria-hidden="true"` does **not**
    exclude (#50); `inert` does (#90).
 3. It is not disabled: a native disabled control, anything inside a disabled `fieldset`, a
    `<label>` associated with or wrapping a disabled control, an element with

@@ -16,6 +16,9 @@ when the only label is hidden with `display:none`, or is visually hidden by clip
 still passes but its data is null; an `aria-hidden` label or a `visibility:hidden` label text
 yields `{explicitLabel:""}` and the check fails. `aria-labelledby` pointing at a `hidden`
 element still names the control (AccName rule), so it passes.
+`implicit-label` data is always `{implicitLabel:"<text>"}`, even when the wrapping label is not
+visible on screen (off-screen, `opacity:0`, sr-only clip, `display:contents`, or slotted into a
+`display:none` `<slot>`); it is never null (observed, label/34-38).
 
 ## label
 

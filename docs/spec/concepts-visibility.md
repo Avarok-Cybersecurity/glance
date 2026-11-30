@@ -48,8 +48,10 @@ Not hidden for everyone **and** actually painted somewhere a sighted user could 
 - positioned off the page towards the left or top where it cannot be scrolled to (`left:-9999px`,
   `top:-9999px`) → off screen; content further **down** or right (below the fold) is on screen;
 - fully cut off by an ancestor (or the element itself) with `overflow: hidden` — including one
-  under 2px wide or high, which shows nothing (**obs**, blink/x-clip-tiny: 1.9px hides, 2px
-  does not), an element whose own box has no area (zero width or height) inside any
+  hidden on **both** axes and under 2px wide or high, which shows nothing (**obs**,
+  blink/x-clip-tiny: 1.9px hides, 2px does not; a 1.75×3.5px box of padding alone hides;
+  hidden on one axis only, or `hidden clip`, does **not** hide a 1px box:
+  color-contrast/x-clip-tiny-*, label-content-name-mismatch/37-43), an element whose own box has no area (zero width or height) inside any
   `overflow: hidden` ancestor (**obs**, blink/x-zero-area-in-hidden), or content beyond the
   visible height of a fixed-height `overflow: hidden` box. `overflow: clip` does **not** cut
   off here (**obs**, blink/x-overflow-clip). Content beyond the edge of a **scrollable** (`overflow: auto/scroll`)
@@ -110,6 +112,8 @@ visible to AT (AT), visible on screen (S). Probe `visible.mjs` (**obs**).
 | inside closed `<dialog>` / open `<dialog open>` | ✓ / – | – / ✓ | – / ✓ |
 | below the visible part of a 10px-high `overflow:hidden` box | – | ✓ | – |
 | below the visible part of a 20px-high `overflow:auto` box | – | ✓ | ✓ |
+| inside a 1.9px-wide / 2px-wide `overflow:hidden` box | – | ✓ | – / ✓ |
+| inside a 1px-wide `overflow:clip` box; `overflow-x:hidden` only | – | ✓ | ✓ |
 | `<area>` of a displayed image map; `<option>` of a closed `<select>` | – | ✓ | ✓ |
 
 `<template>` content is not part of the tree at all; `<noscript>` content (scripting on) contains
