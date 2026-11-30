@@ -20,7 +20,7 @@ import { CONTENT_TYPES } from '../content-types.mjs';
 import { compareGroups } from './compare.mjs';
 import { SOURCE, checkout, discard, fixturePairs, servedFile, workDir } from './fetch.mjs';
 import { readFixture } from './fixture.mjs';
-import { runRule } from './inpage.mjs';
+import { pageErrorLine, runRule } from './inpage.mjs';
 import { ORIGIN, RUN_CONTEXT, wrapperHtml, wrapperUrl } from './page.mjs';
 import { ENGINE_PATH, treePaths } from './serve.mjs';
 
@@ -51,8 +51,8 @@ try {
   const browser = await chromium.launch();
   const wrappers = new Map(queue.map((x) => [wrapperUrl(x.relDir, x.name), wrapperHtml(readFileSync(x.html, 'utf8'))]));
   // One context per engine: a page that loads the bundle itself gets the engine under test.
-  async function contextFor(source, viewport = { width: 1280, height: 900 }) {
-    const context = await browser.newContext({ viewport });
+  async function contextFor(source) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await context.route('**/*', (route) => {
       const url = new URL(route.request().url());
       const page = wrappers.get(url.href);
@@ -70,62 +70,43 @@ try {
     return context;
   }
   const contexts = { glance: await contextFor(ENGINES.glance), reference: await contextFor(ENGINES.reference) };
-  // PROBE (temporary): the reference under variant runner choices, pass/fail only.
-  for (const x of queue) wrappers.set(`${wrapperUrl(x.relDir, x.name)}?late`, wrapperHtml(readFileSync(x.html, 'utf8')).replace('<script src="/axe.js"></script>', ''));
-  const small = await contextFor(ENGINES.reference, { width: 800, height: 600 });
-  async function probe(x) {
-    const out = {};
-    for (const [name, ctx, suffix, wait, runCtx] of [['late', contexts.reference, '?late', 0, RUN_CONTEXT], ['small', small, '', 0, RUN_CONTEXT], ['wait', contexts.reference, '', 1500, RUN_CONTEXT], ['doc', contexts.reference, '', 0, 'document']]) {
-      const page = await ctx.newPage();
-      try {
-        await page.goto(wrapperUrl(x.relDir, x.name) + suffix, { waitUntil: 'load', timeout: 15000 });
-        if (wait > 0) await page.waitForTimeout(wait);
-        const r = await page.evaluate(async ({ c, rule }) => ({ ok: await window.axe.run(c === 'document' ? document : c, { runOnly: { type: 'rule', values: [rule] } }) }), { c: runCtx, rule: x.f.rule }).catch(async () => runRule(page, ENGINES.reference, runCtx, x.f.rule));
-        out[name] = verdict(r, x).ok ? 'P' : 'F';
-      } catch (e) {
-        out[name] = `E(${e.name})`;
-      } finally {
-        await page.close();
-      }
-    }
-    return out;
-  }
 
   async function runIn(x, engine) {
     const page = await contexts[engine].newPage();
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(pageErrorLine(e)));
     try {
       await page.goto(wrapperUrl(x.relDir, x.name), { waitUntil: 'load', timeout: 15000 });
-      return await runRule(page, ENGINES[engine], RUN_CONTEXT, x.f.rule);
+      return { ...(await runRule(page, ENGINES[engine], RUN_CONTEXT, x.f.rule)), pageErrors };
     } catch (e) {
-      return { error: e.name };
+      return { error: e.name, pageErrors };
     } finally {
       await page.close();
     }
   }
 
-  const verdict = (r, x) => (r.error !== undefined ? { ok: false, problems: [`error ${r.error}`], notes: [] } : compareGroups(x.f.groups, r.ok, x.f.rule));
+  const verdict = (r, x) => {
+    const v = r.error !== undefined ? { ok: false, problems: [`error ${r.error}`], notes: [] } : compareGroups(x.f.groups, r.ok, x.f.rule);
+    return { ...v, notes: [...v.notes, ...r.pageErrors.map((e) => `page error ${e}`)] };
+  };
   const done = [];
   await Promise.all(Array.from({ length: WORKERS }, async () => {
     while (queue.length > 0) {
       const x = queue.shift();
       const glance = implemented.has(x.f.rule) ? verdict(await runIn(x, 'glance'), x) : null;
       const reference = verdict(await runIn(x, 'reference'), x);
-      done.push({ x, glance, reference, probe: await probe(x) });
+      done.push({ x, glance, reference });
     }
   }));
   await browser.close();
   done.sort((a, b) => a.x.id.localeCompare(b.x.id));
-  for (const { x, probe: pr, reference } of done) {
-    const base = reference.ok ? 'P' : 'F';
-    if (Object.values(pr).some((v) => v !== base)) console.log(`probe ${x.id}: base=${base} ${Object.entries(pr).map(([k, v]) => `${k}=${v}`).join(' ')}`);
-  }
   for (const { x, glance, reference } of done) {
     const known = KNOWN.has(x.id);
     const s = perRule.get(x.f.rule) ?? { total: 0, glance: 0, ran: 0, reference: 0 };
     s.total++;
     s.reference += reference.ok ? 1 : 0;
     perRule.set(x.f.rule, s);
-    const refLines = reference.problems.map((p) => `  reference ${p}`);
+    const refLines = [...reference.problems, ...reference.notes.filter((n) => n.startsWith('page error'))].map((p) => `  reference ${p}`);
     if (glance === null) {
       if (known) unexpected++;
       lines.push(`${reference.ok ? 'REF PASS' : 'REF FAIL'} ${x.id} [${x.f.rule}] (glance: not implemented)${known ? ': listed in known.json; remove the entry' : ''}`, ...refLines);

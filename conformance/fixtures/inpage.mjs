@@ -1,7 +1,6 @@
-// Runs one fixture's rule in a loaded fixture page. The wrapper (page.mjs) and frame pages that
-// load /axe.js already hold the engine; it is evaluated only into frames still without it,
-// children first, so an engine that loaded before the fragment parsed is never replaced by a
-// second copy that saw none of it.
+// Runs one fixture's rule in a loaded fixture page. A frame page that loads /axe.js itself
+// already holds the engine (serve.mjs); it is evaluated only into frames still without it,
+// children first, so no window gets a second copy.
 
 /** Evaluates `source` in every frame of `page` that has no `window.axe`, children first. */
 export async function injectMissing(page, source) {
@@ -26,4 +25,10 @@ export async function runRule(page, source, context, rule) {
       return { error: `${e.name}: ${e.message}` };
     }
   }, { context, rule });
+}
+
+/** An uncaught page error as one line: its name and the first line of its message, clipped. */
+export function pageErrorLine(e) {
+  const first = String(e.message ?? '').split('\n')[0];
+  return `${e.name ?? 'Error'}: ${first.length > 160 ? `${first.slice(0, 160)}...` : first}`;
 }

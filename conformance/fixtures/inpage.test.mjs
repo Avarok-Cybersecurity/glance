@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium } from 'playwright';
-import { injectMissing, runRule } from './inpage.mjs';
+import { injectMissing, pageErrorLine, runRule } from './inpage.mjs';
 
 // A stand-in engine (not glance, not the reference): records how often it was evaluated and
 // answers run() with the context and options it was given.
@@ -34,5 +34,14 @@ describe('runRule', () => {
     await page.setContent('<div id="fixture"></div>');
     expect(await runRule(page, FAKE, '#fixture', 'list')).toEqual({ ok: { context: '#fixture', rule: 'list' } });
     await page.close();
+  });
+});
+
+describe('pageErrorLine', () => {
+  it('keeps the name and the first line of the message', () => {
+    expect(pageErrorLine({ name: 'ReferenceError', message: 'x is not defined\n    at y' })).toBe('ReferenceError: x is not defined');
+  });
+  it('clips a long message', () => {
+    expect(pageErrorLine({ name: 'Error', message: 'a'.repeat(200) })).toBe(`Error: ${'a'.repeat(160)}...`);
   });
 });
