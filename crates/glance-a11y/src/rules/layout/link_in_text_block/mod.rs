@@ -9,13 +9,11 @@
 
 mod colour;
 mod overlap;
+pub(crate) mod runs;
 
-use alloc::string::String;
-use alloc::vec::Vec;
-
+use crate::aria::has_presentational_children;
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
-use crate::facts::cache::memo;
-use crate::facts::roles::role;
+use crate::facts::roles::{explicit_role, role};
 use crate::facts::text_boxes::{descendants, rendered_text_nodes};
 use crate::facts::visibility::is_hidden_for_everyone;
 use crate::host::{HostError, Pseudo};
@@ -25,6 +23,17 @@ use crate::style::{Display, StyleRow};
 
 fn is_link(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     Ok(page.snapshot().is_element(n) && role(page, n)? == Some("link"))
+}
+
+/// Inside an element whose role makes its children presentational (a button, for one):
+/// such a link is not tested (observed).
+fn in_presentational_children(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    for a in page.snapshot().ancestors(n) {
+        if role(page, a)?.is_some_and(has_presentational_children) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The nearest flattened ancestor that is not inline (nor `display: contents`).
@@ -38,49 +47,21 @@ pub(super) fn block_of(page: &Page<'_>, n: NodeId) -> Result<Option<NodeId>, Hos
     Ok(None)
 }
 
-/// Characters of `s` with white space collapsed and trimmed.
-fn collapsed_len(s: &str) -> usize {
-    let words: Vec<&str> = s.split_whitespace().collect();
-    words.iter().map(|w| w.chars().count()).sum::<usize>() + words.len().saturating_sub(1)
-}
-
-/// Characters (white space collapsed) of a block's own inline text, not inside block-level
-/// descendants: `(outside links, inside links)`, each part concatenated before collapsing.
-fn block_counts(page: &Page<'_>, block: NodeId) -> Result<(usize, usize), HostError> {
-    let snap = page.snapshot();
-    let (mut outside, mut inside) = (String::new(), String::new());
-    for t in rendered_text_nodes(page, block)? {
-        if block_of(page, t)? != Some(block) {
-            continue;
-        }
-        let mut in_link = false;
-        for a in snap.ancestors(t).take_while(|&a| a != block) {
-            if is_link(page, a)? {
-                in_link = true;
-                break;
-            }
-        }
-        (if in_link { &mut inside } else { &mut outside }).push_str(snap.text(t));
-    }
-    Ok((collapsed_len(&outside), collapsed_len(&inside)))
-}
-
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
+    // A link given another role in markup is not tested, even where that role is ignored
+    // (`role="none"` on a focusable link, observed).
     if !is_link(page, n)?
+        || explicit_role(page, n).is_some_and(|r| r != "link")
+        || in_presentational_children(page, n)?
         || is_hidden_for_everyone(page, n)?
         || page.style(n, Pseudo::None)?.display != Display::Inline
     {
         return Ok(false);
     }
-    let own: String = rendered_text_nodes(page, n)?
-        .iter()
-        .map(|&t| page.snapshot().text(t))
-        .collect();
-    let own = collapsed_len(&own);
     let Some(block) = block_of(page, n)? else {
         return Ok(false);
     };
-    if own == 0
+    if rendered_text_nodes(page, n)?.is_empty()
         || matches!(
             page.style(block, Pseudo::None)?.display,
             Display::Flex | Display::Grid
@@ -88,10 +69,7 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     {
         return Ok(false);
     }
-    let (outside, inside) = *memo(&page.facts().block_text[block.idx()], || {
-        block_counts(page, block)
-    })?;
-    Ok(outside > inside)
+    Ok(runs::counts_around(page, n, block)?.is_some_and(|(outside, inside)| outside > inside))
 }
 
 fn nonzero(len: &str) -> bool {

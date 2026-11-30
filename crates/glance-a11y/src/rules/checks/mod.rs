@@ -7,11 +7,15 @@
 //! `pub const`, and give it an entry in rules.json's `checks`.
 
 mod alt;
+mod fields;
 mod labels;
 mod names;
 mod role;
 
 pub use alt::{ALT_SPACE_VALUE, HAS_ALT};
+pub use fields::{
+    FOCUSABLE_NO_NAME, HIDDEN_EXPLICIT_LABEL, NO_IMPLICIT_EXPLICIT_LABEL, NON_EMPTY_PLACEHOLDER,
+};
 pub use labels::{EXPLICIT_LABEL, IMPLICIT_LABEL};
 pub use names::{
     ARIA_LABEL, ARIA_LABELLEDBY, BUTTON_HAS_VISIBLE_TEXT, HAS_VISIBLE_TEXT, NON_EMPTY_TITLE,

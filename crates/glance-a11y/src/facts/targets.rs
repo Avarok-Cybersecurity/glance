@@ -44,14 +44,16 @@ impl TargetIndex {
     }
 }
 
-fn is_widget(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+/// The element's role is a widget, composite or link role.
+pub(crate) fn is_widget(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     Ok(matches!(
         get_role_type(page, n)?,
         Some(RoleType::Widget | RoleType::Composite | RoleType::Link)
     ))
 }
 
-fn inline_level(d: Display) -> bool {
+/// Inline-level display (inline, inline-block, inline-flex, ...).
+pub(crate) fn inline_level(d: Display) -> bool {
     matches!(
         d,
         Display::Inline

@@ -4,14 +4,15 @@
 mod support;
 
 use glance_a11y::RunOptions;
+use glance_a11y::snapshot::NodeId;
 use serde_json::{Value, json};
 use support::{Builder, ReplayHost, page};
 
 fn run(snap: &glance_a11y::snapshot::Snapshot, rule: &str) -> Value {
-    let mut host = ReplayHost::new();
+    // Applicability reads the root's visibility to assistive technology, so styles answer.
+    let mut host = ReplayHost::new().with_default_style();
     let opts = RunOptions::for_rules(&[rule]).unwrap();
     let out = glance_a11y::run(snap, &mut host, &opts).unwrap();
-    assert_eq!(host.calls, 0, "document rules need no host calls");
     serde_json::from_str::<Value>(&out.to_json().unwrap()).unwrap()["rules"][0].clone()
 }
 
@@ -86,7 +87,12 @@ fn html_has_lang_counts_xml_lang_only_when_lang_is_not_listed() {
     };
     let mut opts = RunOptions::for_rules(&["html-has-lang"]).unwrap();
     opts.checks.get_mut("has-lang").unwrap().options = json!({"attributes": ["xml:lang"]});
-    let out = glance_a11y::run(&b.build(), &mut ReplayHost::new(), &opts).unwrap();
+    let out = glance_a11y::run(
+        &b.build(),
+        &mut ReplayHost::new().with_default_style(),
+        &opts,
+    )
+    .unwrap();
     assert_eq!(
         out.rules[0].result,
         glance_a11y::results::RuleResult::Passed
@@ -98,7 +104,12 @@ fn html_has_lang_rejects_malformed_options_as_a_rule_error() {
     let (b, _) = page(Some("en"));
     let mut opts = RunOptions::for_rules(&["html-has-lang"]).unwrap();
     opts.checks.get_mut("has-lang").unwrap().options = json!({"attributes": 5});
-    let out = glance_a11y::run(&b.build(), &mut ReplayHost::new(), &opts).unwrap();
+    let out = glance_a11y::run(
+        &b.build(),
+        &mut ReplayHost::new().with_default_style(),
+        &opts,
+    )
+    .unwrap();
     let r: Value = serde_json::from_str(&out.to_json().unwrap()).unwrap();
     let r = &r["rules"][0];
     assert_eq!(r["result"], "cantTell");
@@ -108,4 +119,22 @@ fn html_has_lang_rejects_malformed_options_as_a_rule_error() {
     assert_eq!(r["incomplete"][0]["none"][0]["id"], "error-occurred");
     assert_eq!(r["incomplete"][0]["impact"], "serious");
     assert_eq!(r["impact"], "serious");
+}
+
+#[test]
+fn a_root_hidden_from_assistive_technology_is_inapplicable() {
+    for rule in ["document-title", "html-has-lang"] {
+        let (mut b, _) = page(Some("en"));
+        b.title("t");
+        b.set_attr(NodeId(0), "aria-hidden", "true");
+        assert_eq!(run(&b.build(), rule)["result"], "inapplicable", "{rule}");
+        let (mut b, body) = page(Some("en"));
+        let d = b.el(Some(body), "dialog", &[("open", "")]);
+        b.modal(d);
+        assert_eq!(
+            run(&b.build(), rule)["result"],
+            "inapplicable",
+            "{rule} behind a modal"
+        );
+    }
 }

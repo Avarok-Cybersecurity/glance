@@ -81,11 +81,17 @@ const DISABLEABLE: [&str; 7] = [
     "button", "input", "select", "textarea", "optgroup", "option", "fieldset",
 ];
 
+/// An element the `disabled` attribute applies to (a form control, `optgroup`, `option` or
+/// `fieldset`).
+pub fn can_be_disabled(page: &Page<'_>, n: NodeId) -> bool {
+    DISABLEABLE.iter().any(|t| page.snapshot().is_html(n, t))
+}
+
 /// A form control that is disabled: its own `disabled` attribute, or a `disabled` fieldset
 /// ancestor unless the control is inside that fieldset's first `legend`.
 pub fn is_disabled(page: &Page<'_>, n: NodeId) -> bool {
     let snap = page.snapshot();
-    if !DISABLEABLE.iter().any(|t| snap.is_html(n, t)) {
+    if !can_be_disabled(page, n) {
         return false;
     }
     if snap.attr(n, "disabled").is_some() {

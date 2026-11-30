@@ -33,12 +33,23 @@ A node is tested when all hold:
    (4 characters) and surrounding text of length n before it: n = 3 or 4 → NA, n = 5, 8, 19, 30
    → tested (#lt-len). With surrounding `ab` and a 26-character link → NA. Two links and a
    space only → NA. Whitespace appears to be trimmed/collapsed before counting.
-   Implemented rule (from the real pages, mdn-elements and whatwg-parsing agree node for node):
-   the block's own inline text (not text inside block-level descendants) is split into text
-   inside any link and text outside links; each part is concatenated, white space collapsed and
-   trimmed, and counted in characters. The link is tested when the outside part is longer than
-   the inside part (so a list of links separated by ` | ` is NA, and dense prose with several
-   links is tested only when its plain words outweigh all its links together).
+   Implemented rule (cases a0-c2, 87-99, and the real pages: mdn-elements and whatwg-parsing
+   agree node for node; see runs.rs). The block's own inline content is first cut into runs at
+   each in-flow block-level child (`<div>x</div>` between the text and the link leaves the
+   link alone, c0; a hidden one does not cut, c2); only the link's run counts. It is split in
+   two. Widget side: all text
+   (hidden text too) inside any widget, composite or link role element that is inline-level,
+   visible on screen (not transparent, hidden or moved off screen) and whose block is this
+   block; a button's or checkbox's text weighs with the links, a tooltip's does not. Other
+   side: rendered text outside such widgets and outside block-level descendants. Each side is
+   concatenated, white space collapsed and trimmed, and counted in characters; the link is
+   tested when the other side is strictly longer (9 against 8 is tested, 8 against 8 is not).
+   A link carrying another explicit role (`role="none"`, even where ignored) is NA (case 90).
+   A link inside an element whose role has presentational children (a `<button>`) is NA
+   (case 89, nested-interactive/25). An inline-block holding text is the block (case 87).
+   Gap, not implemented: a link alone in an inline-block inside a paragraph of text is tested
+   by the reference and reported bgOverlap; glance takes the inline-block as the block and
+   finds it NA. The probe case was left out of the suite.
 
 ## Checks
 

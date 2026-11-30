@@ -1,10 +1,15 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createAxe } from '../src/api/index.js';
 
-interface RuleEntry { id: string; implemented: boolean }
-const RULES = (JSON.parse(readFileSync(new URL('../../rules.json', import.meta.url), 'utf8')) as { rules: RuleEntry[] }).rules;
-const IMPLEMENTED = RULES.filter((r) => r.implemented).map((r) => r.id);
+// The implemented rules, read from the SSOT (rules.json) so the test follows each new rule.
+const IMPLEMENTED: string[] = (
+  JSON.parse(readFileSync(new URL('../../rules.json', import.meta.url), 'utf8')) as {
+    rules: { id: string; implemented: boolean }[];
+  }
+).rules
+  .filter((r) => r.implemented)
+  .map((r) => r.id);
 
 const make = () => createAxe({ win: null, engine: () => { throw new Error('unused'); }, log: () => undefined });
 const helpUrl = (axe: ReturnType<typeof make>): unknown =>
@@ -77,8 +82,10 @@ describe('getRules and reporters (api-reporters.md)', () => {
     const axe = make();
     const all = axe.getRules();
     expect(all.map((r) => r.ruleId)).toEqual(IMPLEMENTED);
-    expect(Object.keys(all.find((r) => r.ruleId === 'button-name') ?? {})).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
-    expect(Object.keys(all.find((r) => r.ruleId === 'blink') ?? {})).not.toContain('actIds');
+    expect(IMPLEMENTED).toEqual(expect.arrayContaining(['blink', 'button-name', 'document-title', 'frame-tested', 'html-has-lang', 'image-alt']));
+    const byId = (id: string) => all.find((r) => r.ruleId === id) ?? {};
+    expect(Object.keys(byId('button-name'))).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
+    expect(Object.keys(byId('blink'))).not.toContain('actIds');
     expect(axe.getRules(['wcag242', 'wcag222']).map((r) => r.ruleId)).toEqual(['blink', 'document-title']);
     expect(axe.getRules(['WCAG2A'])).toEqual([]);
     expect(axe.getRules([])).toHaveLength(IMPLEMENTED.length);

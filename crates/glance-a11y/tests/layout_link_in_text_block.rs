@@ -142,3 +142,80 @@ fn text_between_links_counts_only_when_it_outweighs_the_links() {
     }
     assert!(nodes(&run_rule("link-in-text-block", &snap, &mut host, &[])).is_empty());
 }
+
+#[test]
+fn a_link_inside_a_button_is_not_tested() {
+    let (mut b, body) = page(Some("en"));
+    let p = b.el(Some(body), "p", &[]);
+    let button = b.el(Some(p), "button", &[]);
+    b.text(button, BEFORE);
+    let a = b.el(Some(button), "a", &[("href", "#")]);
+    b.text(a, "a link");
+    b.text(button, " and more words after it.");
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    host.styles.insert(
+        a.0,
+        style(&[("display", "inline"), ("color", "rgb(51, 51, 51)")]),
+    );
+    host.styles
+        .insert(button.0, style(&[("display", "inline-block")]));
+    host.boxes.insert(a.0, rect(100.0, 8.0, 40.0, 18.0));
+    assert!(nodes(&run_rule("link-in-text-block", &snap, &mut host, &[])).is_empty());
+}
+
+#[test]
+fn hidden_text_counts_inside_a_link_but_not_outside_it() {
+    // "some words " (10 collapsed) around a link reading "ab" plus 12 hidden characters.
+    let (mut b, body) = page(Some("en"));
+    let p = b.el(Some(body), "p", &[]);
+    b.text(p, "some words ");
+    let a = b.el(Some(p), "a", &[("href", "#")]);
+    b.text(a, "ab");
+    let hidden = b.el(Some(a), "span", &[]);
+    b.text(hidden, "hidden words");
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    host.styles.insert(a.0, style(&[("display", "inline")]));
+    host.styles.insert(hidden.0, style(&[("display", "none")]));
+    host.boxes.insert(a.0, rect(100.0, 8.0, 40.0, 18.0));
+    assert!(nodes(&run_rule("link-in-text-block", &snap, &mut host, &[])).is_empty());
+}
+
+#[test]
+fn a_buttons_text_weighs_with_the_links() {
+    let run_with = |around: &str| {
+        let (mut b, body) = page(Some("en"));
+        let p = b.el(Some(body), "p", &[]);
+        b.text(p, around);
+        let a = b.el(Some(p), "a", &[("href", "#")]);
+        b.text(a, "the link");
+        let button = b.el(Some(p), "button", &[]);
+        b.text(button, "x");
+        let snap = b.build();
+        let mut host = ReplayHost::new().with_default_style();
+        host.styles.insert(a.0, style(&[("display", "inline")]));
+        host.styles
+            .insert(button.0, style(&[("display", "inline-block")]));
+        host.boxes.insert(a.0, rect(100.0, 8.0, 40.0, 18.0));
+        nodes(&run_rule("link-in-text-block", &snap, &mut host, &[])).len()
+    };
+    assert_eq!(run_with("abcdefghi "), 0, "9 around, 8 + 1 in widgets");
+    assert_eq!(run_with("abcdefghij "), 1, "10 around");
+}
+
+#[test]
+fn a_block_child_cuts_the_text_into_runs() {
+    let (mut b, body) = page(Some("en"));
+    let outer = b.el(Some(body), "div", &[]);
+    b.text(outer, "some words before it all");
+    let inner = b.el(Some(outer), "div", &[]);
+    b.text(inner, "x");
+    let a = b.el(Some(outer), "a", &[("href", "#")]);
+    b.text(a, "the link");
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    host.styles.insert(a.0, style(&[("display", "inline")]));
+    host.boxes.insert(a.0, rect(100.0, 8.0, 40.0, 18.0));
+    assert!(nodes(&run_rule("link-in-text-block", &snap, &mut host, &[])).is_empty());
+}
