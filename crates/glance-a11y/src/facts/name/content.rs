@@ -9,7 +9,7 @@ use super::{Walk, element_text};
 use crate::aria::{has_presentational_children, is_name_from_content};
 use crate::facts::at::is_hidden_for_at;
 use crate::facts::roles::own_role;
-use crate::generated::snapshot_columns::{NS_HTML, NS_SVG};
+use crate::generated::snapshot_columns::{NS_HTML, NS_MATHML, NS_SVG};
 use crate::host::{HostError, Pseudo};
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -24,12 +24,14 @@ pub(crate) fn root_content_names(page: &Page<'_>, n: NodeId) -> Result<bool, Hos
 }
 
 /// Elements whose children are not their name: form controls (their content is their value or
-/// options) and `svg` (named by its `<title>`).
+/// options), `svg` (named by its `<title>`) and the MathML `math` root (observed:
+/// conformance/cases/button-name/71-math-content.html).
 pub(crate) fn has_name_content(page: &Page<'_>, n: NodeId) -> bool {
     let snap = page.snapshot();
     match snap.namespace(n) {
         NS_HTML => !["input", "select", "textarea"].contains(&snap.tag(n)),
         NS_SVG => snap.tag(n) != "svg",
+        NS_MATHML => snap.tag(n) != "math",
         _ => true,
     }
 }

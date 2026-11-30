@@ -35,7 +35,9 @@ test names (`button-name`, `link-name`, `label`, `image-alt`, `aria-*-name`, `fr
      without value → `''`; `type=image`: `alt`, else `Submit` (HTML-AAM default);
    - `img`, `area`, `input type=image`: `alt` (an `alt` of only whitespace counts as empty);
    - `fieldset` → its `legend`; `figure` → `figcaption`; `table` → `caption`; `svg` → child
-     `<title>`; `details`/`summary` → summary content;
+     `<title>`; `details`/`summary` → summary content; a MathML `<math>` root contributes no
+     text from its content, only from `aria-label`/`aria-labelledby` (`<button><math><mi>x</mi>
+     </math></button>` has no name; black-box: conformance/cases/button-name/71-math-content.html);
    - `button`: its **content** is used even when a `<label for>` points at it (**DEV** against
      HTML-AAM's order: `<label for=b>LBtn</label><button id=b>Content</button>` → `Content`).
 4. **Name from content** — for the content-named roles of WAI-ARIA 1.2 (button, link, heading,
