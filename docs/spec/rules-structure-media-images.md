@@ -15,7 +15,7 @@ combine them. Targets are the element named in the input unless noted.
 | `non-empty-alt` | non-empty trimmed `alt` | fail: `{"messageKey":"noAttr"}` absent, `{"messageKey":"emptyAttr"}` empty or whitespace |
 | `has-alt` | `alt` attribute present (empty allowed) | null |
 | `presentational-role` | computed role is `none`/`presentation` (incl. implicit from `alt=""`) | pass `{"role":"presentation"}` or `{"role":"none"}`; fail with conflict: `{"messageKey":"focusable","role":"img"}` (focusable) or `{"messageKey":"globalAria","role":"img"}` (global ARIA attribute such as `aria-describedby`, `aria-live`) |
-| `alt-space-value` (none) | fires when `alt` consists only of whitespace (space, `&nbsp;`) | null |
+| `alt-space-value` (none) | fires when `alt` consists only of whitespace (space, `&nbsp;`), unless the image is presentational as `presentational-role` sees it: `role=none`/`presentation` alone, not overridden by focus or global ARIA, not in a fallback list (`role="none img"` still fires). Black-box: conformance/cases/image-alt/70-space-alt-presentational.html | null |
 | `explicit-label` / `implicit-label` | a `<label for>` / wrapping `<label>` gives a name | `{"explicitLabel":"Go"}` / `{"implicitLabel":"Go Submit"}` (the wrapping label's text plus the control's own default name), relatedNodes = label |
 | `svg-non-empty-title` | first-level `<title>` child of the svg has text | fail `{"messageKey":"noTitle"}` (no direct title child; a title inside `<g>` does not count) or `{"messageKey":"emptyTitle"}` (empty/whitespace) |
 | `exists` (none) | fires for every applicable node | null |
