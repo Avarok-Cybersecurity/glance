@@ -92,3 +92,26 @@ fn numbers_parse_like_parse_float() {
     assert_eq!(leading_number("yes"), None);
     assert_eq!(offending_pair("width, =3, user-scalable", Some(2.0)), None);
 }
+
+#[test]
+fn user_scalable_reads_as_a_number_and_device_sizes_are_ten() {
+    let min = Some(json!({"scaleMinimum": 2}));
+    for c in [
+        "user-scalable=0.5",
+        "user-scalable=-0.5",
+        "user-scalable=foo",
+        "user-scalable=no1",
+    ] {
+        assert_eq!(one(Some(c), min.clone()).0, "violations", "{c}");
+    }
+    for c in [
+        "user-scalable=YES",
+        "user-scalable=-1",
+        "user-scalable=1x",
+        "user-scalable=device-width",
+        "maximum-scale=device-width",
+        "maximum-scale=DEVICE-HEIGHT",
+    ] {
+        assert_eq!(one(Some(c), min.clone()).0, "passes", "{c}");
+    }
+}

@@ -3,9 +3,11 @@
 //! Check `meta-viewport`, option `scaleMinimum`: `content` is split into `key=value` pairs at
 //! commas and semicolons; a pair's value ends at a second `=`; keys and values are lower-cased
 //! and trimmed. In source order, the
-//! first pair that is `user-scalable=no|0`, or `maximum-scale` from 0 up to below
-//! `scaleMinimum` (a non-empty value that is not a number counts as below; negative values and
-//! empty ones pass), fails with the pair as data (`"key=value"`).
+//! first pair that fails, with the pair as data (`"key=value"`): a non-empty `user-scalable`
+//! whose number lies strictly between -1 and 1 or that has none, or a non-empty `maximum-scale`
+//! from 0 up to below `scaleMinimum` or with no number (negative values pass). Values read as
+//! numbers with `device-width`/`device-height` 10; `user-scalable` also takes `yes` and `no`
+//! (observed).
 
 use alloc::format;
 use alloc::string::String;
@@ -51,6 +53,15 @@ pub fn leading_number(v: &str) -> Option<f64> {
     s[..end].parse().ok()
 }
 
+/// A viewport value as a number: `device-width` and `device-height` are 10, otherwise the
+/// leading number (observed). `yes` and `no` count only for `user-scalable`.
+fn viewport_number(v: &str) -> Option<f64> {
+    match v {
+        "device-width" | "device-height" => Some(10.0),
+        _ => leading_number(v),
+    }
+}
+
 /// The first pair of `content` that locks zooming, as `key=value`. With no `scale_minimum`
 /// no number is below it (a JS comparison with `undefined`).
 pub fn offending_pair(content: &str, scale_minimum: Option<f64>) -> Option<String> {
@@ -66,8 +77,12 @@ pub fn offending_pair(content: &str, scale_minimum: Option<f64>) -> Option<Strin
             .trim()
             .to_ascii_lowercase();
         let bad = match key.as_str() {
-            "user-scalable" => value == "no" || value == "0",
-            "maximum-scale" if !value.is_empty() => match leading_number(&value) {
+            "user-scalable" if !value.is_empty() => match value.as_str() {
+                "yes" => false,
+                "no" => true,
+                v => viewport_number(v).is_none_or(|x| x.abs() < 1.0),
+            },
+            "maximum-scale" if !value.is_empty() => match viewport_number(&value) {
                 None => true,
                 Some(x) => x >= 0.0 && scale_minimum.is_some_and(|m| x < m),
             },
