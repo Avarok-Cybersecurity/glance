@@ -70,6 +70,9 @@ the fixture HTML, such as custom-element definitions, element internals or helpe
 files provide; (b) what options or `axe.configure` calls does it pass besides the one rule;
 (c) is the context `#fixture`, or something else that also excludes `html`/`head`/`body`;
 (d) does it compare exactly, or allow some listed nodes to be absent.
+Answered as far as public sources allow in `docs/spec/integration-fixtures.md` §6: the ten
+are consistent with ElementInternals the reference's own harness exposes, and are recorded as
+inherent in `docs/COMPAT.md`.
 
 ## 4.4 Rust tests on the pure core
 
