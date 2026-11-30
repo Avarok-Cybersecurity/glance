@@ -51,8 +51,8 @@ try {
   const browser = await chromium.launch();
   const wrappers = new Map(queue.map((x) => [wrapperUrl(x.relDir, x.name), wrapperHtml(readFileSync(x.html, 'utf8'))]));
   // One context per engine: a page that loads the bundle itself gets the engine under test.
-  async function contextFor(source, b = browser) {
-    const context = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  async function contextFor(source) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await context.route('**/*', (route) => {
       const url = new URL(route.request().url());
       const page = wrappers.get(url.href);
@@ -98,28 +98,34 @@ try {
       done.push({ x, glance, reference });
     }
   }));
-  await browser.close();
-  // PROBE (temporary): the reference's failing fixtures under other Chromium builds, pass/fail.
-  for (const exe of (process.env.PROBE_EXECUTABLES ?? '').split(',').filter((e) => e !== '')) {
-    let b;
+  // PROBE (temporary): the reference with the fragment assigned to #fixture's innerHTML after load
+  // (its scripts then never run), versus the fragment parsed with the page; pass/fail only.
+  for (const x of chosen) wrappers.set(`${wrapperUrl(x.relDir, x.name)}?empty`, wrapperHtml(''));
+  const diffs = [];
+  for (const { x, reference } of done) {
+    const page = await contexts.reference.newPage();
+    let v;
     try {
-      b = await chromium.launch({ executablePath: exe });
-      const ctx = await contextFor(ENGINES.reference, b);
-      contexts.reference = ctx;
-      const label = `${exe.split('/').find((d) => d.startsWith('chromium')) ?? exe} ${b.version()}`;
-      for (const { x, reference } of done) {
-        if (reference.ok) continue;
-        const v = verdict(await runIn(x, 'reference'), x);
-        console.log(`probe ${label} ${x.id}: ${v.ok ? 'PASS' : 'FAIL'} ${v.problems.join('; ')}`);
-      }
-      const passing = done.find((d) => d.reference.ok);
-      if (passing !== undefined) console.log(`probe ${label} control ${passing.x.id}: ${verdict(await runIn(passing.x, 'reference'), passing.x).ok ? 'PASS' : 'FAIL'}`);
+      await page.goto(`${wrapperUrl(x.relDir, x.name)}?empty`, { waitUntil: 'load', timeout: 15000 });
+      await page.evaluate(async (html) => {
+        const c = document.getElementById('fixture');
+        c.innerHTML = html;
+        await Promise.all([...c.querySelectorAll('iframe, object, frame')].map((f) => new Promise((r) => {
+          f.addEventListener('load', r, { once: true });
+          setTimeout(r, 5000);
+        })));
+      }, readFileSync(x.html, 'utf8'));
+      v = verdict({ ...(await runRule(page, ENGINES.reference, RUN_CONTEXT, x.f.rule)), pageErrors: [] }, x);
     } catch (e) {
-      console.log(`probe ${exe}: ${e.name}`);
+      v = { ok: false, problems: [`error ${e.name}`] };
     } finally {
-      await b?.close();
+      await page.close();
     }
+    if (v.ok !== reference.ok) diffs.push(`probe innerHTML ${x.id}: ${v.ok ? 'PASS' : 'FAIL'} (parsed: ${reference.ok ? 'PASS' : 'FAIL'}) ${v.problems.join('; ')}`);
+    else if (!v.ok) diffs.push(`probe innerHTML ${x.id}: FAIL both ${v.problems.join('; ')}`);
   }
+  for (const d of diffs) console.log(d);
+  await browser.close();
   done.sort((a, b) => a.x.id.localeCompare(b.x.id));
   for (const { x, glance, reference } of done) {
     const known = KNOWN.has(x.id);
