@@ -91,7 +91,10 @@ V (serious) for an invalid value, I for an ignored value, P otherwise.
   (visible label is part of accessible name).
 
 ### Applicability
-Rendered, non-aria-hidden elements that (a) have a widget role that supports name from content
+Rendered, non-aria-hidden elements that (a) have a widget role, read from the whole `role`
+value (several tokens give the native role, so `<div role="foo button">` is N/A and
+`<button role="heading button">` applies; black-box:
+conformance/cases/label-content-name-mismatch/41-role-tokens.html), that supports name from content
 (observed: button, link, menuitem, menuitemcheckbox, menuitemradio, checkbox, radio, switch, tab,
 option), (b) have a non-empty `aria-label` or an `aria-labelledby`, and (c) have non-empty visible
 text content. Non-widget roles (`region`), icon-only content and `<input type=button value>`
@@ -99,8 +102,12 @@ text content. Non-widget roles (`region`), icon-only content and `<input type=bu
 
 ### Check `label-content-name-mismatch` (any)
 Compare the visible text content (hidden descendants dropped; text in parentheses ignored) with
-the accessible name, both normalised: case folded, punctuation removed, whitespace collapsed,
-diacritics folded (`Café` matches `Cafe`), CJK/full-width normalised (CHANGELOG).
+the accessible name, both normalised: case folded, whitespace collapsed, precomposed
+diacritics folded (`Café` matches `Cafe`), CJK/full-width normalised (CHANGELOG). Every other
+character that is not a letter or digit (punctuation, symbols, emoji, soft hyphen, zero-width
+and bidi format characters, combining marks) separates words rather than vanishing: `Save-file`
+matches "Save file" but not "Savefile" (black-box:
+conformance/cases/label-content-name-mismatch/40-separators.html).
 - Pass when the visible text, as a contiguous run of whole words in the same order, occurs in
   the name (`report` in "Download the report"; `save` in "SAVE, file"; `Save  file` in
   "save   file").
