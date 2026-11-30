@@ -2,6 +2,9 @@
 //! whether it is deprecated (concepts-aria-tables.md, rules-aria-tables-values.md §1,
 //! rules-aria-tables-roles.md §1). Attribute names are matched exactly (case-sensitive): an
 //! attribute created as `aria-Label` is unknown (rules-aria-attrs-valid.md case 10).
+//! `aria-colindextext` and `aria-rowindextext` (ARIA 1.3) are unknown: aria-valid-attr fails
+//! them (differential case aria-valid-attr/16-indextext), which is also why every element
+//! "accepts" them under aria-allowed-attr.
 
 /// An attribute's value type.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,7 +91,6 @@ pub const ATTRS: &[AttrInfo] = &[
     a("aria-checked", Token(TRISTATE)),
     a("aria-colcount", Int { min: -1 }),
     a("aria-colindex", Int { min: 1 }),
-    g("aria-colindextext", String),
     a("aria-colspan", Int { min: 1 }),
     g("aria-controls", IdRefs),
     empty_ok(g(
@@ -141,7 +143,6 @@ pub const ATTRS: &[AttrInfo] = &[
     g("aria-roledescription", String),
     a("aria-rowcount", Int { min: -1 }),
     a("aria-rowindex", Int { min: 1 }),
-    g("aria-rowindextext", String),
     a("aria-rowspan", Int { min: 0 }),
     a("aria-selected", Token(BOOL_UNDEFINED)),
     a("aria-setsize", Int { min: -1 }),

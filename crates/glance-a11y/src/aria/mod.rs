@@ -7,6 +7,7 @@
 mod allowed;
 mod attrs;
 mod autocomplete;
+mod case_fallback;
 mod elements;
 mod implicit;
 mod relations;
@@ -27,6 +28,7 @@ pub use autocomplete::{
     ADDRESS_TYPE_TOKENS, AutocompleteOptions, AutocompleteOutcome, CONTACT_FIELD_NAMES,
     CONTACT_TOKENS, DEFAULT_IGNORED_VALUES, DEFAULT_STATE_TERMS, FIELD_NAMES, autocomplete_outcome,
 };
+pub use case_fallback::{CaseVerdict, case_sensitive_fallback, case_verdict};
 pub use elements::{
     DEFAULT_ELEMENTS_ALLOWED_ARIA_LABEL, ElementAriaPolicy, element_allows_aria_attr,
     element_aria_policy, is_naming_prohibited_element,

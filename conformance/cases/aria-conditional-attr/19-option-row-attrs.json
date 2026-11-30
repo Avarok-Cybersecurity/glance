@@ -1,0 +1,1 @@
+{"options": {"runOnly": {"type": "rule", "values": ["aria-conditional-attr"]}, "checks": {"aria-conditional-attr": {"options": {"invalidTableRowAttrs": ["aria-selected"]}}}}}
