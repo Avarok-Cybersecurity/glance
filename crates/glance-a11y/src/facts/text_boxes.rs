@@ -3,7 +3,7 @@
 
 use alloc::vec::Vec;
 
-use super::visibility::{before_origin, is_hidden_for_everyone};
+use super::visibility::{before_origin, has_own_box, is_hidden_for_everyone};
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -72,9 +72,10 @@ pub fn is_multi_line(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
 /// ([`before_origin`]), and not wholly outside an ancestor with `overflow: hidden` on that
 /// axis. Unlike the
 /// visibility fact, `overflow: clip` does not hide here (observed for avoid-inline-spacing).
+/// An element with no box of its own ([`has_own_box`]) is not placed off the page by it.
 pub fn is_box_reachable(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     let own = page.border_box(n)?;
-    if before_origin(page, n, own)? {
+    if has_own_box(page, n)? && before_origin(page, n, own)? {
         return Ok(false);
     }
     let outside = |lo: f64, size: f64, alo: f64, asize: f64| lo >= alo + asize || lo + size <= alo;

@@ -17,6 +17,11 @@ Styles from stylesheets are never considered (#ais-sheet NA). Hidden or empty el
 Text scrolled out of view inside an `overflow: auto|scroll` box (or the window) is still
 reachable and applies, as does every ancestor with a `style` attribute that holds it
 (#ais-scrolled-up; color-contrast/x-root-scrolled-*).
+Only where the text is matters, not the styled element's own position: an element placed off
+the page applies when its text is on it, and not when its own text is off it (#ais-off-page).
+Media fallback content (no computed style, docs/spec/concepts-visibility.md) applies unless an
+ancestor hides it; its spacing cannot be told, so a check whose property is declared
+`!important` there is **incomplete** with `{"value":"","minValue":m}` (#ais-media-children).
 
 **Checks.** Each check looks only at its property **in the style attribute** and only when it is
 declared `!important`; without `!important` the check passes (#ais-plain). Value is converted

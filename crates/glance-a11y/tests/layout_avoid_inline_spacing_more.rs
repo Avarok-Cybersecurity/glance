@@ -112,3 +112,43 @@ fn text_scrolled_up_inside_a_scroller_still_applies() {
     let g = nodes(&run_rule("avoid-inline-spacing", &snap, &mut host, &[]));
     assert_eq!(g.len(), 1, "{g:?}");
 }
+
+/// `<video>` holding `<p style>` with text; the p has no computed style (Chrome's media
+/// fallback content) and the video the given style and box.
+fn in_video(video: &[(&str, &str)], at: f64) -> Groups {
+    let (mut b, body) = page(Some("en"));
+    let v = b.el(Some(body), "video", &[]);
+    let para = b.el(Some(v), "p", &[("style", "x")]);
+    let t = b.text(para, "Fallback");
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    let none = [""; glance_a11y::style::STYLE_PROPERTIES.len()];
+    host.styles.insert(v.0, style(video));
+    host.boxes.insert(v.0, rect(at, 8.0, 300.0, 150.0));
+    host.styles
+        .insert(para.0, glance_a11y::style::StyleRow::parse(&none).unwrap());
+    host.boxes.insert(para.0, rect(0.0, 0.0, 0.0, 0.0));
+    host.rects.insert(t.0, vec![]);
+    host.inline
+        .insert(para.0, vec![decl("letter-spacing", "0")]);
+    nodes(&run_rule("avoid-inline-spacing", &snap, &mut host, &[]))
+}
+
+#[test]
+fn media_fallback_text_applies_and_its_spacing_cannot_be_told() {
+    let g = in_video(&[], 8.0);
+    assert_eq!(g.len(), 1, "{g:?}");
+    assert_eq!(g[0].0, "incomplete");
+    assert_eq!(letter_data(&g), &json!({"value": "", "minValue": 0.12}));
+    assert_eq!(
+        in_video(&[("opacity", "0")], 8.0).len(),
+        0,
+        "a hidden ancestor hides it"
+    );
+    let off = in_video(&[("position", "absolute")], -9999.0);
+    assert_eq!(
+        off.len(),
+        1,
+        "the media element's own position does not move its text"
+    );
+}

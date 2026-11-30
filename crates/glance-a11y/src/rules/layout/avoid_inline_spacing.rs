@@ -26,15 +26,14 @@ use crate::style::StyleRow;
 
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     let snap = page.snapshot();
-    if !snap.is_element(n)
-        || snap.attr(n, "style").is_none()
-        || is_hidden_for_at(page, n)?
-        || !is_visible_on_screen(page, n)?
-    {
+    if !snap.is_element(n) || snap.attr(n, "style").is_none() || is_hidden_for_at(page, n)? {
         return Ok(false);
     }
+    // Only where the text is matters: an element placed off the page still applies when its
+    // text is on it (observed: avoid-inline-spacing/ais-off-page).
     for t in rendered_text_nodes(page, n)? {
         if let Some(p) = snap.parent(t).map(|p| box_owner(page, p))
+            && is_visible_on_screen(page, p)?
             && is_box_reachable(page, p)?
         {
             return Ok(true);
@@ -126,14 +125,14 @@ fn spacing(
         keyword.as_str(),
         "inherit" | "unset" | "revert" | "revert-layer"
     ) {
-        let mut data = json!({ "value": keyword });
-        if let Some(m) = o.min {
-            data["minValue"] = json!(m);
-        }
-        return Ok(CheckOutcome::with_data(Tri::True, data));
+        return Ok(CheckOutcome::with_data(Tri::True, data(json!(keyword), o)));
     }
     let raw = computed(page.style(n, Pseudo::None)?, property)
         .ok_or_else(|| CheckError::bad_options(check, "`cssProperty` is not a spacing property"))?;
+    // With no computed style (media fallback content) the spacing cannot be told (observed).
+    if raw.is_empty() {
+        return Ok(CheckOutcome::with_data(Tri::Undefined, data(json!(""), o)));
+    }
     // The spacing is judged against the font of the text it reaches: the element's own text,
     // else the first descendant whose text inherits it; reaching none, it passes (observed).
     let subject = if has_own_text(page, n) {
@@ -155,10 +154,7 @@ fn spacing(
     };
     let fails = o.min.is_some_and(|m| value < m);
     let rounded = js_round(value * 100.0) / 100.0;
-    let mut data = json!({ "value": rounded });
-    if let Some(m) = o.min {
-        data["minValue"] = json!(m);
-    }
+    let data = data(json!(rounded), o);
     if !fails {
         return Ok(CheckOutcome::with_data(Tri::True, data));
     }
@@ -168,6 +164,15 @@ fn spacing(
         data,
         related,
     })
+}
+
+/// `{value, minValue}`, without `minValue` when the option is absent.
+fn data(value: Value, o: &SpacingOptions<'_>) -> Value {
+    let mut d = json!({ "value": value });
+    if let Some(m) = o.min {
+        d["minValue"] = json!(m);
+    }
+    d
 }
 
 fn has_own_text(page: &Page<'_>, n: NodeId) -> bool {
