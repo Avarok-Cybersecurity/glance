@@ -1,0 +1,12 @@
+{
+  "served": true,
+  "options": {
+    "preload": false,
+    "runOnly": {
+      "type": "rule",
+      "values": [
+        "no-autoplay-audio"
+      ]
+    }
+  }
+}

@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs';
 import { createAxe } from '../src/api/index.js';
 
 // The implemented rules, read from the SSOT (rules.json) so the test follows each new rule.
-const IMPLEMENTED: string[] = (
+const IMPLEMENTED_RULES = (
   JSON.parse(readFileSync(new URL('../../rules.json', import.meta.url), 'utf8')) as {
-    rules: { id: string; implemented: boolean }[];
+    rules: { id: string; implemented: boolean; tags: string[] }[];
   }
-).rules
-  .filter((r) => r.implemented)
-  .map((r) => r.id);
+).rules.filter((r) => r.implemented);
+const IMPLEMENTED: string[] = IMPLEMENTED_RULES.map((r) => r.id);
+const tagged = (tags: string[]): string[] =>
+  IMPLEMENTED_RULES.filter((r) => r.tags.some((t) => tags.includes(t))).map((r) => r.id);
 
 const make = () => createAxe({ win: null, engine: () => { throw new Error('unused'); }, log: () => undefined });
 const helpUrl = (axe: ReturnType<typeof make>): unknown =>
@@ -86,7 +87,8 @@ describe('getRules and reporters (api-reporters.md)', () => {
     const byId = (id: string) => all.find((r) => r.ruleId === id) ?? {};
     expect(Object.keys(byId('button-name'))).toEqual(['ruleId', 'description', 'help', 'helpUrl', 'tags', 'actIds', 'enabled']);
     expect(Object.keys(byId('blink'))).not.toContain('actIds');
-    expect(axe.getRules(['wcag242', 'wcag222']).map((r) => r.ruleId)).toEqual(['blink', 'document-title']);
+    expect(axe.getRules(['wcag242', 'wcag222']).map((r) => r.ruleId)).toEqual(tagged(['wcag242', 'wcag222']));
+    expect(tagged(['wcag242', 'wcag222'])).toEqual(expect.arrayContaining(['blink', 'document-title']));
     expect(axe.getRules(['WCAG2A'])).toEqual([]);
     expect(axe.getRules([])).toHaveLength(IMPLEMENTED.length);
   });

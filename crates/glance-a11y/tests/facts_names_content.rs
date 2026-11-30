@@ -3,7 +3,7 @@
 
 mod support;
 
-use glance_a11y::facts::labels::{explicit_labels, implicit_label, label_text};
+use glance_a11y::facts::labels::{explicit_labels, implicit_label, label_text, labels_of};
 use glance_a11y::facts::name::{
     TextOptions, accessible_name, accessible_text, collapse_whitespace, subtree_text,
 };
@@ -212,15 +212,20 @@ fn label_association_and_text() {
         assert_eq!(explicit_labels(p, img), vec![explicit]);
         assert_eq!(
             explicit_labels(p, dup),
+            vec![explicit],
+            "the label checks match every element with the id"
+        );
+        assert_eq!(
+            labels_of(p, dup),
             vec![],
-            "only the first element with the id"
+            "a name comes only from the label of the first element with the id"
         );
         assert_eq!(implicit_label(p, img), Some(wrap));
         assert_eq!(implicit_label(p, dup), None);
         assert_eq!(
             label_text(p, wrap, img).unwrap(),
-            "Go",
-            "the labelled control is skipped"
+            "Go Submit",
+            "a labelled button keeps its name; only embedded value controls are skipped"
         );
         assert_eq!(label_text(p, wrap, dup).unwrap(), "Go Submit");
         assert_eq!(subtree_text(p, wrap).unwrap(), "Go Submit");

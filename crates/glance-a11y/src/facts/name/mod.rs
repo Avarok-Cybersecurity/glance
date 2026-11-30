@@ -112,7 +112,8 @@ pub fn labelledby_text(page: &Page<'_>, n: NodeId) -> Result<String, HostError> 
     Ok(collapse_whitespace(&join_refs(page, &refs, walk)?))
 }
 
-/// The text of `label` naming `control`: its accessible text with `control` skipped. Content
+/// The text of `label` naming `control`: its accessible text, with `control` skipped when it is
+/// an embedded value control (a labelled button keeps its name). Content
 /// hidden from assistive technology is included only when the label itself is not rendered
 /// (an `aria-hidden` label gives `""`, a `display:none` one its text).
 pub(crate) fn label_text_for(
@@ -125,7 +126,7 @@ pub(crate) fn label_text_for(
         in_control: false,
         in_labelled_by: false,
         include_hidden: is_hidden_for_everyone(page, label)?,
-        skip: Some(control),
+        skip: controls::is_embedded_control(page, control)?.then_some(control),
     };
     Ok(collapse_whitespace(&element_text(page, label, walk)?))
 }
@@ -140,7 +141,22 @@ pub fn subtree_text(page: &Page<'_>, n: NodeId) -> Result<String, HostError> {
         include_hidden: false,
         skip: None,
     };
+    if !content::root_content_names(page, n)? {
+        return Ok(String::new());
+    }
     Ok(collapse_whitespace(&content(page, n, walk)?))
+}
+
+/// The concatenated data of every text node under `n`, as `textContent`.
+pub fn text_content(page: &Page<'_>, n: NodeId, out: &mut String) {
+    let snap = page.snapshot();
+    for c in snap.children(n) {
+        if snap.is_element(c) {
+            text_content(page, c, out);
+        } else {
+            out.push_str(snap.text(c));
+        }
+    }
 }
 
 /// Runs of white space (`&nbsp;` and newlines included) become one space; the ends are trimmed.
@@ -199,6 +215,7 @@ pub(crate) fn element_text(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<Str
         return Ok(t);
     }
     if content::has_name_content(page, n)
+        && (walk.started || content::root_content_names(page, n)?)
         && let Some(t) = non_blank(content(page, n, walk)?)
     {
         return Ok(t);

@@ -1,0 +1,13 @@
+{
+  "served": true,
+  "options": {
+    "runOnly": {
+      "type": "rule",
+      "values": [
+        "no-autoplay-audio",
+        "blink",
+        "video-caption"
+      ]
+    }
+  }
+}

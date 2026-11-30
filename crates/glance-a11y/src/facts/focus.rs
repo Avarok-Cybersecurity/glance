@@ -61,11 +61,12 @@ pub fn is_natively_focusable(page: &Page<'_>, n: NodeId) -> bool {
     }
 }
 
-/// The `type` attribute equals `ty`, ASCII case-insensitively (HTML enumerated attribute).
+/// The `type` attribute equals `ty`, ASCII case-insensitively and untrimmed: a padded value is
+/// an unknown type, so a text field (HTML enumerated attribute).
 pub fn input_type_is(page: &Page<'_>, n: NodeId, ty: &str) -> bool {
     page.snapshot()
         .attr(n, "type")
-        .is_some_and(|t| t.trim().eq_ignore_ascii_case(ty))
+        .is_some_and(|t| t.eq_ignore_ascii_case(ty))
 }
 
 /// The first `summary` child of a `details` element.

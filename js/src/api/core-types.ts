@@ -8,6 +8,8 @@ export interface CoreOptions {
   checks: Record<string, { enabled: boolean; options: unknown }>;
   page: boolean;
   initiator: boolean;
+  /** Every frame hosting this document is in the focus order (true in the top window). */
+  inFocusOrder: boolean;
   selectors: boolean;
   ancestry: boolean;
   xpath: boolean;

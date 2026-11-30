@@ -4,18 +4,26 @@
 // frame with the context getFrameContexts gives for it, depth-first, `null` for a frame that
 // cannot be reached, and finishRun in a blank page holding only the engine.
 
+import { wavFor } from './wav.mjs';
+
 const ORIGIN = 'http://main.test';
 
-/** Cases with `frames` (url -> html) are served over HTTP so frame origins are real. */
+/** Cases with `frames` (url -> html) or `served: true` are served over HTTP, so frame origins
+ * are real and generated media (`/media/tone-<seconds>s.wav`, wav.mjs) can be fetched. */
 export async function load(page, c) {
-  if (c.frames === undefined) {
+  if (c.frames === undefined && c.served !== true) {
     await page.setContent(c.html);
     return;
   }
-  const pages = { [`${ORIGIN}/`]: c.html, ...c.frames };
+  const pages = { [`${ORIGIN}/`]: c.html, ...(c.frames ?? {}) };
   await page.route('**/*', (route) => {
-    const body = pages[route.request().url()];
-    return body === undefined ? route.abort() : route.fulfill({ status: 200, contentType: 'text/html', body });
+    const url = route.request().url();
+    const body = pages[url];
+    if (body !== undefined) return route.fulfill({ status: 200, contentType: 'text/html', body });
+    const audio = wavFor(new URL(url).pathname);
+    if (audio === undefined) return route.abort();
+    return new Promise((r) => setTimeout(r, audio.delay))
+      .then(() => route.fulfill({ status: 200, contentType: 'audio/wav', body: audio.body }));
   });
   await page.goto(`${ORIGIN}/`);
 }

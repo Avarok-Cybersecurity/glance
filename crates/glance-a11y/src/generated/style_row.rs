@@ -5,7 +5,7 @@ use alloc::string::String;
 use crate::style::{StyleParseError, parse_number};
 
 /// The properties of a StyleRow, in transfer order.
-pub const STYLE_PROPERTIES: [&str; 9] = [
+pub const STYLE_PROPERTIES: [&str; 12] = [
     "display",
     "visibility",
     "opacity",
@@ -15,6 +15,9 @@ pub const STYLE_PROPERTIES: [&str; 9] = [
     "overflow-y",
     "clip",
     "clip-path",
+    "font-weight",
+    "font-style",
+    "font-size",
 ];
 
 /// Values of Display (open list).
@@ -161,6 +164,31 @@ impl Overflow {
     }
 }
 
+/// Values of FontStyle (open list).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FontStyle {
+    /// `normal`
+    Normal,
+    /// `italic`
+    Italic,
+    /// `oblique`
+    Oblique,
+    /// any value this table does not list
+    Other,
+}
+
+impl FontStyle {
+    /// Parses a computed value of `property`.
+    pub fn parse(_property: &'static str, v: &str) -> Result<Self, StyleParseError> {
+        match v {
+            "normal" => Ok(Self::Normal),
+            "italic" => Ok(Self::Italic),
+            "oblique" => Ok(Self::Oblique),
+            _ => Ok(Self::Other),
+        }
+    }
+}
+
 /// One element's (or pseudo-element's) computed values for the properties in schema/styles.json.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StyleRow {
@@ -182,6 +210,12 @@ pub struct StyleRow {
     pub clip: String,
     /// computed `clip-path`
     pub clip_path: String,
+    /// computed `font-weight`
+    pub font_weight: f64,
+    /// computed `font-style`
+    pub font_style: FontStyle,
+    /// computed `font-size`
+    pub font_size: String,
 }
 
 impl StyleRow {
@@ -200,6 +234,9 @@ impl StyleRow {
             overflow_y: Overflow::parse("overflow-y", values[6])?,
             clip: String::from(values[7]),
             clip_path: String::from(values[8]),
+            font_weight: parse_number("font-weight", values[9])?,
+            font_style: FontStyle::parse("font-style", values[10])?,
+            font_size: String::from(values[11]),
         })
     }
 }

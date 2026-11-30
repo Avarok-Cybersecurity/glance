@@ -1,0 +1,16 @@
+{
+  "served": true,
+  "options": {
+    "preload": {
+      "assets": [
+        "cssom"
+      ]
+    },
+    "runOnly": {
+      "type": "rule",
+      "values": [
+        "no-autoplay-audio"
+      ]
+    }
+  }
+}

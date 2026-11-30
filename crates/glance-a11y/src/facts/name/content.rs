@@ -6,12 +6,22 @@
 use alloc::string::String;
 
 use super::{Walk, element_text};
+use crate::aria::{has_presentational_children, is_name_from_content};
 use crate::facts::at::is_hidden_for_at;
+use crate::facts::roles::own_role;
 use crate::generated::snapshot_columns::{NS_HTML, NS_SVG};
 use crate::host::{HostError, Pseudo};
 use crate::page::Page;
 use crate::snapshot::NodeId;
 use crate::style::Display;
+
+/// False when the element being named takes no name from its content: its own role (one role
+/// token) has presentational children and is not named from content, as `img` or `slider`
+/// (observed; several tokens, or the role on a descendant, change nothing).
+pub(crate) fn root_content_names(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    Ok(!own_role(page, n)?
+        .is_some_and(|r| has_presentational_children(r) && !is_name_from_content(r)))
+}
 
 /// Elements whose children are not their name: form controls (their content is their value or
 /// options) and `svg` (named by its `<title>`).

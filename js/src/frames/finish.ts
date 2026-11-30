@@ -7,6 +7,7 @@ import type { Engine } from '../api/core-types.js';
 import type { NodeSpec, RawRule } from '../api/reporter-types.js';
 import { FRAME_TESTED, settleFrameTested } from './frame-tested.js';
 import { applyAfter } from './after.js';
+import { preloadLast } from '../api/preload.js';
 import { toRawRule, type AggregatedRule } from './raw-rule.js';
 import type { PartialNode, PartialResult, PartialRule } from './types.js';
 
@@ -82,7 +83,7 @@ export function finishRaw(deps: FinishDeps, partials: unknown, resultTypes: stri
   if (!Array.isArray(partials)) throw new TypeError('glance: finishRun expects an array of partial results');
   if (partials.length === 0) return { raw: [], top: null };
   const placed = place(partials);
-  const registry = deps.config.effectiveRules();
+  const registry = preloadLast(deps.config.effectiveRules());
   const merged = new Map<string, { nodes: PartialNode[]; first: PartialRule }>();
   for (const p of placed) {
     for (const r of p.partial.results) {

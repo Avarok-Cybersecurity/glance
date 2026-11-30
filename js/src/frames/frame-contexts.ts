@@ -5,7 +5,7 @@ import { collect } from '../collector/walk.js';
 import { PageHost } from '../host/host.js';
 import type { CoreRelated, Engine } from '../api/core-types.js';
 import type { SelectorPath } from '../api/reporter-types.js';
-import { splitContext } from './context.js';
+import { hostsInFocusOrder, splitContext } from './context.js';
 import { frameTargets } from './local.js';
 import type { FrameContext } from './types.js';
 
@@ -21,7 +21,7 @@ export function getFrameContexts(win: Window, engine: Engine, context: unknown, 
   const collected = collect(doc, split.resolved.sets);
   const packed = pack(collected.tables, collected.strings);
   const host = new PageHost(win, collected.nodes, collected.rows);
-  const targets = frameTargets(doc, split, collected, (rows) => engine.hiddenForAt(packed, Uint32Array.from(rows), host));
+  const targets = frameTargets(doc, split, collected, (rows) => engine.hiddenForAt(packed, Uint32Array.from(rows), host), hostsInFocusOrder(context));
   if (targets.length === 0) return [];
   const flags = { selectors: false, ancestry: true, xpath: false, absolutePaths: false };
   const paths = JSON.parse(engine.paths(packed, JSON.stringify(flags), Uint32Array.from(targets.map((t) => t.row)))) as CoreRelated[];

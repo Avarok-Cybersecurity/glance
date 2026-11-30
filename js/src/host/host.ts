@@ -57,6 +57,14 @@ export class PageHost {
     return [e.clientWidth, e.clientHeight, e.scrollWidth, e.scrollHeight, e.scrollLeft, e.scrollTop];
   }
 
+  /** `duration`, `paused` (0/1) and `currentSrc` of a media element, joined like styles. */
+  media(row: number): string {
+    const el = this.element(row);
+    if (el.localName !== 'audio' && el.localName !== 'video') throw new Error(`glance host: row ${row} is not a media element`);
+    const e = el as HTMLMediaElement;
+    return [String(e.duration), e.paused ? '1' : '0', e.currentSrc].join(STYLE_SEPARATOR);
+  }
+
   viewport(): number[] {
     return [this.win.innerWidth, this.win.innerHeight, this.win.scrollX, this.win.scrollY];
   }

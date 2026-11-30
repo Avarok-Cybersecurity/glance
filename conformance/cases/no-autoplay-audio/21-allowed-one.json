@@ -1,0 +1,13 @@
+{
+  "served": true,
+  "configure": {
+    "checks": [
+      {
+        "id": "no-autoplay-audio",
+        "options": {
+          "allowedDuration": 1
+        }
+      }
+    ]
+  }
+}
