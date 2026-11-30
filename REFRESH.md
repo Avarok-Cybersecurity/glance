@@ -125,6 +125,36 @@ Regenerate: `node scripts/brand-mark.mjs && node scripts/brand-og.mjs && rsvg-co
 -h 630 assets/og-image.svg -o assets/og-image.png && node scripts/brand-contrast.mjs`.
 Launch list: upload assets/og-image.png as the GitHub social preview (no API).
 
+## Phase 4 — proof (2026-11-29)
+ACT runner (04-proof 4.1): conformance/act/, act-rules.github.io at `50d2bede1ee7`, fetched at
+job time. After merging #12 (2026-11-29): 588 cases of the ACT rules that map to implemented
+rules; results objects agree 577/588 (11 known, conformance/act/known.json), outcomes 578/588;
+the reference matches the ACT expectation on 451/588 (consistent 574/588), departures listed
+in docs/COMPAT-ACT.md. Before the merge: 307 cases, 306/307 agree. Finding: all 16
+frame-focusable-content differential cases are inapplicable under both engines, so the
+differential never exercised that rule; the ACT cases do, and glance misses them. Property
+tests: crates/glance-a11y/tests/properties_{css,tree}.rs. Fuzzing: fuzz/ (nightly, own crate).
+Incident: the first download lived in the repo (conformance/act/.cache/) and vitest's
+`conformance/**/*.test.mjs` glob imported two of the ACT repository's own script tests (pure
+string tests, no I/O). Fixed: the download must be in ACT_CACHE_DIR outside the repository
+(the runner refuses otherwise) and vitest includes only conformance/act/*.test.mjs.
+
+Negative controls (break, watch it fail, restore with a fresh mtime, `cmp` against the copy):
+- ACT runner: a COMPAT-ACT.md departure row edited → "act section ... is stale", exit 1; a
+  known.json key renamed → the real case reported as a new DIFF plus "did not run", exit 1;
+  aria-required-children de-duplication removed and wasm rebuilt → 3 bc4a75 DIFFs, exit 1.
+- Properties: contrast without lighter-over-darker → symmetry and 21:1 tests fail; `to_css`
+  alpha printed `{:.3}` → round-trip fails; source-over dropping the backdrop alpha → both
+  compositing properties fail; `aria-label` read as the first of aria-label/title in attribute
+  order → the reordering property fails (a first control, first of aria-label/aria-labelledby,
+  did NOT fail: labelledby takes precedence, so that break was order-blind; replaced);
+  ancestors' aria-hidden ignored, and the excluded-ancestor walk disabled → the monotone
+  property fails for each.
+- Fuzz: the decoder's value-string check removed → snapshot_decode panics (strings.rs index
+  out of range) within 120 s; `Rgba::new` clamping alpha to 2 → css_color finds
+  `lch(0 0% 0 4)` and fails its range assertion. Real runs, 240 s each, no crash: 7.0 M
+  (decoder) and 15.5 M (colour) executions.
+
 ## Clean-room log
 - 2026-11-29, spec agent C: while listing tags it read the runtime object `window.axe._audit`
   in a page (introspection, not source files) to see which rules are enabled. It reports
