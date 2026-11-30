@@ -31,6 +31,10 @@ pub struct FactCache<'a> {
     pub(crate) ids: OnceCell<IdIndex<'a>>,
     pub(crate) label_for: OnceCell<LabelIndex<'a>>,
     pub(crate) targets: OnceCell<super::targets::TargetIndex>,
+    /// Per block container: characters of its own inline text (outside links, inside links).
+    pub(crate) block_text: Slots<(usize, usize)>,
+    /// Visible positioned elements with their border boxes, in tree order.
+    pub(crate) positioned: OnceCell<Vec<(NodeId, crate::host::Rect)>>,
 }
 
 impl FactCache<'_> {
@@ -45,6 +49,8 @@ impl FactCache<'_> {
             ids: OnceCell::new(),
             label_for: OnceCell::new(),
             targets: OnceCell::new(),
+            block_text: slots(n),
+            positioned: OnceCell::new(),
         }
     }
 }

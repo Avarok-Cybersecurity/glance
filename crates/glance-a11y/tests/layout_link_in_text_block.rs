@@ -89,3 +89,56 @@ fn a_link_with_no_more_text_around_it_than_its_own_is_not_tested() {
         1
     );
 }
+
+/// `<p>` with a red link, then a `<div>` styled `overlay` whose box is `over`.
+fn run_overlaid(overlay: &[(&str, &str)], over: (f64, f64, f64, f64)) -> Groups {
+    let (mut b, body) = page(Some("en"));
+    let p = b.el(Some(body), "p", &[]);
+    b.text(p, BEFORE);
+    let a = b.el(Some(p), "a", &[("href", "#")]);
+    b.text(a, "a link");
+    b.text(p, " and more words after it.");
+    let d = b.el(Some(body), "div", &[]);
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    let link = [("display", "inline"), ("color", "rgb(238, 0, 0)")];
+    host.styles.insert(a.0, style(&link));
+    host.styles.insert(d.0, style(overlay));
+    host.boxes.insert(a.0, rect(100.0, 8.0, 40.0, 18.0));
+    host.boxes.insert(d.0, rect(over.0, over.1, over.2, over.3));
+    // The hit test sees the link on top, as it does under a `pointer-events: none` overlay.
+    host.paint = Some(vec![
+        (a.0, rect(100.0, 8.0, 40.0, 18.0)),
+        (p.0, rect(8.0, 8.0, 600.0, 18.0)),
+    ]);
+    nodes(&run_rule("link-in-text-block", &snap, &mut host, &[]))
+}
+
+#[test]
+fn a_positioned_box_over_the_link_centre_makes_it_incomplete() {
+    let g = run_overlaid(&[("position", "absolute")], (0.0, 0.0, 600.0, 200.0));
+    assert_eq!(g[0].0, "incomplete");
+    assert_eq!(g[0].1[0].1, json!({"messageKey": "bgOverlap"}));
+    let corner = run_overlaid(&[("position", "absolute")], (0.0, 0.0, 110.0, 20.0));
+    assert_eq!(corner[0].0, "passes");
+    let in_flow = run_overlaid(&[], (0.0, 0.0, 600.0, 200.0));
+    assert_eq!(in_flow[0].0, "passes");
+}
+
+#[test]
+fn text_between_links_counts_only_when_it_outweighs_the_links() {
+    let (mut b, body) = page(Some("en"));
+    let p = b.el(Some(body), "p", &[]);
+    let a = b.el(Some(p), "a", &[("href", "#")]);
+    b.text(a, "A");
+    b.text(p, " - see also - ");
+    let a2 = b.el(Some(p), "a", &[("href", "#")]);
+    b.text(a2, "a much longer second link");
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    for n in [a, a2] {
+        host.styles.insert(n.0, style(&[("display", "inline")]));
+        host.boxes.insert(n.0, rect(100.0, 8.0, 40.0, 18.0));
+    }
+    assert!(nodes(&run_rule("link-in-text-block", &snap, &mut host, &[])).is_empty());
+}

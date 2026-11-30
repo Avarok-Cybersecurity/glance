@@ -32,8 +32,13 @@ A node is tested when all hold:
 5. That block contains more non-link text than link text. Observed with link text `link`
    (4 characters) and surrounding text of length n before it: n = 3 or 4 → NA, n = 5, 8, 19, 30
    → tested (#lt-len). With surrounding `ab` and a 26-character link → NA. Two links and a
-   space only → NA. Whitespace appears to be trimmed/collapsed before counting. The exact
-   counting rule (characters vs words, inclusion of other links) is ambiguous beyond these points.
+   space only → NA. Whitespace appears to be trimmed/collapsed before counting.
+   Implemented rule (from the real pages, mdn-elements and whatwg-parsing agree node for node):
+   the block's own inline text (not text inside block-level descendants) is split into text
+   inside any link and text outside links; each part is concatenated, white space collapsed and
+   trimmed, and counted in characters. The link is tested when the outside part is longer than
+   the inside part (so a list of links separated by ` | ` is NA, and dense prose with several
+   links is tested only when its plain words outweigh all its links together).
 
 ## Checks
 
@@ -68,6 +73,14 @@ Compares the link with its block ancestor (the related node):
 5. Incomplete: when a background cannot be resolved the data is only a messageKey, reusing the
    color-contrast vocabulary: observed `{"messageKey":"bgGradient"}` for a gradient on the block (#19) and
    `{"messageKey":"bgOverlap"}` when a child element covers the link's text (#17, a child span).
+   Also bgOverlap when a positioned box outside the link's ancestry and subtree holds the
+   centre of the link's box, even a transparent one or one with `pointer-events:none`
+   (cases 77, 81, 85, 86); a box over a corner only, or elsewhere, does not count (78, 79).
+   Implemented without z-index: when the link is inside a positioned box only later boxes count.
+   A link below or cut by the viewport passes (80, 82). Gap: on wiki-ww2 the reference reports
+   about 370 links in the references and first paragraphs as bgOverlap / elmPartiallyObscuring
+   where glance passes; scrolled into view they are topmost, so the reference probably scrolls
+   them under the page's sticky header. glance does not scroll the page.
 6. `contrastRatio` uses the same two-decimal truncation as color-contrast (1.66 for #333/#000,
    true 1.665). Translucent parent colour is composited first (#lt-rgba passes).
 

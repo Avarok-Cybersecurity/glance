@@ -1,7 +1,7 @@
 //! The `link-in-text-block` check, options `requiredContrastRatio` and `allowSameColor`.
 //! Both backgrounds are resolved first: a background image or gradient on the way makes the
 //! check incomplete (`bgImage`, `bgGradient`), as does an element over the link's centre
-//! (`bgOverlap`). Then text colours (each composited on its background) with a contrast of at
+//! (`bgOverlap`, see overlap.rs). Then text colours (each composited on its background) with a contrast of at
 //! least the ratio pass, as do backgrounds with that contrast; identical colours pass when
 //! allowed and the backgrounds are the same. A failure reports the text colours
 //! (`fgContrast`) unless they are identical and allowed (`bgContrast`).
@@ -9,11 +9,11 @@
 use alloc::vec::Vec;
 use serde_json::{Value, json};
 
-use super::{block_of, child_elements};
+use super::block_of;
+use super::overlap::overlapped;
 use crate::css::{Rgba, contrast_ratio, floor_ratio_2dp, parse_color};
 use crate::engine::rule::{CheckError, CheckOptions, CheckOutcome, Tri};
-use crate::geometry::centre;
-use crate::host::{HostError, Pseudo};
+use crate::host::Pseudo;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
@@ -55,15 +55,6 @@ fn backdrop(page: &Page<'_>, n: NodeId) -> Result<Backdrop, CheckError> {
     Ok(Backdrop::Colour(
         layers.iter().rev().fold(CANVAS, |under, &c| c.over(under)),
     ))
-}
-
-/// Something other than the link is topmost at its centre.
-fn overlapped(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
-    let (x, y) = centre(&page.border_box(n)?);
-    let stack = page.elements_from_point(x, y)?;
-    Ok(stack
-        .first()
-        .is_some_and(|&top| top != n && child_elements(page, n).any(|c| c == top)))
 }
 
 fn incomplete(key: &str, block: NodeId) -> CheckOutcome {
