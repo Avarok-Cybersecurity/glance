@@ -2,6 +2,7 @@
 //! 1.3.1). Applies to every `<table>` whose role is table, grid or treegrid and that assistive
 //! technology can reach, one node per table.
 //! all: td-headers-attr. Over the cells with `headers`: an id naming no cell of this table
+//! (ids are looked up among this table's cells only, the last cell with the id winning: case 22)
 //! fails with `messageKey` `cell-header-not-in-table` (the list is split on spaces only, so a
 //! tab joins two ids into one), one naming a cell that is not a header with
 //! `cell-header-not-th`, one naming the cell itself with `header-refs-self`. Only the first kind in that
@@ -15,7 +16,6 @@ use serde_json::{Value, json};
 
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::at::is_hidden_for_at;
-use crate::facts::ids::element_by_id;
 use crate::facts::roles::role;
 use crate::facts::table_cells::header_role;
 use crate::facts::tables::{row_cells, rows};
@@ -51,10 +51,14 @@ fn problems(
         let slot = if own == Some(id) {
             2
         } else {
-            match element_by_id(page, snap.root(cell), id) {
-                Some(h) if cells.contains(&h) && is_header(page, h)? => continue,
-                Some(h) if cells.contains(&h) => 1,
-                _ => 0,
+            match cells
+                .iter()
+                .rev()
+                .find(|&&c| snap.attr(c, "id") == Some(id))
+            {
+                Some(&h) if is_header(page, h)? => continue,
+                Some(_) => 1,
+                None => 0,
             }
         };
         found[slot] = true;

@@ -117,6 +117,11 @@ td-headers-attr/21-whole-role-and-spaces.html):
 - **Non-empty header** (th-has-data-cells): `textContent` not blank, hidden text included;
   `aria-label`, `aria-labelledby`, `title`, images and `svg` do not make a header non-empty. A
   header-role `td` is checked like a `th` with the matching `scope`.
+- `headers` ids (td-headers-attr) are looked up among the cells of the same table only, and
+  when several of its cells share the id the last one in row order is the one named: an id
+  duplicated in another table, or on an element outside the table, does not count; `<th id=z>`
+  then `<td id=z>` makes `headers=z` name a data cell (black-box:
+  conformance/cases/td-headers-attr/22-ids-within-table.html).
 - `headers` (td-headers-attr) is split on U+0020 only: `headers="h<TAB>h"` names one id that
   does not exist (`cell-header-not-in-table`).
 
