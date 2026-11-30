@@ -6,8 +6,9 @@
 // pass/fail and error names/messages; never a fixture's contents or a page's console.
 //
 //   FIXTURES_DIR=<dir outside the repo> node conformance/fixtures/run.mjs [--rule <id>]...
-// Choices for what §3 leaves unsettled: runOnly with the fixture's one rule; the fragment in a
-// container of a complete top-level page, the run on the whole document; default options; the
+// Choices for what §3 leaves unsettled: runOnly with the fixture's one rule; the fragment in the
+// #fixture container of a complete top-level page that loads the engine in its head, the run on
+// that container (page.mjs); default options otherwise; the
 // whole test/ tree served from one origin (serve.mjs: repository root, then test/; the engine
 // under test at /axe.js). Exit 1 when glance fails a fixture not listed in
 // known.json, or a listed one passes or did not run (full runs only).
@@ -16,11 +17,11 @@ import { readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { CONTENT_TYPES } from '../content-types.mjs';
-import { runMessaging } from '../differential/drivers.mjs';
 import { compareGroups } from './compare.mjs';
 import { SOURCE, checkout, discard, fixturePairs, servedFile, workDir } from './fetch.mjs';
 import { readFixture } from './fixture.mjs';
-import { ORIGIN, wrapperHtml, wrapperUrl } from './page.mjs';
+import { runRule } from './inpage.mjs';
+import { ORIGIN, RUN_CONTEXT, wrapperHtml, wrapperUrl } from './page.mjs';
 import { ENGINE_PATH, treePaths } from './serve.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -74,7 +75,7 @@ try {
     const page = await contexts[engine].newPage();
     try {
       await page.goto(wrapperUrl(x.relDir, x.name), { waitUntil: 'load', timeout: 15000 });
-      return await runMessaging(page, ENGINES[engine], {}, { options: { runOnly: { type: 'rule', values: [x.f.rule] } } });
+      return await runRule(page, ENGINES[engine], RUN_CONTEXT, x.f.rule);
     } catch (e) {
       return { error: e.name };
     } finally {
