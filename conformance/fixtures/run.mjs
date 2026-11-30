@@ -51,8 +51,8 @@ try {
   const browser = await chromium.launch();
   const wrappers = new Map(queue.map((x) => [wrapperUrl(x.relDir, x.name), wrapperHtml(readFileSync(x.html, 'utf8'))]));
   // One context per engine: a page that loads the bundle itself gets the engine under test.
-  async function contextFor(source) {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  async function contextFor(source, viewport = { width: 1280, height: 900 }) {
+    const context = await browser.newContext({ viewport });
     await context.route('**/*', (route) => {
       const url = new URL(route.request().url());
       const page = wrappers.get(url.href);
@@ -70,6 +70,26 @@ try {
     return context;
   }
   const contexts = { glance: await contextFor(ENGINES.glance), reference: await contextFor(ENGINES.reference) };
+  // PROBE (temporary): the reference under variant runner choices, pass/fail only.
+  for (const x of queue) wrappers.set(`${wrapperUrl(x.relDir, x.name)}?late`, wrapperHtml(readFileSync(x.html, 'utf8')).replace('<script src="/axe.js"></script>', ''));
+  const small = await contextFor(ENGINES.reference, { width: 800, height: 600 });
+  async function probe(x) {
+    const out = {};
+    for (const [name, ctx, suffix, wait, runCtx] of [['late', contexts.reference, '?late', 0, RUN_CONTEXT], ['small', small, '', 0, RUN_CONTEXT], ['wait', contexts.reference, '', 1500, RUN_CONTEXT], ['doc', contexts.reference, '', 0, 'document']]) {
+      const page = await ctx.newPage();
+      try {
+        await page.goto(wrapperUrl(x.relDir, x.name) + suffix, { waitUntil: 'load', timeout: 15000 });
+        if (wait > 0) await page.waitForTimeout(wait);
+        const r = await page.evaluate(async ({ c, rule }) => ({ ok: await window.axe.run(c === 'document' ? document : c, { runOnly: { type: 'rule', values: [rule] } }) }), { c: runCtx, rule: x.f.rule }).catch(async () => runRule(page, ENGINES.reference, runCtx, x.f.rule));
+        out[name] = verdict(r, x).ok ? 'P' : 'F';
+      } catch (e) {
+        out[name] = `E(${e.name})`;
+      } finally {
+        await page.close();
+      }
+    }
+    return out;
+  }
 
   async function runIn(x, engine) {
     const page = await contexts[engine].newPage();
@@ -90,11 +110,15 @@ try {
       const x = queue.shift();
       const glance = implemented.has(x.f.rule) ? verdict(await runIn(x, 'glance'), x) : null;
       const reference = verdict(await runIn(x, 'reference'), x);
-      done.push({ x, glance, reference });
+      done.push({ x, glance, reference, probe: await probe(x) });
     }
   }));
   await browser.close();
   done.sort((a, b) => a.x.id.localeCompare(b.x.id));
+  for (const { x, probe: pr, reference } of done) {
+    const base = reference.ok ? 'P' : 'F';
+    if (Object.values(pr).some((v) => v !== base)) console.log(`probe ${x.id}: base=${base} ${Object.entries(pr).map(([k, v]) => `${k}=${v}`).join(' ')}`);
+  }
   for (const { x, glance, reference } of done) {
     const known = KNOWN.has(x.id);
     const s = perRule.get(x.f.rule) ?? { total: 0, glance: 0, ran: 0, reference: 0 };
