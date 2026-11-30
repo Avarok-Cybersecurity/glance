@@ -39,8 +39,11 @@ describe('runOnly normalisation (options-run.md)', () => {
 });
 
 function rule(id: string, tags: string[], enabled: boolean): EffectiveRule {
-  const entry = BUILTIN_RULES[0];
-  return { id, entry, tags, impact: 'serious', enabled, reviewOnFail: false, description: '', help: '', helpUrl: undefined };
+  const builtin = BUILTIN_RULES[0] ?? null;
+  return {
+    id, builtin, custom: null, layer: 'core', tags, actIds: [], impact: 'serious', enabled, reviewOnFail: false,
+    pageLevel: false, topWindowOnly: false, description: '', help: '', helpUrl: undefined, checks: [],
+  };
 }
 
 describe('rule selection', () => {
@@ -80,7 +83,7 @@ describe('the run option `checks` (differential cases aria-valid-attr/05, aria-v
   });
   it('overrides rules.json and configure() for one run', () => {
     const config = new Config();
-    config.checks.set('has-alt', { options: 'configured' });
+    config.checks.set('has-alt', { id: 'has-alt', options: 'configured' });
     expect(config.checkSettings('has-alt', undefined)).toEqual({ enabled: true, options: 'configured' });
     expect(config.checkSettings('has-alt', { options: null })).toEqual({ enabled: true, options: null });
     expect(config.checkSettings('aria-label', { enabled: false })).toEqual({ enabled: false, options: null });

@@ -52,7 +52,7 @@ pub(crate) fn select(options: &RunOptions) -> Result<Vec<Selected<'_>>, EngineEr
     for run in &options.rules {
         let (rule, meta) =
             registry::lookup(&run.id).ok_or_else(|| EngineError::unknown_rule(&run.id))?;
-        if meta.page_level && !options.page {
+        if (meta.page_level && !options.page) || (meta.top_window_only && !options.initiator) {
             continue;
         }
         let mut checks = Vec::with_capacity(meta.checks.len());
@@ -96,7 +96,7 @@ pub(crate) fn walk(page: &Page<'_>, selected: &[Selected<'_>]) -> Vec<RuleEval> 
         .collect();
     for n in snap.nodes().filter(|&n| snap.in_context(n)) {
         for (sel, eval) in selected.iter().zip(evals.iter_mut()) {
-            if eval.failure.is_some() || sel.checks.is_empty() {
+            if eval.failure.is_some() || (sel.checks.is_empty() && !sel.run.raw) {
                 continue;
             }
             match (sel.rule.applies)(page, n) {

@@ -99,6 +99,11 @@ impl Snapshot {
         self.attrs(n).find(|(k, _)| *k == name).map(|(_, v)| v)
     }
 
+    /// The document has at least one open shadow root.
+    pub fn has_shadow_roots(&self) -> bool {
+        self.tables.roots.host.len() > 1
+    }
+
     /// Row of the roots table holding the node (0 = the document).
     pub fn root(&self, n: NodeId) -> u32 {
         self.tables.nodes.root[n.idx()]

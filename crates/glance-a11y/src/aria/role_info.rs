@@ -105,6 +105,11 @@ pub fn role_info(name: &str) -> Option<&'static RoleInfo> {
         })
 }
 
+/// Every row of the role tables: WAI-ARIA, then DPUB-ARIA, Graphics ARIA and the rest.
+pub fn all_roles() -> impl Iterator<Item = &'static RoleInfo> {
+    roles_aria::ROLES.iter().chain(roles_ext::ROLES.iter())
+}
+
 fn concrete(name: &str) -> Option<&'static RoleInfo> {
     role_info(name).filter(|r| r.kind == RoleKind::Concrete)
 }

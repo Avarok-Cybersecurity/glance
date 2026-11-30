@@ -122,6 +122,16 @@ fn id_references() {
         data(&r, V),
         Some(json!({"messageKey": "noId", "needsReview": "aria-labelledby=\"nope\""}))
     );
+    let shadowed = run_rule(V, &[], |b, body, _| {
+        b.el(
+            Some(body),
+            "div",
+            &[("role", "region"), ("aria-labelledby", "nope")],
+        );
+        let host = b.el(Some(body), "div", &[]);
+        b.shadow(host);
+    });
+    assert_eq!(data(&shadowed, V).unwrap()["messageKey"], "noIdShadow");
     assert_eq!(
         data(&div(V, &[("aria-owns", "nope")]), V),
         Some(json!(["aria-owns=\"nope\""]))

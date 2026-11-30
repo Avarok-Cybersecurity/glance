@@ -1,5 +1,5 @@
 // Built-in reporters (api-reporters.md) and the reporter registry.
-import { failureSummary } from './messages.js';
+import { failureSummary, type SummaryHeaders } from './messages.js';
 import type {
   Environment, NodeSpec, RawCheck, RawNode, RawRule, ReporterFn, ReporterOptions,
 } from './reporter-types.js';
@@ -18,10 +18,13 @@ function related(n: NodeSpec, o: ReporterOptions): Record<string, unknown> {
 }
 
 function check(c: RawCheck, o: ReporterOptions): Record<string, unknown> {
-  return { id: c.id, data: c.data, relatedNodes: c.relatedNodes.map((r) => related(r, o)), impact: c.impact, message: c.message };
+  const out: Record<string, unknown> = { id: c.id, data: c.data, relatedNodes: c.relatedNodes.map((r) => related(r, o)) };
+  if (c.impact !== undefined) out.impact = c.impact;
+  out.message = c.message;
+  return out;
 }
 
-function node(n: RawNode, o: ReporterOptions, summary: boolean): Record<string, unknown> {
+function node(n: RawNode, o: ReporterOptions, summary: SummaryHeaders | null): Record<string, unknown> {
   const out: Record<string, unknown> = {
     any: n.any.map((c) => check(c, o)),
     all: n.all.map((c) => check(c, o)),
@@ -29,11 +32,11 @@ function node(n: RawNode, o: ReporterOptions, summary: boolean): Record<string, 
     impact: n.impact,
     html: n.node.source,
   };
-  if (n.node.element !== undefined) out.element = n.node.element;
+  if ('element' in n.node) out.element = n.node.element;
   if (o.selectors !== false) out.target = n.node.selector;
   if (o.ancestry === true) out.ancestry = n.node.ancestry;
   if (o.xpath === true) out.xpath = n.node.xpath;
-  if (summary) out.failureSummary = failureSummary(n.any, n.all, n.none);
+  if (summary !== null) out.failureSummary = failureSummary(summary, n.any, n.all, n.none);
   return out;
 }
 
@@ -43,7 +46,7 @@ function rule(r: RawRule, nodes: unknown[], withError: boolean): Record<string, 
   return { ...out, tags: [...r.tags], description: r.description, help: r.help, helpUrl: r.helpUrl, nodes };
 }
 
-function results(raw: RawRule[], o: ReporterOptions, env: Environment, v1: boolean, onlyViolations: boolean) {
+function results(raw: RawRule[], o: ReporterOptions, env: Environment, v1: SummaryHeaders | null, onlyViolations: boolean) {
   const groups: Record<'inapplicable' | Group, unknown[]> = { inapplicable: [], passes: [], incomplete: [], violations: [] };
   for (const r of raw) {
     if (r.passes.length + r.incomplete.length + r.violations.length === 0) {
@@ -52,11 +55,13 @@ function results(raw: RawRule[], o: ReporterOptions, env: Environment, v1: boole
     }
     for (const g of ['passes', 'incomplete', 'violations'] as const) {
       if (r[g].length === 0) continue;
-      const summary = v1 && g !== 'passes';
+      const summary = g === 'passes' ? null : v1;
       groups[g].push(rule(r, r[g].map((n) => node(n, o, summary)), g === 'incomplete'));
     }
   }
-  const head = { ...env, toolOptions: o };
+  const toolOptions = { ...o };
+  delete toolOptions.environmentData;
+  const head = { ...env, toolOptions };
   if (onlyViolations) return { ...head, violations: groups.violations };
   return { ...head, ...groups };
 }
@@ -66,14 +71,14 @@ export class Reporters {
   private readonly map = new Map<string, ReporterFn>();
   env: Environment | null = null;
 
-  constructor() {
+  constructor(headers: () => SummaryHeaders) {
     const env = (): Environment => {
       if (this.env === null) throw new Error('glance: reporter called outside a run');
       return this.env;
     };
-    this.map.set('v1', (raw, o, resolve) => resolve(results(raw, o, env(), true, false)));
-    this.map.set('v2', (raw, o, resolve) => resolve(results(raw, o, env(), false, false)));
-    this.map.set('no-passes', (raw, o, resolve) => resolve(results(raw, o, env(), false, true)));
+    this.map.set('v1', (raw, o, resolve) => resolve(results(raw, o, env(), headers(), false)));
+    this.map.set('v2', (raw, o, resolve) => resolve(results(raw, o, env(), null, false)));
+    this.map.set('no-passes', (raw, o, resolve) => resolve(results(raw, o, env(), null, true)));
     this.map.set('raw', (raw, _o, resolve) => resolve(raw));
     this.map.set('rawEnv', (raw, _o, resolve) => resolve({ raw, env: env() }));
   }

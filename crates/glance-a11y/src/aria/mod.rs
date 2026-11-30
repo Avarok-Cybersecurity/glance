@@ -41,7 +41,7 @@ pub use role_attr::{
     presentational_role_is_ignored, role_tokens, roledescription_support,
 };
 pub use role_info::{
-    RoleInfo, RoleKind, RoleType, has_presentational_children, is_abstract_role,
+    RoleInfo, RoleKind, RoleType, all_roles, has_presentational_children, is_abstract_role,
     is_attr_allowed_on_role, is_deprecated_role, is_landmark_role, is_name_from_content,
     is_naming_prohibited, is_valid_role, prohibited_attrs, role_info, role_type, supported_attrs,
 };

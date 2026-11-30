@@ -17,6 +17,17 @@ use crate::page::Page;
 use crate::snapshot::NodeId;
 
 /// `aria-controls` on a collapsed combobox may name an element that does not exist yet.
+/// The review key for an id that names no element: `noIdShadow` when the page has an open
+/// shadow root (ids may then live in another tree), whichever tree the element is in
+/// (cases 37-41; a closed root does not count, as the snapshot cannot see it).
+fn no_id_key(page: &Page<'_>) -> &'static str {
+    if page.snapshot().has_shadow_roots() {
+        "noIdShadow"
+    } else {
+        "noId"
+    }
+}
+
 fn collapsed_combobox(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     let collapsed = page
         .snapshot()
@@ -65,7 +76,7 @@ fn valid_value(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<CheckOutc
             }
             Some(AttrValueCheck::Valid) => match idref_verdict(page, n, name, value)? {
                 Some(true) => failed.push(attr_pair(name, value)),
-                Some(false) => review = Some(("noId", attr_pair(name, value))),
+                Some(false) => review = Some((no_id_key(page), attr_pair(name, value))),
                 None => {}
             },
         }
