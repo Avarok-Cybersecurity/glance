@@ -1,9 +1,9 @@
 //! The text around a link: its block's own inline content, cut into runs at every in-flow
 //! block-level child (a `<div>` between two stretches of inline text starts a new run; only
-//! the link's run counts, observed). Each run is split in two. Widget side: all text (hidden
+//! the link's run counts, observed; so does a `<br>`). Each run is split in two. Widget side: all text (hidden
 //! text too) inside a widget, composite or link role element that is inline-level, visible on
 //! screen and whose block is this block; a button's text weighs with the links, a tooltip's
-//! does not. Other side: rendered text outside such widgets and outside block-level
+//! does not. Other side: rendered, on-screen (not transparent) text outside such widgets and outside block-level
 //! descendants. Each side is concatenated, white space collapsed and trimmed, and counted in
 //! characters.
 
@@ -39,8 +39,12 @@ fn weighs(page: &Page<'_>, w: NodeId, block: NodeId) -> Result<bool, HostError> 
         && block_of(page, w)? == Some(block))
 }
 
-/// An element that ends the current run: laid out block-level directly in `block`.
+/// An element that ends the current run: laid out block-level directly in `block`, or any
+/// `<br>`, even one with `display: none` (observed: #lt-br).
 fn breaks_run(page: &Page<'_>, e: NodeId, block: NodeId) -> Result<bool, HostError> {
+    if page.snapshot().is_html(e, "br") {
+        return Ok(true);
+    }
     let d = page.style(e, Pseudo::None)?.display;
     Ok(!inline_level(d)
         && !matches!(d, Display::Contents | Display::None)
@@ -54,6 +58,15 @@ fn nearest_widget(page: &Page<'_>, t: NodeId, block: NodeId) -> Result<Option<No
         }
     }
     Ok(None)
+}
+
+/// The text node's element is on screen: transparent (`opacity: 0`) text does not count
+/// (observed: #lt-opacity).
+fn shows(page: &Page<'_>, t: NodeId) -> Result<bool, HostError> {
+    match page.snapshot().parent(t) {
+        Some(p) => is_visible_on_screen(page, p),
+        None => Ok(false),
+    }
 }
 
 fn compute(page: &Page<'_>, block: NodeId) -> Result<Runs, HostError> {
@@ -73,7 +86,10 @@ fn compute(page: &Page<'_>, block: NodeId) -> Result<Runs, HostError> {
         let run = sides.last_mut().expect("one run at least");
         match nearest_widget(page, d, block)? {
             Some(w) if run_of.contains_key(&w) => run.1.push_str(snap.text(d)),
-            None if rendered.contains(&d) && block_of(page, d)? == Some(block) => {
+            None if rendered.contains(&d)
+                && shows(page, d)?
+                && block_of(page, d)? == Some(block) =>
+            {
                 run.0.push_str(snap.text(d));
             }
             _ => {}

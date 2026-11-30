@@ -104,10 +104,21 @@ fn style_check(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOutc
         page.style(n, Pseudo::None)?,
         page.style(block, Pseudo::None)?,
     );
-    let result = if pass { Tri::True } else { Tri::False };
+    // A generated `::before` or `::after` (even `""`, even `display: none`) may be the cue:
+    // the style cannot be told (observed: #pseudo-content).
+    let pseudo =
+        page.generates_content(n, Pseudo::Before)? || page.generates_content(n, Pseudo::After)?;
+    let (result, data) = match (pass, pseudo) {
+        (true, _) => (Tri::True, serde_json::Value::Null),
+        (false, true) => (
+            Tri::Undefined,
+            serde_json::json!({ "messageKey": "pseudoContent" }),
+        ),
+        (false, false) => (Tri::False, serde_json::Value::Null),
+    };
     Ok(CheckOutcome {
         result,
-        data: serde_json::Value::Null,
+        data,
         related: alloc::vec![block],
     })
 }

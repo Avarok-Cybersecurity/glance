@@ -7,28 +7,11 @@ use support::outcome::{nodes, run_rule};
 use support::replay::{rect, style};
 use support::{ReplayHost, page};
 
-type Groups = Vec<(String, Vec<(String, Value)>)>;
+use support::outcome::link::{Groups, run_link};
 
-/// `<p>` holding `before`, an inline link styled `link`, then `after`.
+/// `<p>` holding `before`, an inline link styled `link`, then `after`; no pseudo-elements.
 fn run_in(before: &str, after: &str, link: &[(&str, &str)]) -> Groups {
-    let (mut b, body) = page(Some("en"));
-    let p = b.el(Some(body), "p", &[]);
-    b.text(p, before);
-    let a = b.el(Some(p), "a", &[("href", "#")]);
-    b.text(a, "a link");
-    b.text(p, after);
-    let snap = b.build();
-    let mut host = ReplayHost::new().with_default_style();
-    host.styles.insert(
-        a.0,
-        style(&[[("display", "inline")].as_slice(), link].concat()),
-    );
-    host.boxes.insert(a.0, rect(100.0, 8.0, 40.0, 18.0));
-    host.paint = Some(vec![
-        (a.0, rect(100.0, 8.0, 40.0, 18.0)),
-        (p.0, rect(8.0, 8.0, 600.0, 18.0)),
-    ]);
-    nodes(&run_rule("link-in-text-block", &snap, &mut host, &[]))
+    run_link(before, after, link, "none")
 }
 
 fn run(before: &str, link: &[(&str, &str)]) -> Groups {
@@ -101,6 +84,7 @@ fn run_overlaid(overlay: &[(&str, &str)], over: (f64, f64, f64, f64)) -> Groups 
     let d = b.el(Some(body), "div", &[]);
     let snap = b.build();
     let mut host = ReplayHost::new().with_default_style();
+    host.pseudo_style = Some(style(&[("content", "none")]));
     let link = [("display", "inline"), ("color", "rgb(238, 0, 0)")];
     host.styles.insert(a.0, style(&link));
     host.styles.insert(d.0, style(overlay));

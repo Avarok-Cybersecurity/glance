@@ -105,6 +105,13 @@ impl<'a> Page<'a> {
         .map(|b| &**b)
     }
 
+    /// The element's `::before` / `::after` generates content: its computed `content` is
+    /// neither `none` nor `normal` (an empty string `""` is generated content).
+    pub fn generates_content(&self, n: NodeId, pseudo: Pseudo) -> Result<bool, HostError> {
+        let c = self.pseudo_content(n, pseudo)?.trim();
+        Ok(!matches!(c, "none" | "normal" | ""))
+    }
+
     /// Computed `content` of an element's `::before` / `::after`.
     pub fn pseudo_content(&self, n: NodeId, pseudo: Pseudo) -> Result<&str, HostError> {
         let slot = match pseudo {

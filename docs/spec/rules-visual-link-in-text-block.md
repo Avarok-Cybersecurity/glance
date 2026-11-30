@@ -36,12 +36,14 @@ A node is tested when all hold:
    Implemented rule (cases a0-c2, 87-99, and the real pages: mdn-elements and whatwg-parsing
    agree node for node; see runs.rs). The block's own inline content is first cut into runs at
    each in-flow block-level child (`<div>x</div>` between the text and the link leaves the
-   link alone, c0; a hidden one does not cut, c2); only the link's run counts. It is split in
+   link alone, c0; a hidden one does not cut, c2); so does any `<br>`, even inside a span or
+   with `display:none` (#lt-br); only the link's run counts. It is split in
    two. Widget side: all text
    (hidden text too) inside any widget, composite or link role element that is inline-level,
    visible on screen (not transparent, hidden or moved off screen) and whose block is this
    block; a button's or checkbox's text weighs with the links, a tooltip's does not. Other
-   side: rendered text outside such widgets and outside block-level descendants. Each side is
+   side: rendered text outside such widgets and outside block-level descendants, and not
+   transparent (`opacity:0` text does not count, `0.5` does; #lt-opacity). Each side is
    concatenated, white space collapsed and trimmed, and counted in characters; the link is
    tested when the other side is strictly longer (9 against 8 is tested, 8 against 8 is not).
    A link carrying another explicit role (`role="none"`, even where ignored) is NA (case 90).
@@ -64,6 +66,10 @@ dotted underline, even with `text-decoration-color: transparent`, #01, #14, #26,
 `span` (#16), underline on a child `span` (#17), a `::after` bar (#35), `box-shadow`
 (#lt-shadow), `letter-spacing` (#lt-letter), `text-transform` (#lt-upper), hover-only or
 focus-only styles (#lt-hover, #lt-focus). `data` is null; `relatedNodes` = the block ancestor.
+When it does not pass and the link's own `::before` or `::after` generates content (any
+`content` but `none`/`normal`: `"x"`, `""`, even with `display:none`), it is **incomplete**
+with `{"messageKey":"pseudoContent"}`; the node is then incomplete listing that check only
+(#lt-pseudo-content; a passing colour check still passes, p7).
 
 ### link-in-text-block (any)
 

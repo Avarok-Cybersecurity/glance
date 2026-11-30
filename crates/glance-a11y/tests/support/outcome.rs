@@ -1,5 +1,7 @@
 //! Running one rule over a hand-built snapshot and reading its results back.
 
+pub mod link;
+
 use glance_a11y::RunOptions;
 use glance_a11y::snapshot::Snapshot;
 use serde_json::Value;
