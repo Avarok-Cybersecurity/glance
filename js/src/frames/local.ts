@@ -11,6 +11,7 @@ import type { NodeSpec } from '../api/reporter-types.js';
 import type { PhaseTimer } from '../api/timer.js';
 import { buildTree, type Tree } from '../utils/vnode.js';
 import { selectFrames, type FrameItem, type SplitContext } from './context.js';
+import { frameSize } from './frame-size.js';
 import { frameTestedRule } from './frame-tested.js';
 import { fromCore, specOf } from './from-core.js';
 import { partialRule, type FrameContext, type PartialResult, type PartialRule } from './types.js';
@@ -64,6 +65,8 @@ export interface LocalRequest {
   initiator: boolean;
   /** Every frame hosting this window is in the focus order. */
   inFocusOrder: boolean;
+  /** The frame hosting this window is large enough to show content (frame-size.ts). */
+  hostShown: boolean;
   rules: readonly EffectiveRule[];
   /** The run's `checks` option, by check id. */
   checks: ReadonlyMap<string, CheckOverride>;
@@ -82,13 +85,12 @@ function rests(doc: Document, items: readonly FrameItem[], el: Element): unknown
 
 /** `hosted`: this window's own host frames are all in the focus order. */
 export function frameContext(el: Element, include: unknown[], exclude: unknown[], whole: boolean, hosted: boolean): FrameContext {
-  const box = el.getBoundingClientRect();
   return {
     include: whole ? [] : include,
     exclude,
     initiator: false,
     focusable: hosted && (el as HTMLElement).tabIndex >= 0,
-    size: { width: box.width, height: box.height },
+    size: frameSize(el),
     page: whole,
   };
 }
@@ -139,6 +141,7 @@ export async function localPass(deps: LocalDeps, req: LocalRequest, timer: Phase
     page: req.split.resolved.page,
     initiator: req.initiator,
     inFocusOrder: req.inFocusOrder,
+    hostShown: req.hostShown,
     ...req.flags,
     resultTypes: null,
   };

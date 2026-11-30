@@ -32,6 +32,7 @@ pub struct Page<'a> {
     facts: FactCache<'a>,
     initiator: bool,
     in_focus_order: bool,
+    host_shown: bool,
 }
 
 impl<'a> Page<'a> {
@@ -50,16 +51,19 @@ impl<'a> Page<'a> {
             facts: FactCache::new(n),
             initiator: true,
             in_focus_order: true,
+            host_shown: true,
         }
     }
 
     /// The page of a document a run reaches: in the window the run started in (`initiator`)
-    /// or in a frame, whose hosts are or are not all in the focus order. A page made with
-    /// [`Page::new`] is the top window's, which no frame hosts.
+    /// or in a frame, whose hosts are or are not all in the focus order, and whose own host is
+    /// or is not large enough to show content. A page made with [`Page::new`] is the top
+    /// window's, which no frame hosts.
     #[must_use]
-    pub fn run_in(mut self, initiator: bool, in_focus_order: bool) -> Self {
+    pub fn run_in(mut self, initiator: bool, in_focus_order: bool, host_shown: bool) -> Self {
         self.initiator = initiator;
         self.in_focus_order = in_focus_order;
+        self.host_shown = host_shown;
         self
     }
 
@@ -71,6 +75,11 @@ impl<'a> Page<'a> {
     /// Whether every frame hosting this document is in the focus order.
     pub fn in_focus_order(&self) -> bool {
         self.in_focus_order
+    }
+
+    /// Whether the frame hosting this document is large enough to show content.
+    pub fn host_shown(&self) -> bool {
+        self.host_shown
     }
 
     pub fn snapshot(&self) -> &'a Snapshot {

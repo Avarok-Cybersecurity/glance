@@ -52,6 +52,9 @@ pub struct RunOptions {
     /// Every frame hosting this document is in the focus order (`true` in the window the run
     /// started in, which no frame hosts).
     pub in_focus_order: bool,
+    /// The frame hosting this document is large enough to show content (`true` in the window
+    /// the run started in, which no frame hosts).
+    pub host_shown: bool,
     pub selectors: bool,
     pub ancestry: bool,
     pub xpath: bool,
@@ -101,6 +104,7 @@ impl RunOptions {
             page: true,
             initiator: true,
             in_focus_order: true,
+            host_shown: true,
             selectors: true,
             ancestry: false,
             xpath: false,

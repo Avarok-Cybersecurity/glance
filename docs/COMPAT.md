@@ -147,15 +147,16 @@ Cases where the reference itself departs from the ACT Rules expectation are list
 
 ## Known differences: color-contrast
 
-These are per-node differences that remain on recorded real pages and one fixture page,
+These are per-node differences that remain on recorded real pages and two fixture pages,
 outside the rule's own cases (all of which agree). They are kept in view for a follow-up.
-The fixture-page row is also listed in conformance/differential/known.json, so the
-differential allows it. If it starts to agree, the differential fails until it is removed
+The fixture-page rows are also listed in conformance/differential/known.json, so the
+differential allows them. If one starts to agree, the differential fails until it is removed
 from there.
 
 | Where | Node | Reference | glance |
 |---|---|---|---|
 | `facts/visibility.html` (default mode) | text in an `overflow: auto` box, below its fold, not yet scrolled to ("scrolled below") | `bgOverlap` | `elmPartiallyObscured` |
+| `html-has-lang/20-xml-math-root.html` (default mode) | Chrome's XML viewer for a document served as `application/xml` (any visible element with letters or digits) | the rule throws in `#matches` (`document.createElement(...).getContext is not a function`): in an `application/xml` document `createElement` makes a no-namespace element, so there is no canvas for icon-ligature detection; one `error-occurred` node, rule `error` | evaluates every node (no ligature detection, so no canvas); parity needs the document's media type in the snapshot. The same markup as `application/xhtml+xml` agrees |
 | Wikipedia, World War II (recorded HAR) | a paragraph whose lines cross the bottom of the viewport (`p#mwOg`) | `elmPartiallyObscuring` | passes |
 | Wikipedia, World War II (recorded HAR) | a list item far below the viewport (`li#mwGE8`) | `elmPartiallyObscuring` | passes |
 
