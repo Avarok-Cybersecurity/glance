@@ -1,8 +1,6 @@
 //! The text colour (docs/spec/rules-visual-color-contrast-1.md § Foreground colour): computed
 //! `color`, or the stroke colour when `-webkit-text-stroke-width` reaches `textStrokeEmMin`
-//! em; its alpha multiplied by the opacity of the element and its ancestors up to the nearest
-//! one whose background it sits on (that one's opacity fades the background and the text
-//! together, case e1); composited over the resolved background.
+//! em. How opacity fades it over the background is compose.rs.
 
 use super::background::color_of;
 use super::px;
@@ -45,9 +43,4 @@ pub fn opacity_until(page: &Page<'_>, n: NodeId, until: Option<NodeId>) -> Resul
 /// The product of the element's and its flattened ancestors' `opacity`.
 pub fn opacity(page: &Page<'_>, n: NodeId) -> Result<f64, CheckError> {
     opacity_until(page, n, None)
-}
-
-/// `color` with `opacity` applied, flattened over `bg` (rounded per channel).
-pub fn flatten(color: Rgba, opacity: f64, bg: Rgba) -> Rgba {
-    color.with_opacity(opacity).over(bg)
 }

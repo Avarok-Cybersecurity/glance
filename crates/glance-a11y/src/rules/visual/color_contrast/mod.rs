@@ -6,6 +6,7 @@
 
 mod background;
 mod check;
+mod compose;
 mod control;
 mod disabled;
 mod emoji;

@@ -7,8 +7,9 @@ use alloc::vec::Vec;
 use serde_json::{Map, Value, json};
 
 use super::background::{Background, background};
+use super::compose::foreground_color;
 use super::control::is_empty_entry;
-use super::foreground::{flatten, opacity_until, text_color};
+use super::foreground::text_color;
 use super::options::ContrastOptions;
 use super::pseudo::has_large_pseudo;
 use super::px;
@@ -157,8 +158,12 @@ pub fn evaluate(
         return Ok(outcome(Tri::Undefined, data, alloc::vec![n]));
     }
     let pseudo = (!opts.ignore_pseudo).then_some(opts.pseudo_size_threshold);
-    let (page_bg, related) = match background(page, n, subject, pseudo)? {
-        Background::Color { color, related } => (color, related),
+    let (page_bg, related, layers) = match background(page, n, subject, pseudo)? {
+        Background::Color {
+            color,
+            related,
+            layers,
+        } => (color, related, layers),
         Background::Unknown {
             key: "pseudoContent",
             related,
@@ -178,7 +183,7 @@ pub fn evaluate(
     {
         own = g;
     }
-    let fg = flatten(own, opacity_until(page, n, related.first().copied())?, bg);
+    let fg = foreground_color(page, n, own, &layers, bg)?;
     let outline = shadows.outline(page_bg, shadow_fs);
     let (ratio, key) = contrast_of(fg, bg, outline);
     if expect.excludes(ratio) {

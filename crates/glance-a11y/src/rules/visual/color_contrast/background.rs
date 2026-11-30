@@ -6,10 +6,11 @@
 
 use alloc::vec::Vec;
 
+use super::compose::background_color;
 use super::foreground::opacity;
 use super::pseudo::has_large_pseudo;
 use super::sample::sample;
-use super::stack::{contains, stack_at};
+use super::stack::{fixed_overlapped, stack_at};
 use super::subject::Subject;
 use crate::css::{Rgba, parse_color};
 use crate::engine::rule::CheckError;
@@ -24,6 +25,8 @@ pub enum Background {
     Color {
         color: Rgba,
         related: Vec<NodeId>,
+        /// The walk's layers (raw colour, owner), top to bottom, for the text colour.
+        layers: Vec<(Rgba, NodeId)>,
     },
     Unknown {
         key: &'static str,
@@ -69,8 +72,8 @@ struct Walk<'s> {
     scrolled: &'s [NodeId],
     layers: Vec<(Rgba, NodeId)>,
     obscured: bool,
-    /// Set when a scroller was scrolled past the text: a layer whose box misses it obscures.
-    clip_point: Option<(f64, f64)>,
+    /// Set when a scroller was scrolled past the text: a layer not holding it obscures.
+    scrolled_past: bool,
 }
 
 impl Walk<'_> {
@@ -107,14 +110,18 @@ impl Walk<'_> {
             } else {
                 "bgImage"
             };
-            return Ok(Step::Unknown(key, alloc::vec![e]));
+            // The translucent layers above the image are related too (x-related-image).
+            let mut related: Vec<NodeId> = self.layers.iter().map(|&(_, l)| l).collect();
+            related.push(e);
+            return Ok(Step::Unknown(key, related));
         }
-        let c = color_of(&s.background_color)?.with_opacity(opacity(page, e)?);
+        let raw = color_of(&s.background_color)?;
+        let c = raw.with_opacity(opacity(page, e)?);
         if !c.is_transparent() {
-            self.layers.push((c, e));
-            if let Some((x, y)) = self.clip_point
-                && !contains(page.border_box(e)?, x, y)
-            {
+            self.layers.push((raw, e));
+            // The layer must hold the whole text box, not only the sample point: text
+            // straddling the top of the page is obscured (x-scrolled-past-edge).
+            if self.scrolled_past && !covers(page.border_box(e)?, self.text) {
                 let related = self.layers.iter().map(|&(_, l)| l).collect();
                 return Ok(Step::Unknown("elmPartiallyObscured", related));
             }
@@ -122,37 +129,11 @@ impl Walk<'_> {
                 return Ok(Step::Stop);
             }
         }
-        if self.clip_point.is_none() && self.scrolled.contains(&e) {
+        if !self.scrolled_past && self.scrolled.contains(&e) {
             self.obscured = true;
         }
         Ok(Step::Next)
     }
-}
-
-/// An in-flow box that comes after the text in tree order yet paints under it because the
-/// text sits in a positioned layer: the reference gives up whatever paints in between, even
-/// the text's own opaque background (a fixed header over the page's main, cases a10, a11).
-/// A float over a later paragraph is not such a layer (Wikipedia's infobox).
-fn later_in_flow_below(page: &Page<'_>, n: NodeId, below: &[NodeId]) -> Result<bool, CheckError> {
-    let snap = page.snapshot();
-    for &e in below {
-        if e < n || is_ancestor_or_self(page, e, n) {
-            continue;
-        }
-        if page.style(e, Pseudo::None)?.position != Position::Static {
-            continue;
-        }
-        let shared: Vec<NodeId> = snap.ancestors(e).collect();
-        for a in core::iter::once(n).chain(snap.ancestors(n)) {
-            if shared.contains(&a) {
-                break;
-            }
-            if page.style(a, Pseudo::None)?.position != Position::Static {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
 }
 
 /// Walks the painted stack at the sample point.
@@ -176,7 +157,11 @@ pub fn background(
     if stack.missing {
         return unknown("elmPartiallyObscured", Vec::new());
     }
-    if !stack.above.is_empty() || later_in_flow_below(page, n, &stack.below)? {
+    let overlapped = match fixed_overlapped(page, n)? {
+        Some(o) => o,
+        None => !stack.above.is_empty(),
+    };
+    if overlapped {
         return unknown("bgOverlap", Vec::new());
     }
     let mut walk = Walk {
@@ -186,7 +171,7 @@ pub fn background(
         scrolled: &stack.scrolled,
         layers: Vec::new(),
         obscured: false,
-        clip_point: stack.scrolled_past.then_some((at.x, at.y)),
+        scrolled_past: stack.scrolled_past,
     };
     for e in core::iter::once(n).chain(stack.below.iter().copied()) {
         match walk.step(page, e)? {
@@ -195,16 +180,29 @@ pub fn background(
             Step::Unknown(key, related) => return unknown(key, related),
         }
     }
-    let related: Vec<NodeId> = walk.layers.iter().map(|&(_, e)| e).collect();
+    // Related are the layers down to the first one opaque under its own opacity; a fade
+    // further out lets lower layers show through, and they count for the colour but are not
+    // listed (x-opacity-groups).
+    let mut listed = walk.layers.len();
+    for (i, &(c, e)) in walk.layers.iter().enumerate() {
+        if c.with_opacity(page.style(e, Pseudo::None)?.opacity)
+            .is_opaque()
+        {
+            listed = i + 1;
+            break;
+        }
+    }
+    let related: Vec<NodeId> = walk.layers[..listed].iter().map(|&(_, e)| e).collect();
     // Text not yet scrolled to is obscured by what paints under its scroller, except the root
     // element's background, which is the canvas everywhere (MDN's sidebar on a white root).
     let snap = page.snapshot();
     if walk.obscured && related.iter().any(|&e| snap.parent(e).is_some()) {
         return unknown("elmPartiallyObscured", related);
     }
-    let mut color = Rgba::WHITE;
-    for (c, _) in walk.layers.iter().rev() {
-        color = c.over(color);
-    }
-    Ok(Background::Color { color, related })
+    let color = background_color(page, n, &walk.layers)?;
+    Ok(Background::Color {
+        color,
+        related,
+        layers: walk.layers,
+    })
 }

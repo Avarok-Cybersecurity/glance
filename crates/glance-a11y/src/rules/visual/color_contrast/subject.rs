@@ -98,19 +98,25 @@ pub fn text_rects(page: &Page<'_>, n: NodeId) -> Result<alloc::vec::Vec<Rect>, H
 }
 
 /// A rect a user could scroll to (through the window and every scrolling ancestor) and that no
-/// `overflow: hidden|clip` ancestor cuts away.
+/// `overflow: hidden|clip` box, the element's own included, cuts away.
 fn rect_painted(page: &Page<'_>, n: NodeId, r: Rect) -> Result<bool, HostError> {
     let snap = page.snapshot();
     if r.width <= 0.0 || r.height <= 0.0 || before_origin(page, n, r)? {
         return Ok(false);
     }
-    for a in snap.ancestors(n) {
+    for a in core::iter::once(n).chain(snap.ancestors(n)) {
         let s = page.style(a, Pseudo::None)?;
         let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
         if !(clips(s.overflow_x) || clips(s.overflow_y)) {
             continue;
         }
         let b = page.border_box(a)?;
+        // A clipping box under 2px either way hides its text however it overlaps (the
+        // visually-hidden pattern; probed: x-clip-tiny). The element's own overflow clips its
+        // own text too.
+        if b.width < 2.0 || b.height < 2.0 {
+            return Ok(false);
+        }
         let out_x = r.x >= b.right() || r.right() <= b.x;
         let out_y = r.y >= b.bottom() || r.bottom() <= b.y;
         if (clips(s.overflow_x) && out_x) || (clips(s.overflow_y) && out_y) {

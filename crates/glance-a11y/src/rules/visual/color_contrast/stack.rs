@@ -7,8 +7,9 @@
 //! (else the boxes do), and `order` sorts them as the observed cases require.
 
 use alloc::vec::Vec;
+use core::cmp::Ordering;
 
-use super::order::sort_top_first;
+use super::order::{compare, sort_top_first};
 use crate::facts::boxes::box_index;
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
@@ -184,6 +185,26 @@ pub fn stack_at(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Stack, Hos
         }
     }
     Ok(stack)
+}
+
+/// Whether text in a fixed box counts as overlapped: something painting above that box holds
+/// the centre of the root element's box. Nothing over the text itself counts (probed:
+/// x-fixed-centre-*). `None` when the text is not in a fixed box.
+pub fn fixed_overlapped(page: &Page<'_>, n: NodeId) -> Result<Option<bool>, HostError> {
+    let Some(root) = page.snapshot().ancestors(n).last() else {
+        return Ok(None);
+    };
+    if !in_fixed_layer(page, n)? {
+        return Ok(None);
+    }
+    let b = page.border_box(root)?;
+    let (x, y) = (b.x + b.width / 2.0, b.y + b.height / 2.0);
+    for c in candidates(page, n, x, y)? {
+        if holds(page, c, x, y)? && compare(page, c, n)? == Ordering::Greater {
+            return Ok(Some(true));
+        }
+    }
+    Ok(Some(false))
 }
 
 fn is_ancestor_or_self(page: &Page<'_>, a: NodeId, n: NodeId) -> bool {
