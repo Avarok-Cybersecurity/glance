@@ -10,6 +10,7 @@ const out = new Outputs('gen-rules.mjs');
 const IMPACTS = ['minor', 'moderate', 'serious', 'critical'];
 const GROUPS = ['any', 'all', 'none'];
 const LAYERS = ['core', 'api'];
+const PRELOAD_ASSETS = ['cssom', 'media'];
 
 function validate() {
   const seen = new Set();
@@ -20,6 +21,9 @@ function validate() {
     if (!IMPACTS.includes(r.impact)) throw new Error(`rules.json: ${r.id}: bad impact ${r.impact}`);
     if (typeof r.topWindowOnly !== 'boolean') throw new Error(`rules.json: ${r.id}: topWindowOnly must be a boolean`);
     if (!LAYERS.includes(r.layer)) throw new Error(`rules.json: ${r.id}: bad layer ${r.layer}`);
+    if (!Array.isArray(r.preload) || !r.preload.every((a) => PRELOAD_ASSETS.includes(a))) {
+      throw new Error(`rules.json: ${r.id}: preload must list assets among ${PRELOAD_ASSETS.join(', ')}`);
+    }
     if (r.layer === 'api' && !r.implemented) throw new Error(`rules.json: ${r.id}: an api-layer rule must be implemented`);
     if (r.implemented && r.checks.length === 0) throw new Error(`rules.json: ${r.id}: implemented without checks`);
     if (!r.implemented && r.checks.length > 0) throw new Error(`rules.json: ${r.id}: checks on an unimplemented rule`);
@@ -67,6 +71,7 @@ function ts() {
 export type Impact = ${union(IMPACTS)};
 export type CheckGroup = ${union(GROUPS)};
 export type RuleLayer = ${union(LAYERS)};
+export type PreloadAsset = ${union(PRELOAD_ASSETS)};
 export type RuleId = ${union(file.rules.map((r) => r.id))};
 export type ImplementedRuleId = ${union(implemented)};
 export type CheckId = ${union(Object.keys(file.checks))};
@@ -96,6 +101,8 @@ export interface RuleEntry {
   readonly actIds: readonly string[];
   readonly description: string;
   readonly help: string;
+  /** Assets the run preloads before this rule (options-run.md \`preload\`); such rules come last. */
+  readonly preload: readonly PreloadAsset[];
   /** Where the rule is evaluated: the wasm core, or the JS API layer (frame-tested). */
   readonly layer: RuleLayer;
   readonly implemented: boolean;
@@ -124,7 +131,7 @@ function compat() {
   if (i < 0 || j < i) throw new Error('docs/COMPAT.md: rules markers missing');
   const rows = file.rules.map((r) => {
     const status = r.implemented ? '**same**' : 'planned';
-    const act = r.actIds.length > 0 ? `ACT ${r.actIds.join(', ')}: see ACT Rules departures` : 'no ACT rule';
+    const act = r.actIds.length > 0 ? `ACT ${r.actIds.join(', ')}: departures in COMPAT-ACT.md` : 'no ACT rule';
     const note = r.implemented ? `differential suite: 100%; ${act}` : '';
     return `| \`${r.id}\` | ${r.impact} | ${r.enabled ? 'yes' : 'no'} | ${status} | ${note} |`;
   });

@@ -34,6 +34,7 @@ documentation.
 | `concepts-roles.md` | Concept: roles (implicit mapping, the `role` attribute, presentational conflicts) |
 | `concepts-tree.md` | Concepts: the flattened tree, shadow DOM, iframes |
 | `concepts-visibility.md` | Concept: hidden and visible |
+| `integration-fixtures.md` | Running the reference's own integration fixtures (v4.14.1) against glance in CI |
 | `options-context.md` | The context argument |
 | `options-run.md` | Run options |
 | `results-selectors.md` | Results: `target`, `ancestry` and `xpath` |

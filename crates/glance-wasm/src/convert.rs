@@ -1,6 +1,6 @@
 //! Shapes of the values JS host methods return, converted to core types.
 
-use glance_a11y::host::{HostError, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{HostError, MediaState, Rect, ScrollBox, Viewport};
 use glance_a11y::style::StyleRow;
 
 /// Style values arrive joined by U+001F, in STYLE_PROPERTIES order.
@@ -9,6 +9,31 @@ pub const STYLE_SEPARATOR: char = '\u{1f}';
 pub fn style_row(joined: &str) -> Result<StyleRow, HostError> {
     let values: Vec<&str> = joined.split(STYLE_SEPARATOR).collect();
     StyleRow::parse(&values).map_err(|e| HostError::new("styles", e.to_string()))
+}
+
+/// `duration`, `paused` (0 or 1) and `currentSrc`, joined by U+001F (`duration` may be `NaN`
+/// or `Infinity`).
+pub fn media_state(joined: &str) -> Result<MediaState, HostError> {
+    let bad = |why: &str| HostError::new("media", why.to_string());
+    let mut parts = joined.splitn(3, STYLE_SEPARATOR);
+    let duration = parts
+        .next()
+        .and_then(|d| d.parse::<f64>().ok())
+        .ok_or_else(|| bad("duration is not a number"))?;
+    let paused = match parts.next() {
+        Some("1") => true,
+        Some("0") => false,
+        _ => return Err(bad("paused is not 0 or 1")),
+    };
+    let current_src = parts
+        .next()
+        .ok_or_else(|| bad("no currentSrc"))?
+        .to_string();
+    Ok(MediaState {
+        duration,
+        paused,
+        current_src,
+    })
 }
 
 fn fixed<const N: usize>(method: &'static str, v: &[f64]) -> Result<[f64; N], HostError> {

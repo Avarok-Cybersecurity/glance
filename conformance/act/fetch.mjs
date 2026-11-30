@@ -3,7 +3,7 @@
 // committed, linted or picked up by a test runner), once per commit, and reads its rule files.
 // The test cases are fetched at job time and never committed (docs/design/04-proof.md 4.1).
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const HERE = import.meta.dirname;
@@ -53,11 +53,11 @@ export function ruleFiles(repoRoot) {
     .map((file) => ({ file, text: readFileSync(join(dir, file), 'utf8') }));
 }
 
-/** The bytes of a file under the checkout's test-assets/, or null when it is absent or the
- * path escapes that directory. */
+/** The bytes of a file under the checkout's test-assets/, or null when it is absent, is a
+ * directory, or the path escapes test-assets/. */
 export function testAsset(repoRoot, pathname) {
   const base = resolve(repoRoot, 'test-assets');
   const abs = resolve(base, `.${decodeURIComponent(pathname.slice('/test-assets'.length))}`);
-  if (!abs.startsWith(`${base}/`) || !existsSync(abs)) return null;
+  if (!abs.startsWith(`${base}/`) || !existsSync(abs) || !statSync(abs).isFile()) return null;
   return readFileSync(abs);
 }

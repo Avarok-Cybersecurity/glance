@@ -9,7 +9,7 @@ mod convert;
 mod standards;
 
 use glance_a11y::RunOptions;
-use glance_a11y::host::{Host, HostError, Pseudo, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{Host, HostError, MediaState, Pseudo, Rect, ScrollBox, Viewport};
 use glance_a11y::snapshot::{NodeId, Snapshot};
 use glance_a11y::style::StyleRow;
 use wasm_bindgen::prelude::*;
@@ -30,6 +30,8 @@ extern "C" {
     fn elements_from_point(this: &JsHost, x: f64, y: f64) -> Result<Vec<u32>, JsValue>;
     #[wasm_bindgen(method, catch)]
     fn scroll(this: &JsHost, node: u32) -> Result<Vec<f64>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    fn media(this: &JsHost, node: u32) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch)]
     fn viewport(this: &JsHost) -> Result<Vec<f64>, JsValue>;
 }
@@ -80,6 +82,10 @@ impl Host for WasmHost<'_> {
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         let v = self.0.viewport().map_err(js_err("viewport"))?;
         convert::viewport(&v)
+    }
+    fn media(&mut self, node: NodeId) -> Result<MediaState, HostError> {
+        let v = self.0.media(node.0).map_err(js_err("media"))?;
+        convert::media_state(&v)
     }
 }
 

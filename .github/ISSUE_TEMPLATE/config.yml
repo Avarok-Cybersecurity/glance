@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Avarok-Cybersecurity/glance/security/advisories/new
+    about: >-
+      Page content that runs script through glance, results that render as executable HTML,
+      or frame messages accepted from outside allowedOrigins. Please report these privately.
+      See SECURITY.md.

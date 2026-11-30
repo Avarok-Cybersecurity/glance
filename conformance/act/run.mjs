@@ -4,11 +4,11 @@
 // under glance, with runOnly the implemented mapped rules. Pass criterion: the two results
 // objects agree field by field (differential/compare.mjs). Separately, the reference runs with
 // every mapped rule and its ACT outcome is compared with the ACT expectation; departures are
-// the act section of docs/COMPAT.md, checked fresh here and rewritten by --write-compat.
+// the act section of docs/COMPAT-ACT.md, checked fresh here and rewritten by --write-compat.
 //
 //   ACT_CACHE_DIR=<dir outside the repo> node conformance/act/run.mjs [--act <id>]... [--write-compat]
 // Exit 1 on a glance/reference disagreement not listed in known.json, a known.json entry that
-// now agrees or did not run, or a stale COMPAT.md section (full runs only).
+// now agrees or did not run, or a stale COMPAT-ACT.md section (full runs only).
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -27,7 +27,7 @@ const REFERENCE = require('axe-core').source;
 const GLANCE = readFileSync(resolve(ROOT, 'dist/glance.min.js'), 'utf8');
 const implemented = new Set(require(resolve(ROOT, 'dist/index.cjs')).getRules().map((r) => r.ruleId));
 const actMap = JSON.parse(readFileSync(resolve(ROOT, 'conformance/act-map.json'), 'utf8')).rules;
-const COMPAT = resolve(ROOT, 'docs/COMPAT.md');
+const COMPAT = resolve(ROOT, 'docs/COMPAT-ACT.md');
 const KNOWN = new Set(Object.keys(JSON.parse(readFileSync(resolve(import.meta.dirname, 'known.json'), 'utf8'))).filter((k) => k !== '$comment'));
 const WORKERS = 4;
 
@@ -128,7 +128,7 @@ if (only.length === 0) {
   if (writeCompat) writeFileSync(COMPAT, next);
   else if (next !== text) {
     stale = true;
-    console.log('act: the act section of docs/COMPAT.md is stale; run node conformance/act/run.mjs --write-compat');
+    console.log('act: the act section of docs/COMPAT-ACT.md is stale; run node conformance/act/run.mjs --write-compat');
   }
 }
 for (const k of KNOWN) if (only.length === 0 && !done.some((d) => `${d.c.actId}/${d.c.key}` === k)) {

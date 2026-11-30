@@ -1,5 +1,5 @@
 {
-  "$comment": "The ACT Rules test cases the ACT runner fetches at job time (never committed): the act-rules.github.io repository at this exact commit. Bump deliberately, rerun, and review the COMPAT.md rows.",
+  "$comment": "The ACT Rules test cases the ACT runner fetches at job time (never committed): the act-rules.github.io repository at this exact commit. Bump deliberately, rerun, and review the docs/COMPAT-ACT.md rows.",
   "repo": "act-rules/act-rules.github.io",
   "commit": "50d2bede1ee705be6840d06f356a6ae2fd94cb2c",
   "committedAt": "2026-10-26T08:13:56Z"

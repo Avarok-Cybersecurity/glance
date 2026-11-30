@@ -11,4 +11,7 @@ export const STYLE_PROPERTIES: readonly string[] = [
   "overflow-y",
   "clip",
   "clip-path",
+  "font-weight",
+  "font-style",
+  "font-size",
 ];

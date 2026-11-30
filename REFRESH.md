@@ -127,9 +127,12 @@ Launch list: upload assets/og-image.png as the GitHub social preview (no API).
 
 ## Phase 4 — proof (2026-11-29)
 ACT runner (04-proof 4.1): conformance/act/, act-rules.github.io at `50d2bede1ee7`, fetched at
-job time. 307 cases of the 17 ACT rules that map to implemented rules: results objects agree
-306/307 (one known, conformance/act/known.json), outcomes 307/307; the reference matches the
-ACT expectation on 286/307 (consistent 303/307), departures listed in COMPAT.md. Property
+job time. After merging #12 (2026-11-29): 588 cases of the ACT rules that map to implemented
+rules; results objects agree 577/588 (11 known, conformance/act/known.json), outcomes 578/588;
+the reference matches the ACT expectation on 451/588 (consistent 574/588), departures listed
+in docs/COMPAT-ACT.md. Before the merge: 307 cases, 306/307 agree. Finding: all 16
+frame-focusable-content differential cases are inapplicable under both engines, so the
+differential never exercised that rule; the ACT cases do, and glance misses them. Property
 tests: crates/glance-a11y/tests/properties_{css,tree}.rs. Fuzzing: fuzz/ (nightly, own crate).
 Incident: the first download lived in the repo (conformance/act/.cache/) and vitest's
 `conformance/**/*.test.mjs` glob imported two of the ACT repository's own script tests (pure
@@ -137,7 +140,7 @@ string tests, no I/O). Fixed: the download must be in ACT_CACHE_DIR outside the 
 (the runner refuses otherwise) and vitest includes only conformance/act/*.test.mjs.
 
 Negative controls (break, watch it fail, restore with a fresh mtime, `cmp` against the copy):
-- ACT runner: a COMPAT.md departure row edited → "act section ... is stale", exit 1; a
+- ACT runner: a COMPAT-ACT.md departure row edited → "act section ... is stale", exit 1; a
   known.json key renamed → the real case reported as a new DIFF plus "did not run", exit 1;
   aria-required-children de-duplication removed and wasm rebuilt → 3 bc4a75 DIFFs, exit 1.
 - Properties: contrast without lighter-over-darker → symmetry and 21:1 tests fail; `to_css`
