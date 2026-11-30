@@ -68,7 +68,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | Rule | Impact | Default | Status | Notes |
 |---|---|---|---|---|
 | `area-alt` | critical | yes | **same** | differential suite: every case agrees; ACT c487ae: departures in COMPAT-ACT.md |
-| `aria-allowed-attr` | critical | yes | **same** | differential suite: every case agrees; ACT 5c01ea: departures in COMPAT-ACT.md |
+| `aria-allowed-attr` | critical | yes | **differs** | differential suite: 15 known differences on 2 cases (conformance/differential/known.json, see Known differences); ACT 5c01ea: departures in COMPAT-ACT.md |
 | `aria-braille-equivalent` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-command-name` | serious | yes | **same** | differential suite: every case agrees; ACT 97a4e1: departures in COMPAT-ACT.md |
 | `aria-conditional-attr` | serious | yes | **same** | differential suite: every case agrees; ACT 5c01ea: departures in COMPAT-ACT.md |
@@ -79,15 +79,15 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `aria-meter-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-progressbar-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-prohibited-attr` | serious | yes | **same** | differential suite: every case agrees; ACT 5c01ea: departures in COMPAT-ACT.md |
-| `aria-required-attr` | critical | yes | **same** | differential suite: every case agrees; ACT 4e8ab6: departures in COMPAT-ACT.md |
-| `aria-required-children` | critical | yes | **same** | differential suite: every case agrees; ACT bc4a75, ff89c9: departures in COMPAT-ACT.md |
-| `aria-required-parent` | critical | yes | **same** | differential suite: every case agrees; ACT ff89c9: departures in COMPAT-ACT.md |
+| `aria-required-attr` | critical | yes | **differs** | differential suite: 4 known differences on 2 cases (conformance/differential/known.json, see Known differences); ACT 4e8ab6: departures in COMPAT-ACT.md |
+| `aria-required-children` | critical | yes | **differs** | differential suite: 3 known differences on 1 case (conformance/differential/known.json, see Known differences); ACT bc4a75, ff89c9: departures in COMPAT-ACT.md |
+| `aria-required-parent` | critical | yes | **differs** | differential suite: 3 known differences on 1 case (conformance/differential/known.json, see Known differences); ACT ff89c9: departures in COMPAT-ACT.md |
 | `aria-roledescription` | serious | no | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-roles` | critical | yes | **same** | differential suite: every case agrees; ACT 674b10: departures in COMPAT-ACT.md |
 | `aria-tab-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `aria-toggle-field-name` | serious | yes | **same** | differential suite: every case agrees; ACT e086e5: departures in COMPAT-ACT.md |
 | `aria-tooltip-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
-| `aria-valid-attr-value` | critical | yes | **same** | differential suite: every case agrees; ACT 6a7281: departures in COMPAT-ACT.md |
+| `aria-valid-attr-value` | critical | yes | **differs** | differential suite: 3 known differences on 1 case (conformance/differential/known.json, see Known differences); ACT 6a7281: departures in COMPAT-ACT.md |
 | `aria-valid-attr` | critical | yes | **same** | differential suite: every case agrees; ACT 5f99a7: departures in COMPAT-ACT.md |
 | `audio-caption` | critical | no | **same** | differential suite: every case agrees; ACT 2eb176, afb423: departures in COMPAT-ACT.md |
 | `autocomplete-valid` | serious | yes | **same** | differential suite: every case agrees; ACT 73f2c2: departures in COMPAT-ACT.md |
@@ -116,12 +116,12 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `label` | critical | yes | **same** | differential suite: every case agrees; ACT e086e5: departures in COMPAT-ACT.md |
 | `link-in-text-block` | serious | yes | planned |  |
 | `link-name` | serious | yes | **same** | differential suite: every case agrees; ACT c487ae: departures in COMPAT-ACT.md |
-| `list` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
-| `listitem` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
+| `list` | serious | yes | **differs** | differential suite: 18 known differences on 1 case (conformance/differential/known.json, see Known differences); no ACT rule |
+| `listitem` | serious | yes | **differs** | differential suite: 6 known differences on 1 case (conformance/differential/known.json, see Known differences); no ACT rule |
 | `marquee` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `meta-refresh` | critical | yes | **same** | differential suite: every case agrees; ACT bc659a, bisz58: departures in COMPAT-ACT.md |
 | `meta-viewport` | moderate | yes | planned |  |
-| `nested-interactive` | serious | yes | **same** | differential suite: every case agrees; ACT 307n5z: departures in COMPAT-ACT.md |
+| `nested-interactive` | serious | yes | **differs** | differential suite: 4 known differences on 2 cases (conformance/differential/known.json, see Known differences); ACT 307n5z: departures in COMPAT-ACT.md |
 | `no-autoplay-audio` | moderate | yes | **same** | differential suite: every case agrees; ACT 80f0bf: departures in COMPAT-ACT.md |
 | `object-alt` | serious | yes | **same** | differential suite: every case agrees; ACT 8fc3b6: departures in COMPAT-ACT.md |
 | `p-as-heading` | serious | no | **same** | differential suite: every case agrees; no ACT rule |
