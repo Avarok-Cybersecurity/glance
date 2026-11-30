@@ -1,8 +1,10 @@
-// Generates, from rules.json: the Rust registry metadata, the TS types, the rule table in
+// Generates, from rules.json (and, for the COMPAT agreement column, conformance/differential/
+// known.json): the Rust registry metadata, the TS types, the rule table in
 // docs/COMPAT.md (between its rules markers) and conformance/act-map.json, the table from ACT rule
 // id to the glance rules that implement it, read by the ACT runner (conformance/act/). Usage: node scripts/gen-rules.mjs [--check]
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { compatRow } from './lib/compat-row.mjs';
 import { Outputs, ROOT, banner, pascal, readJson, rustStr } from './lib/gen-util.mjs';
 
 const file = readJson('rules.json');
@@ -129,12 +131,8 @@ function compat() {
   const i = text.indexOf(begin);
   const j = text.indexOf(end);
   if (i < 0 || j < i) throw new Error('docs/COMPAT.md: rules markers missing');
-  const rows = file.rules.map((r) => {
-    const status = r.implemented ? '**same**' : 'planned';
-    const act = r.actIds.length > 0 ? `ACT ${r.actIds.join(', ')}: departures in COMPAT-ACT.md` : 'no ACT rule';
-    const note = r.implemented ? `differential suite: 100%; ${act}` : '';
-    return `| \`${r.id}\` | ${r.impact} | ${r.enabled ? 'yes' : 'no'} | ${status} | ${note} |`;
-  });
+  const known = readJson('conformance/differential/known.json').known;
+  const rows = file.rules.map((r) => compatRow(r, known));
   const table = ['| Rule | Impact | Default | Status | Notes |', '|---|---|---|---|---|', ...rows].join('\n');
   return `${text.slice(0, i + begin.length)}\n${table}\n${text.slice(j)}`;
 }
