@@ -7,16 +7,18 @@
 //
 //   FIXTURES_DIR=<dir outside the repo> node conformance/fixtures/run.mjs [--rule <id>]...
 // Choices for what §3 leaves unsettled: runOnly with the fixture's one rule; the fragment in the
-// #fixture container of a complete top-level page that loads the engine in its head, the run on
-// that container (page.mjs); default options otherwise; the
-// whole test/ tree served from one origin (serve.mjs: repository root, then test/; the engine
-// under test at /axe.js). Exit 1 when glance fails a fixture not listed in
-// known.json, or a listed one passes or did not run (full runs only).
+// #fixture container of a complete top-level page, the run on that container (page.mjs); default
+// options otherwise; the whole test/ tree served from one origin (serve.mjs: repository root,
+// then test/; the engine under test at /axe.js). Exit 1 when glance fails a fixture not listed in
+// known.json, or a listed one passes or did not run, and when the reference fails a fixture not
+// under $reference in known.json, or passes one there (full runs only). Where the reference fails
+// a fixture, glance is judged against the reference's own outcome (calibrate.mjs).
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { CONTENT_TYPES } from '../content-types.mjs';
+import { calibrationProblems, judge } from './calibrate.mjs';
 import { compareGroups } from './compare.mjs';
 import { SOURCE, checkout, discard, fixturePairs, servedFile, workDir } from './fetch.mjs';
 import { readFixture } from './fixture.mjs';
@@ -28,7 +30,9 @@ const ROOT = resolve(import.meta.dirname, '..', '..');
 const require = createRequire(resolve(ROOT, 'package.json'));
 const ENGINES = { glance: readFileSync(resolve(ROOT, 'dist/glance.min.js'), 'utf8'), reference: require('axe-core').source };
 const implemented = new Set(require(resolve(ROOT, 'dist/index.cjs')).getRules().map((r) => r.ruleId));
-const KNOWN = new Set(Object.keys(JSON.parse(readFileSync(resolve(import.meta.dirname, 'known.json'), 'utf8'))).filter((k) => k !== '$comment'));
+const KNOWN_FILE = JSON.parse(readFileSync(resolve(import.meta.dirname, 'known.json'), 'utf8'));
+const KNOWN = new Set(Object.keys(KNOWN_FILE).filter((k) => !k.startsWith('$')));
+const REFERENCE_FAILS = new Set(Object.keys(KNOWN_FILE.$reference));
 const WORKERS = 4;
 const args = process.argv.slice(2);
 const only = args.flatMap((a, i) => (args[i - 1] === '--rule' ? [a] : []));
@@ -93,38 +97,12 @@ try {
   await Promise.all(Array.from({ length: WORKERS }, async () => {
     while (queue.length > 0) {
       const x = queue.shift();
-      const glance = implemented.has(x.f.rule) ? verdict(await runIn(x, 'glance'), x) : null;
+      const own = implemented.has(x.f.rule) ? verdict(await runIn(x, 'glance'), x) : null;
       const reference = verdict(await runIn(x, 'reference'), x);
+      const glance = own === null ? null : judge(own, reference);
       done.push({ x, glance, reference });
     }
   }));
-  // PROBE (temporary): the reference with the fragment assigned to #fixture's innerHTML after load
-  // (its scripts then never run), versus the fragment parsed with the page; pass/fail only.
-  for (const x of chosen) wrappers.set(`${wrapperUrl(x.relDir, x.name)}?empty`, wrapperHtml(''));
-  const diffs = [];
-  for (const { x, reference } of done) {
-    const page = await contexts.reference.newPage();
-    let v;
-    try {
-      await page.goto(`${wrapperUrl(x.relDir, x.name)}?empty`, { waitUntil: 'load', timeout: 15000 });
-      await page.evaluate(async (html) => {
-        const c = document.getElementById('fixture');
-        c.innerHTML = html;
-        await Promise.all([...c.querySelectorAll('iframe, object, frame')].map((f) => new Promise((r) => {
-          f.addEventListener('load', r, { once: true });
-          setTimeout(r, 5000);
-        })));
-      }, readFileSync(x.html, 'utf8'));
-      v = verdict({ ...(await runRule(page, ENGINES.reference, RUN_CONTEXT, x.f.rule)), pageErrors: [] }, x);
-    } catch (e) {
-      v = { ok: false, problems: [`error ${e.name}`] };
-    } finally {
-      await page.close();
-    }
-    if (v.ok !== reference.ok) diffs.push(`probe innerHTML ${x.id}: ${v.ok ? 'PASS' : 'FAIL'} (parsed: ${reference.ok ? 'PASS' : 'FAIL'}) ${v.problems.join('; ')}`);
-    else if (!v.ok) diffs.push(`probe innerHTML ${x.id}: FAIL both ${v.problems.join('; ')}`);
-  }
-  for (const d of diffs) console.log(d);
   await browser.close();
   done.sort((a, b) => a.x.id.localeCompare(b.x.id));
   for (const { x, glance, reference } of done) {
@@ -146,10 +124,15 @@ try {
       unexpected++;
       lines.push(`NOW PASSES ${x.id}: listed in known.json; remove the entry`);
     }
-    lines.push(`${glance.ok ? 'PASS' : known ? 'FAIL (known)' : 'FAIL'} ${x.id} [${x.f.rule}]${reference.ok ? '' : ' (reference also fails here)'}`);
+    const tag = glance.matchesReference ? ' (reference fails here; glance matches it)' : reference.ok ? '' : ' (reference fails here)';
+    lines.push(`${glance.ok ? 'PASS' : known ? 'FAIL (known)' : 'FAIL'} ${x.id} [${x.f.rule}]${tag}`);
     for (const p of glance.problems) lines.push(`  glance ${p}`);
     lines.push(...refLines);
     for (const n of glance.notes) lines.push(`  note ${n}`);
+  }
+  if (only.length === 0) for (const p of calibrationProblems(done.map((d) => [d.x.id, d.reference.ok]), REFERENCE_FAILS)) {
+    unexpected++;
+    lines.push(p);
   }
   if (only.length === 0) for (const k of KNOWN) if (!done.some((d) => d.x.id === k && d.glance !== null)) {
     unexpected++;
