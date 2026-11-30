@@ -1,0 +1,84 @@
+//! avoid-inline-spacing: deferring keywords, the font of the text reached, and line detection
+//! (docs/spec/rules-visual-layout.md).
+
+mod support;
+
+use glance_a11y::host::InlineDeclaration;
+use serde_json::{Value, json};
+use support::outcome::{nodes, run_rule};
+use support::replay::{rect, style};
+use support::{ReplayHost, page};
+
+type Groups = Vec<(String, Vec<(String, Value)>)>;
+
+fn decl(name: &str, value: &str) -> InlineDeclaration {
+    InlineDeclaration {
+        name: name.into(),
+        value: value.into(),
+        important: true,
+    }
+}
+
+/// `<div style>` holding `<p>` with text; the div declares `inline`, styles as given, the text
+/// laid out in runs at the given tops, each 23px high.
+fn run(
+    inline: InlineDeclaration,
+    div: &[(&str, &str)],
+    p: &[(&str, &str)],
+    tops: &[f64],
+) -> Groups {
+    let (mut b, body) = page(Some("en"));
+    let d = b.el(Some(body), "div", &[("style", "x")]);
+    let para = b.el(Some(d), "p", &[]);
+    let t = b.text(para, "Some text");
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    host.styles.insert(d.0, style(div));
+    host.styles.insert(para.0, style(p));
+    host.inline.insert(d.0, vec![inline]);
+    let runs = tops.iter().map(|&y| rect(8.0, y, 60.0, 23.0)).collect();
+    host.rects.insert(t.0, runs);
+    nodes(&run_rule("avoid-inline-spacing", &snap, &mut host, &[]))
+}
+
+fn letter_data(g: &Groups) -> &Value {
+    &g[0].1[0].1
+}
+
+#[test]
+fn spacing_is_judged_against_the_font_of_the_text_it_reaches() {
+    let ls = [("letter-spacing", "2px"), ("font-size", "16px")];
+    let p = [("letter-spacing", "2px"), ("font-size", "10px")];
+    let g = run(decl("letter-spacing", "2px"), &ls, &p, &[8.0]);
+    assert_eq!(letter_data(&g), &json!({"value": 0.2, "minValue": 0.12}));
+}
+
+#[test]
+fn spacing_that_reaches_no_text_passes_without_data() {
+    let div = [("letter-spacing", "1.6px"), ("font-size", "16px")];
+    let p = [("letter-spacing", "3.2px"), ("font-size", "16px")];
+    let g = run(decl("letter-spacing", "0.1em"), &div, &p, &[8.0]);
+    assert_eq!(g[0].0, "passes");
+    assert_eq!(letter_data(&g), &Value::Null);
+}
+
+#[test]
+fn a_deferring_keyword_passes_with_the_keyword_as_value() {
+    let div = [("letter-spacing", "1.6px")];
+    for kw in ["inherit", "Unset", "revert"] {
+        let g = run(decl("letter-spacing", kw), &div, &div, &[8.0]);
+        assert_eq!(g[0].0, "passes", "{kw}");
+        let want = json!({"value": kw.to_ascii_lowercase(), "minValue": 0.12});
+        assert_eq!(letter_data(&g), &want, "{kw}");
+    }
+}
+
+#[test]
+fn runs_overlapping_by_more_than_two_px_share_a_line() {
+    let div = [("line-height", "20px"), ("font-size", "20px")];
+    let lh = || decl("line-height", "20px");
+    let one = run(lh(), &div, &div, &[18.0, 38.0, 58.0]);
+    assert_eq!(one[0].0, "passes", "3px overlaps chain into one line");
+    let two = run(lh(), &div, &div, &[18.0, 39.0]);
+    assert_eq!(two[0].0, "violations", "2px overlap: two lines");
+}

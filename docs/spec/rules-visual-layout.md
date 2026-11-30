@@ -17,13 +17,17 @@ Styles from stylesheets are never considered (#ais-sheet NA). Hidden or empty el
 
 **Checks.** Each check looks only at its property **in the style attribute** and only when it is
 declared `!important`; without `!important` the check passes (#ais-plain). Value is converted
-to em of the element's computed font size and compared with a minimum:
+to em of the computed font size of the text the spacing reaches (the element's own text, else
+the first descendant with text whose computed value is the same; reaching no text, the check
+passes with null data: #ais-80-05, #ais-80-06) and compared with a minimum. A declared
+`inherit`, `unset`, `revert` or `revert-layer` passes with the keyword as its value
+(`{"value":"inherit","minValue":0.12}`, #ais-80-01..03); `initial` is judged (#ais-80-04):
 
 | check | property | fails when the !important value is below | notes |
 |---|---|---|---|
 | important-letter-spacing | letter-spacing | 0.12 (em) | `normal` counts as 0 |
 | important-word-spacing | word-spacing | 0.16 (em) | |
-| important-line-height | line-height | 1.5 (× font size) | **only when the element's text spans more than one line**; single-line elements pass |
+| important-line-height | line-height | 1.5 (× font size) | **only when the element's text spans more than one line**; single-line elements pass. Consecutive text runs overlapping by more than 2px share a line, and the overlap chains (20px font: line-height 20px is one line, 21px two; #ais-80-08..13) |
 
 Data on a failing check, and on a passing check that evaluated a value:
 `{"value":v,"minValue":m}`, v rounded to two decimals (2px at 16px → `0.13`; 3px → `0.19`;
@@ -150,9 +154,11 @@ body; each is a separate node.
 
 **Check.** Parse `content` as comma- or semicolon-separated `key=value` pairs, case-insensitive,
 whitespace around `=` ignored. Evaluated in source order, the first offending pair fails:
-`user-scalable` equal to `no` or `0` (other values, including nonsense, pass); `maximum-scale`
-whose number is below `scaleMinimum` (0.5, 1, 1.0, 1.5 fail; 2, 5 pass), and a non-numeric value
-such as `yes` also fails; negative values pass. **Data on failure** is the offending pair
+a non-empty `user-scalable` that is `no`, has no leading number (`foo`, `no1`) or whose number
+lies strictly between -1 and 1 (`0`, `0.5`, `-0.5`); `yes`, `1`, `-1`, `1x` and `device-width`
+pass (#mv-60-*). `maximum-scale` whose number is below `scaleMinimum` (0.5, 1, 1.0, 1.5 fail;
+2, 5 pass), and a non-numeric value such as `yes` also fails; negative values pass;
+`device-width` and `device-height` (any case) count as 10 for both keys. **Data on failure** is the offending pair
 normalised to lowercase without spaces as a string, e.g. `"user-scalable=no"`,
 `"maximum-scale=1.0"`. Pass data null. `scaleMinimum:5` made `maximum-scale=3` fail.
 

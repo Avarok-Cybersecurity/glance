@@ -52,17 +52,18 @@ pub fn text_run_rects(page: &Page<'_>, n: NodeId) -> Result<Vec<Rect>, HostError
     Ok(out)
 }
 
-/// True when the runs of `n`'s text lie on more than one line: a run whose vertical centre
-/// is outside the first run's vertical extent (runs overlap when line-height is small).
+/// Consecutive runs of text overlapping by more than this many px share a line (observed:
+/// Arial runs at 20px overlap by 3px at line-height 20px and count as one line, by 2px at 21px
+/// as two; the overlap chains, so a paragraph of such lines is one line).
+const LINE_OVERLAP: f64 = 2.0;
+
+/// True when the runs of `n`'s text lie on more than one line: some run starts no more than
+/// [`LINE_OVERLAP`] above the bottom of the run before it, or ends that close below its top.
 pub fn is_multi_line(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     let rects = text_run_rects(page, n)?;
-    let Some(first) = rects.first() else {
-        return Ok(false);
-    };
-    let (top, bottom) = (first.y, first.bottom());
-    Ok(rects.iter().any(|r| {
-        let mid = r.y + r.height / 2.0;
-        mid < top || mid >= bottom
+    Ok(rects.windows(2).any(|w| {
+        let (a, b) = (&w[0], &w[1]);
+        b.y >= a.bottom() - LINE_OVERLAP || b.bottom() <= a.y + LINE_OVERLAP
     }))
 }
 

@@ -5,7 +5,9 @@
 //! evaluate function driven by the options `cssProperty`, `minValue`, `normalValue`,
 //! `multiLineOnly` and `noImportant`. Only the inline declaration's priority is read; the
 //! value judged is the computed one, in units of the computed font size (`normal` counts as
-//! `normalValue`, 0 when absent). Data `{value, minValue}`, value rounded to two decimals.
+//! `normalValue`, 0 when absent), against the font size of the text it reaches (the element's
+//! own, else the first descendant inheriting it; none passes); a declared `inherit`, `unset`,
+//! `revert` or `revert-layer` passes with the keyword as its value. Data `{value, minValue}`, value rounded to two decimals.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -111,13 +113,38 @@ fn spacing(
         return Ok(CheckOutcome::bare(Tri::True));
     };
     let declared = page.inline_style(n)?.iter().find(|d| d.name == property);
-    let judged = declared.is_some_and(|d| d.important || o.no_important);
-    if !judged || (o.multi_line_only && !is_multi_line(page, n)?) {
+    let Some(declared) = declared.filter(|d| d.important || o.no_important) else {
+        return Ok(CheckOutcome::bare(Tri::True));
+    };
+    if o.multi_line_only && !is_multi_line(page, n)? {
         return Ok(CheckOutcome::bare(Tri::True));
     }
-    let style = page.style(n, Pseudo::None)?;
-    let raw = computed(style, property)
+    // A declaration that defers to another origin pins nothing; its keyword is the value
+    // reported (observed; `initial` is judged).
+    let keyword = declared.value.trim().to_ascii_lowercase();
+    if matches!(
+        keyword.as_str(),
+        "inherit" | "unset" | "revert" | "revert-layer"
+    ) {
+        let mut data = json!({ "value": keyword });
+        if let Some(m) = o.min {
+            data["minValue"] = json!(m);
+        }
+        return Ok(CheckOutcome::with_data(Tri::True, data));
+    }
+    let raw = computed(page.style(n, Pseudo::None)?, property)
         .ok_or_else(|| CheckError::bad_options(check, "`cssProperty` is not a spacing property"))?;
+    // The spacing is judged against the font of the text it reaches: the element's own text,
+    // else the first descendant whose text inherits it; reaching none, it passes (observed).
+    let subject = if has_own_text(page, n) {
+        n
+    } else {
+        match inheritors(page, n, property, raw)?.first() {
+            Some(&d) => d,
+            None => return Ok(CheckOutcome::bare(Tri::True)),
+        }
+    };
+    let style = page.style(subject, Pseudo::None)?;
     let value = if raw.trim() == "normal" {
         o.normal
     } else {
@@ -143,6 +170,12 @@ fn spacing(
     })
 }
 
+fn has_own_text(page: &Page<'_>, n: NodeId) -> bool {
+    let snap = page.snapshot();
+    snap.children(n)
+        .any(|c| !snap.is_element(c) && !snap.text(c).trim().is_empty())
+}
+
 /// The descendant elements with text of their own whose computed `property` is the same as
 /// `n`'s (`value`): the text the locked spacing reaches.
 fn inheritors(
@@ -154,10 +187,7 @@ fn inheritors(
     let snap = page.snapshot();
     let mut out = Vec::new();
     for d in descendants(page, n) {
-        let own_text = snap
-            .children(d)
-            .any(|c| !snap.is_element(c) && !snap.text(c).trim().is_empty());
-        if !snap.is_element(d) || !own_text {
+        if !snap.is_element(d) || !has_own_text(page, d) {
             continue;
         }
         if computed(page.style(d, Pseudo::None)?, property).map(String::as_str) == Some(value) {
