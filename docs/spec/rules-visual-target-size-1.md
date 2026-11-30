@@ -41,6 +41,13 @@ Neighbours considered for offsets are other targets (including tabindex -1 and a
 ones); non-target elements (a plain `div`, a `tabindex=0` div with no role) are ignored as
 neighbours (#34, #35) but can obscure a target.
 
+Two observations from `integration-fixtures.md` §6 (black-box, 2026-11-30): the widget role may
+come from a custom element's ElementInternals role when the page exposes it (`api-frames.md`), so
+a focusable custom element with an internals `button` role is a target and a neighbour, and with
+the internals hidden it is neither; and neighbours and obscuring targets are taken from the whole
+page, not only the context (a 10x10 in-context target 2 px from an out-of-context target fails
+`target-offset`; alone it passes).
+
 ## Geometry model (inferred from data, consistent across every recorded case)
 
 1. **Unobscured rectangle.** For each target, take its border box and remove the parts covered
