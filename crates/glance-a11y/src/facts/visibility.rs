@@ -155,14 +155,22 @@ fn inset_is_empty(clip_path: &str) -> bool {
         .is_some_and(|p| p >= 50.0)
 }
 
+/// Below this border-box width or height, a box with `overflow: hidden` on both axes hides its
+/// content (observed: 1.99px hides, 2px does not; `clip`, or `hidden` on one axis only, does not).
+const MIN_HIDDEN_OVERFLOW_EXTENT: f64 = 2.0;
+
 /// An ancestor (or the element itself) with `overflow: hidden|clip` on an axis hides the
 /// element when the element lies wholly outside it on that axis, or when it has no extent on
 /// that axis (observed: an empty `<marquee>`, zero-high with hidden overflow, is not on screen).
+/// One with `overflow: hidden` on both axes hides it too when narrower or shorter than
+/// [`MIN_HIDDEN_OVERFLOW_EXTENT`] (an sr-only box made of padding alone, 1.75px by 3.5px).
 fn cuts_off(s: &StyleRow, a: Rect, own: Rect) -> bool {
     let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
     let outside = |lo: f64, size: f64, alo: f64, asize: f64| {
         asize <= 0.0 || lo > alo + asize || lo + size < alo
     };
-    (clips(s.overflow_x) && outside(own.x, own.width, a.x, a.width))
+    let hidden_both = s.overflow_x == Overflow::Hidden && s.overflow_y == Overflow::Hidden;
+    (hidden_both && a.width.min(a.height) < MIN_HIDDEN_OVERFLOW_EXTENT)
+        || (clips(s.overflow_x) && outside(own.x, own.width, a.x, a.width))
         || (clips(s.overflow_y) && outside(own.y, own.height, a.y, a.height))
 }

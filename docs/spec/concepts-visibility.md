@@ -51,6 +51,10 @@ Not hidden for everyone **and** actually painted somewhere a sighted user could 
   ancestor with `overflow: hidden`, or content beyond the visible height of a fixed-height
   `overflow: hidden` box. Content beyond the edge of a **scrollable** (`overflow: auto/scroll`)
   container counts as on screen. A zero-sized ancestor with visible overflow does not hide.
+- inside (or being) a box with `overflow: hidden` on **both** axes whose border box is narrower
+  or shorter than 2px → not on screen, whatever overlaps it (1.99px hides, 2px does not; a
+  1.75×3.5px box made of padding alone hides). `overflow: clip`, or `hidden` on one axis only,
+  does not hide this way.
 - `aria-hidden` and `inert` do not affect on-screen visibility.
 
 ## Observed matrix
@@ -83,6 +87,8 @@ visible to AT (AT), visible on screen (S). Probe `visible.mjs` (**obs**).
 | inside closed `<dialog>` / open `<dialog open>` | ✓ / – | – / ✓ | – / ✓ |
 | below the visible part of a 10px-high `overflow:hidden` box | – | ✓ | – |
 | below the visible part of a 20px-high `overflow:auto` box | – | ✓ | ✓ |
+| inside a 1.9px-wide / 2px-wide `overflow:hidden` box | – | ✓ | – / ✓ |
+| inside a 1px-wide `overflow:clip` box; `overflow-x:hidden` only | – | ✓ | ✓ |
 | `<area>` of a displayed image map; `<option>` of a closed `<select>` | – | ✓ | ✓ |
 
 `<template>` content is not part of the tree at all; `<noscript>` content (scripting on) contains
