@@ -2,17 +2,11 @@
 // assets under /test-assets/ (also when a case names act-rules.github.io absolutely); every
 // other request is aborted, as in the differential harness.
 import { extname } from 'node:path';
+import { CONTENT_TYPES } from '../content-types.mjs';
 import { testAsset } from './fetch.mjs';
 
 const ORIGIN = 'http://act.test';
 const DOC_TYPES = { html: 'text/html', svg: 'image/svg+xml', xml: 'application/xml', xhtml: 'application/xhtml+xml' };
-const ASSET_TYPES = {
-  '.html': 'text/html', '.htm': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
-  '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.vtt': 'text/vtt', '.txt': 'text/plain', '.xml': 'application/xml',
-  '.pdf': 'application/pdf', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
-};
 const ASSET_HOSTS = new Set(['act.test', 'act-rules.github.io', 'www.w3.org']);
 
 /** Whether a case's code block language is a document the runner can load. */
@@ -30,7 +24,7 @@ export async function load(page, repoRoot, c) {
     const path = url.pathname.replace(/^\/WAI\/content-assets\/wcag-act-rules/, '');
     if (ASSET_HOSTS.has(url.hostname) && path.startsWith('/test-assets/')) {
       const body = testAsset(repoRoot, path);
-      const type = ASSET_TYPES[extname(path).toLowerCase()];
+      const type = CONTENT_TYPES[extname(path).toLowerCase()];
       if (body !== null && type !== undefined) return route.fulfill({ status: 200, contentType: type, body });
     }
     return route.abort();

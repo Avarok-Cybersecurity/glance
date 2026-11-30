@@ -1,0 +1,3 @@
+{
+  "$comment": "rules/ fixtures glance fails, reported and not yet fixed (names only: <rule dir>/<fixture>). A new failure fails the runner, and so does a listed fixture that passes or did not run."
+}
