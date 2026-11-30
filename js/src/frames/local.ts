@@ -76,6 +76,8 @@ export interface LocalRequest {
   flags: PathFlags;
   elementRef: boolean;
   iframes: boolean;
+  /** The run's `fast` option, validated (options.ts fastMode). */
+  fast: boolean;
 }
 
 const isFrame = (n: Node): n is Element =>
@@ -147,6 +149,7 @@ export async function localPass(deps: LocalDeps, req: LocalRequest, timer: Phase
     hostShown: req.hostShown,
     ...req.flags,
     resultTypes: null,
+    fast: req.fast,
   };
   const out = timer.phase('evaluate', () => JSON.parse(engine.run(packed, JSON.stringify(core), host)) as CoreOutput);
   const ran = new Map(out.rules.map((r) => [r.id, r]));

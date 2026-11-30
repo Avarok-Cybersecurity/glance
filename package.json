@@ -8,15 +8,16 @@
   "types": "dist/index.d.ts",
   "files": ["dist/", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "scripts": {
-    "gen": "node scripts/gen-schema.mjs && node scripts/gen-rules.mjs",
-    "gen:check": "node scripts/gen-schema.mjs --check && node scripts/gen-rules.mjs --check",
+    "gen": "node scripts/gen-schema.mjs && node scripts/gen-rules.mjs && node scripts/gen-fast.mjs",
+    "gen:check": "node scripts/gen-schema.mjs --check && node scripts/gen-rules.mjs --check && node scripts/gen-fast.mjs --check",
     "build:wasm": "sh scripts/build-wasm.sh",
     "build:js": "node scripts/build-js.mjs",
     "build": "npm run build:wasm && npm run build:js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "differential": "node conformance/differential/run.mjs",
-    "check:lines": "node scripts/check-lines.mjs"
+    "check:lines": "node scripts/check-lines.mjs",
+    "fast-subset": "node conformance/fast/run.mjs"
   },
   "devDependencies": {
     "@types/node": "22.19.1",

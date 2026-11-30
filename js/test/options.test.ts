@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Config, type EffectiveRule } from '../src/api/config.js';
-import { normalizeRunOptions, runCheckOverrides, selectRules } from '../src/api/options.js';
+import { fastMode, normalizeRunOptions, runCheckOverrides, selectRules } from '../src/api/options.js';
 import { BUILTIN_RULES } from '../src/api/meta.js';
 
 const ids = new Set(['image-alt', 'label', 'target-size']);
@@ -87,5 +87,17 @@ describe('the run option `checks` (differential cases aria-valid-attr/05, aria-v
     expect(config.checkSettings('has-alt', undefined)).toEqual({ enabled: true, options: 'configured' });
     expect(config.checkSettings('has-alt', { options: null })).toEqual({ enabled: true, options: null });
     expect(config.checkSettings('aria-label', { enabled: false })).toEqual({ enabled: false, options: null });
+  });
+});
+
+describe('the run option `fast` (options-run.md, glance extension)', () => {
+  it('is exact mode when absent and reads a boolean as given', () => {
+    expect(fastMode(normalizeRunOptions({}, ids))).toBe(false);
+    expect(fastMode(normalizeRunOptions({ fast: false }, ids))).toBe(false);
+    expect(fastMode(normalizeRunOptions({ fast: true }, ids))).toBe(true);
+  });
+  it.each([['yes'], [1], [null], [{}]])('throws before any work starts on %j', (fast) => {
+    expect(() => normalizeRunOptions({ fast }, ids)).toThrow('options.fast must be a boolean');
+    expect(() => fastMode({ fast })).toThrow('options.fast must be a boolean');
   });
 });
