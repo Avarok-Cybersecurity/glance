@@ -12,4 +12,14 @@ function uniqueFrameTitle(results: AfterResult[]): AfterResult[] {
   return results;
 }
 
-export const BUILTIN_AFTER: ReadonlyMap<string, AfterFn> = new Map([['unique-frame-title', uniqueFrameTitle]]);
+/** header-present (bypass): a heading in any document of the page is a heading of the page, so
+ * when one document has one every result passes (differential bypass/35-40, facts/names). */
+function headerPresent(results: AfterResult[]): AfterResult[] {
+  if (results.some((r) => r.result === true)) for (const r of results) r.result = true;
+  return results;
+}
+
+export const BUILTIN_AFTER: ReadonlyMap<string, AfterFn> = new Map([
+  ['unique-frame-title', uniqueFrameTitle],
+  ['header-present', headerPresent],
+]);
