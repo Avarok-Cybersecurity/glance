@@ -1,6 +1,7 @@
 // axe.setup / axe.teardown and the cached tree the utils and commons read (api-utils.md):
 // one flattened-tree walk of the document, its packed snapshot, and the virtual nodes.
 import { pack } from '../collector/pack.js';
+import { internalsReader, type ElementInternalsEntry } from '../collector/internals.js';
 import { collect, type Collected } from '../collector/walk.js';
 import { PageHost } from '../host/host.js';
 import { buildTree, type Tree, type VirtualNode } from './vnode.js';
@@ -17,13 +18,16 @@ export interface Cached {
 export class TreeState {
   current: Cached | null = null;
 
-  constructor(private readonly win: () => Window) {}
+  constructor(
+    private readonly win: () => Window,
+    private readonly internals: () => readonly ElementInternalsEntry[] | null,
+  ) {}
 
   private build(node: Node | undefined): Cached {
     const doc = node?.ownerDocument ?? this.win().document;
     const root = node ?? doc.documentElement;
     if (root === null) throw new TypeError('glance: the document has no root element');
-    const collected = collect(doc, { include: new Set([doc]), exclude: new Set() });
+    const collected = collect(doc, { include: new Set([doc]), exclude: new Set() }, internalsReader(doc, this.internals()));
     const tree = buildTree(collected, root);
     return { tree, collected, packed: pack(collected.tables, collected.strings), host: new PageHost(this.win(), collected.nodes, collected.rows) };
   }

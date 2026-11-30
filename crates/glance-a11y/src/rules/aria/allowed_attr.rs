@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::{aria_attrs, attr_pair, has_aria_attr_and_visible, plural_key};
 use crate::aria::{
     CaseVerdict, case_verdict, element_allows_aria_attr, is_attr_allowed_on_role,
-    is_deprecated_attr, is_known_attr,
+    is_custom_element_name, is_deprecated_attr, is_known_attr,
 };
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::roles::{implicit_role, role};
@@ -47,6 +47,13 @@ fn native_role(
     })
 }
 
+/// A custom element (defined or not) with no `role` attribute: without a role from its
+/// internals, its non-global attributes need review (rules-aria-attrs-allowed.md).
+fn is_roleless_custom_element(page: &Page<'_>, n: NodeId) -> bool {
+    let snap = page.snapshot();
+    snap.attr(n, "role").is_none() && is_custom_element_name(snap.tag(n))
+}
+
 fn allowed(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<CheckOutcome, CheckError> {
     let r = role(page, n)?;
     let extra = extra_allowed(o, r)?;
@@ -60,6 +67,12 @@ fn allowed(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<CheckOutcome,
         .filter(|(name, _)| is_known_attr(name) && !permitted(name))
         .map(|(name, value)| attr_pair(name, value))
         .collect();
+    if !bad.is_empty() && r.is_none() && is_roleless_custom_element(page, n) {
+        return Ok(CheckOutcome::with_data(
+            Tri::Undefined,
+            json!({ "values": bad }),
+        ));
+    }
     if !bad.is_empty() {
         let data = json!({ "messageKey": plural_key(bad.len()), "values": bad });
         return Ok(CheckOutcome::with_data(Tri::False, data));

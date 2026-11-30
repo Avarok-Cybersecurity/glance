@@ -41,7 +41,6 @@ export function parseArgs(args: readonly unknown[], doc: Document): Parsed {
 }
 
 async function execute(rt: Runtime, prep: Prepared, timer: PhaseTimer): Promise<unknown> {
-  await rt.external.load();
   const choice = chooseReporter(rt, prep.options);
   const localResult = await local(rt, prep, timer, pathFlags(prep.options, choice), prep.options.elementRef === true);
   const partials = await collectFrames(rt.comms, localResult, frameWaits(prep.options), prep.options);

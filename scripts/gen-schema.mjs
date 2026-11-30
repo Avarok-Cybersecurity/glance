@@ -14,15 +14,8 @@ const tsBanner = banner('scripts/gen-schema.mjs', 'schema/snapshot.json and sche
 const RUST_TYPE = { u8: 'u8', u32: 'u32', i32: 'i32', str: 'u32' };
 const READER = { u8: 'u8s', u32: 'u32s', i32: 'i32s', str: 'u32s' };
 
-function rustSnapshot() {
-  const consts = [
-    `pub const MAGIC: [u8; 4] = *b${rustStr(snap.magic)};`,
-    `pub const VERSION: u32 = ${snap.version};`,
-    `/// The "no row" value of u32 and string-id columns.`,
-    `pub const NONE: u32 = u32::MAX;`,
-    ...Object.entries(snap.nodeKinds).map(([k, v]) => `pub const KIND_${k.toUpperCase()}: u8 = ${v};`),
-    ...Object.entries(snap.namespaces).map(([k, v]) => `pub const NS_${k.toUpperCase()}: u8 = ${v};`),
-  ];
+/** One struct per table, with its decoder and row count. */
+function rustTableStructs() {
   const tables = snap.tables.map((t) => {
     const name = `${pascal(t.name)}Table`;
     const fields = t.columns.map(
@@ -50,21 +43,33 @@ impl ${name} {
     }
 }`;
   });
+  return tables;
+}
+
+/** The per-table structs live in snapshot_tables.rs; this file re-exports them. */
+function rustSnapshot() {
+  const consts = [
+    `pub const MAGIC: [u8; 4] = *b${rustStr(snap.magic)};`,
+    `pub const VERSION: u32 = ${snap.version};`,
+    `/// The "no row" value of u32 and string-id columns.`,
+    `pub const NONE: u32 = u32::MAX;`,
+    ...Object.entries(snap.nodeKinds).map(([k, v]) => `pub const KIND_${k.toUpperCase()}: u8 = ${v};`),
+    ...Object.entries(snap.namespaces).map(([k, v]) => `pub const NS_${k.toUpperCase()}: u8 = ${v};`),
+  ];
+  const names = snap.tables.map((t) => `${pascal(t.name)}Table`);
   const fields = snap.tables.map((t) => `    pub ${snake(t.name)}: ${pascal(t.name)}Table,`);
   const counts = snap.tables.map((t, i) => `let ${snake(t.name)}_rows = counts[${i}];`);
   const decodes = snap.tables.map((t) => `${snake(t.name)}: ${pascal(t.name)}Table::decode(r, ${snake(t.name)}_rows)?,`);
   return `${rsBanner}
-use alloc::vec::Vec;
 use serde::Deserialize;
 
+pub use super::snapshot_tables::{${names.join(', ')}};
 use crate::snapshot::decode::{DecodeError, Reader};
 
 ${consts.join('\n')}
 
 /// Number of tables, and so of row counts in the header.
 pub const TABLE_COUNT: usize = ${snap.tables.length};
-
-${tables.join('\n\n')}
 
 /// Every table of the snapshot.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -162,6 +167,14 @@ ${names.join('\n')}
 }
 
 out.add(`${RS}/snapshot_columns.rs`, rustSnapshot());
+out.add(`${RS}/snapshot_tables.rs`, `${rsBanner}
+use alloc::vec::Vec;
+use serde::Deserialize;
+
+use crate::snapshot::decode::{DecodeError, Reader};
+
+${rustTableStructs().join('\n\n')}
+`);
 const rs = rustStyles(styles, rsBanner);
 out.add(`${RS}/style_keywords.rs`, rs.keywords);
 out.add(`${RS}/style_row.rs`, rs.row);

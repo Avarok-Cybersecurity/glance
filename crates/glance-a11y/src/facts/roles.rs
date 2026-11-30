@@ -19,15 +19,27 @@ pub fn explicit_role(page: &Page<'_>, n: NodeId) -> Option<&'static str> {
         .and_then(aria::explicit_role)
 }
 
-/// The native role of an HTML element (`None` for other namespaces and for elements HTML gives
-/// no role the engine reports).
+/// The role the element's exposed ElementInternals give it: their `role` read as a `role`
+/// attribute would be (integration-fixtures.md §6(a)).
+pub fn internal_role(page: &Page<'_>, n: NodeId) -> Option<&'static str> {
+    page.snapshot()
+        .internal(n, "role")
+        .and_then(aria::explicit_role)
+}
+
+/// The implicit role: the native role of an HTML element, else the role its exposed internals
+/// give it (concepts-roles.md, effective role step 3); `None` when neither gives one.
 pub fn implicit_role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, HostError> {
     let snap = page.snapshot();
-    if !snap.is_element(n) || snap.namespace(n) != NS_HTML {
+    if !snap.is_element(n) {
         return Ok(None);
     }
-    let ctx = PageRoleContext::new(page, n)?;
-    Ok(aria::implicit_role(snap.tag(n), &ctx))
+    let native = if snap.namespace(n) == NS_HTML {
+        aria::implicit_role(snap.tag(n), &PageRoleContext::new(page, n)?)
+    } else {
+        None
+    };
+    Ok(native.or_else(|| internal_role(page, n)))
 }
 
 /// The element carries a global ARIA attribute (any value, empty included).

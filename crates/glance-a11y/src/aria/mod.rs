@@ -31,7 +31,7 @@ pub use autocomplete::{
 pub use case_fallback::{CaseVerdict, case_sensitive_fallback, case_verdict};
 pub use elements::{
     DEFAULT_ELEMENTS_ALLOWED_ARIA_LABEL, ElementAriaPolicy, element_allows_aria_attr,
-    element_aria_policy, is_naming_prohibited_element,
+    element_aria_policy, is_custom_element_name, is_naming_prohibited_element,
 };
 pub use implicit::{ImplicitRoleContext, implicit_role};
 pub use relations::{RequiredAttr, RequiredWhen, required_attrs, required_context, required_owned};

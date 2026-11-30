@@ -2,6 +2,7 @@
 // core's rules, rules evaluated in JS, and the frames this window must have tested. Produces a
 // partial result; frames are contacted by the caller (messaging mode or the runPartial caller).
 import { pack } from '../collector/pack.js';
+import { internalsReader, type ElementInternalsEntry } from '../collector/internals.js';
 import { collect, type Collected } from '../collector/walk.js';
 import { PageHost } from '../host/host.js';
 import type { CheckOverride, Config, EffectiveRule } from '../api/config.js';
@@ -36,6 +37,8 @@ export interface LocalDeps {
   win: Window;
   config: Config;
   engine: () => Engine;
+  /** The externalAPIs element-internals answer, or null to read what the page exposes. */
+  internals: readonly ElementInternalsEntry[] | null;
   jsRules: (pass: CollectedPass, rules: readonly EffectiveRule[], core: ReadonlyMap<string, CoreEvaluated[]>, page: boolean) => Promise<PartialRule[]>;
 }
 
@@ -116,7 +119,7 @@ export function frameTargets(
 
 export async function localPass(deps: LocalDeps, req: LocalRequest, timer: PhaseTimer): Promise<LocalResult> {
   const doc = deps.win.document;
-  const collected = timer.phase('collect', () => collect(doc, req.split.resolved.sets));
+  const collected = timer.phase('collect', () => collect(doc, req.split.resolved.sets, internalsReader(doc, deps.internals)));
   const packed = pack(collected.tables, collected.strings);
   const host = new PageHost(deps.win, collected.nodes, collected.rows);
   const engine = deps.engine();

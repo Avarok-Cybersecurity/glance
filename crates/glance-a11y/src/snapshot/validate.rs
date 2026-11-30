@@ -65,5 +65,25 @@ pub(super) fn tables(t: &Tables, strings: &StringTable) -> Result<(), DecodeErro
     if !str_ok(t.document.title[0], false) {
         return Err(DecodeError::Dangling("document title"));
     }
+    internals(t, n, &str_ok)
+}
+
+/// Internals rows name elements in node order, with valid strings.
+fn internals(t: &Tables, n: usize, str_ok: &dyn Fn(u32, bool) -> bool) -> Result<(), DecodeError> {
+    let it = &t.internals;
+    for i in 0..it.rows()? {
+        let node = it.node[i];
+        if node as usize >= n || t.nodes.kind[node as usize] != KIND_ELEMENT {
+            return Err(DecodeError::Dangling("internals node"));
+        }
+        if i > 0 && it.node[i - 1] > node {
+            return Err(DecodeError::Dangling(
+                "internals rows must be in node order",
+            ));
+        }
+        if !str_ok(it.name[i], false) || !str_ok(it.value[i], false) {
+            return Err(DecodeError::Dangling("internals string"));
+        }
+    }
     Ok(())
 }

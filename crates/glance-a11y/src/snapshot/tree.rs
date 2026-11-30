@@ -99,6 +99,26 @@ impl Snapshot {
         self.attrs(n).find(|(k, _)| *k == name).map(|(_, v)| v)
     }
 
+    /// What the element's exposed ElementInternals hold, as (name, value): `role` and ARIA
+    /// attribute names (`aria-checked`), in collector order.
+    pub fn internals(&self, n: NodeId) -> impl Iterator<Item = (&str, &str)> + '_ {
+        let it = &self.tables.internals;
+        let start = it.node.partition_point(|&r| r < n.0);
+        let end = start + it.node[start..].partition_point(|&r| r == n.0);
+        (start..end).map(move |i| (self.strings.get(it.name[i]), self.strings.get(it.value[i])))
+    }
+
+    /// One value the element's internals expose (`role`, `aria-expanded`, ...).
+    pub fn internal(&self, n: NodeId, name: &str) -> Option<&str> {
+        self.internals(n).find(|(k, _)| *k == name).map(|(_, v)| v)
+    }
+
+    /// An ARIA state or property as assistive technology gets it: the attribute, else the same
+    /// property on the element's exposed internals (integration-fixtures.md §6(a)).
+    pub fn aria_value(&self, n: NodeId, name: &str) -> Option<&str> {
+        self.attr(n, name).or_else(|| self.internal(n, name))
+    }
+
     /// The document has at least one open shadow root.
     pub fn has_shadow_roots(&self) -> bool {
         self.tables.roots.host.len() > 1

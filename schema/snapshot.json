@@ -1,7 +1,7 @@
 {
   "$comment": "SSOT for the snapshot the collector writes and the core reads. scripts/gen-schema.mjs generates the Rust and TS views. Binary layout: magic, version, row counts per table, the string table, then every column of every table in the order below, little-endian.",
   "magic": "GLS1",
-  "version": 4,
+  "version": 5,
   "none": 4294967295,
   "nodeKinds": {
     "element": 1,
@@ -167,6 +167,27 @@
           "type": "str",
           "read": "document.title",
           "doc": "document.title"
+        }
+      ]
+    },
+    {
+      "name": "internals",
+      "doc": "ARIA semantics an element's ElementInternals expose (docs/spec/api-frames.md \u00a7 externalAPIs): its role and its string-valued ARIA properties, one row per value, rows ordered by node.",
+      "columns": [
+        {
+          "name": "node",
+          "type": "u32",
+          "doc": "row of the element in nodes"
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "doc": "`role`, or the ARIA attribute the property reflects (`ariaChecked` -> `aria-checked`)"
+        },
+        {
+          "name": "value",
+          "type": "str",
+          "doc": "the property's string value"
         }
       ]
     }

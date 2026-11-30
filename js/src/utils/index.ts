@@ -1,6 +1,7 @@
 // axe.utils (api-utils.md): the documented members only.
 import type { Config } from '../api/config.js';
 import type { Engine } from '../api/core-types.js';
+import type { ElementInternalsEntry } from '../collector/internals.js';
 import { normalizeRunOptions, type RunOptions } from '../api/options.js';
 import { getElementSource } from '../api/source.js';
 import type { FrameComms } from '../frames/comms.js';
@@ -24,6 +25,8 @@ export interface UtilsDeps {
   engine: () => Engine;
   win: () => Window;
   comms: FrameComms | null;
+  /** The externalAPIs element-internals answer, or null. */
+  internals: () => readonly ElementInternalsEntry[] | null;
 }
 
 export function makeUtils(d: UtilsDeps) {
@@ -41,7 +44,7 @@ export function makeUtils(d: UtilsDeps) {
     shadowSelectAll: (sel: unknown): Element[] => shadowSelectAll(d.win().document, sel),
     getStandards: (): unknown => JSON.parse(d.engine().standards()),
     getFrameContexts: (context?: unknown, options?: unknown) =>
-      getFrameContexts(d.win(), d.engine(), context, options),
+      getFrameContexts(d.win(), d.engine(), d.internals(), context, options),
     uuid,
     serializeError,
     RuleError,
