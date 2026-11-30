@@ -120,3 +120,18 @@ fn a_modal_dialog_makes_the_rest_inert() {
         assert!(is_focusable(p, inside).unwrap());
     });
 }
+
+#[test]
+fn a_document_with_a_frame_element_is_never_blocked_by_its_modal() {
+    let (mut b, body) = page(Some("en"));
+    let behind = b.el(Some(body), "button", &[]);
+    b.el(Some(body), "iframe", &[("style", "display:none")]);
+    let dialog = b.el(Some(body), "dialog", &[("open", "")]);
+    b.modal(dialog);
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    with_page(&snap, &mut host, |p| {
+        assert!(!is_blocked_by_modal(p, behind) && !is_hidden_for_at(p, behind).unwrap());
+        assert!(is_focusable(p, behind).unwrap());
+    });
+}

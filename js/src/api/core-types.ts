@@ -10,6 +10,8 @@ export interface CoreOptions {
   initiator: boolean;
   /** Every frame hosting this document is in the focus order (true in the top window). */
   inFocusOrder: boolean;
+  /** The frame hosting this document can show content (true in the top window). */
+  hostShown: boolean;
   selectors: boolean;
   ancestry: boolean;
   xpath: boolean;

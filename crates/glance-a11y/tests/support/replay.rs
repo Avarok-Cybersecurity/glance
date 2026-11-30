@@ -21,6 +21,9 @@ pub struct ReplayHost {
     pub styles: BTreeMap<u32, StyleRow>,
     pub default_style: Option<StyleRow>,
     pub boxes: BTreeMap<u32, Rect>,
+    /// Client rects of elements and text rects of text nodes, by row; a row not listed has no
+    /// recorded answer.
+    pub rects: BTreeMap<u32, Vec<Rect>>,
     pub viewport: Viewport,
     pub media: BTreeMap<u32, MediaState>,
     pub calls: usize,
@@ -76,6 +79,7 @@ impl ReplayHost {
             styles: BTreeMap::new(),
             default_style: None,
             boxes: BTreeMap::new(),
+            rects: BTreeMap::new(),
             viewport,
             media: BTreeMap::new(),
             calls: 0,
@@ -136,11 +140,21 @@ impl Host for ReplayHost {
             .or(fallback)
             .ok_or_else(|| missing("borderBox", node))
     }
-    fn client_rects(&mut self, node: NodeId, _: &mut Vec<Rect>) -> Result<(), HostError> {
-        Err(missing("clientRects", node))
+    fn client_rects(&mut self, node: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
+        let r = self
+            .rects
+            .get(&node.0)
+            .ok_or_else(|| missing("clientRects", node))?;
+        out.extend_from_slice(r);
+        Ok(())
     }
-    fn text_rects(&mut self, text: NodeId, _: &mut Vec<Rect>) -> Result<(), HostError> {
-        Err(missing("textRects", text))
+    fn text_rects(&mut self, text: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
+        let r = self
+            .rects
+            .get(&text.0)
+            .ok_or_else(|| missing("textRects", text))?;
+        out.extend_from_slice(r);
+        Ok(())
     }
     fn elements_from_point(
         &mut self,

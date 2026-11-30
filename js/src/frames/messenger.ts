@@ -52,10 +52,12 @@ export function postMessageMessenger(win: Window, origins: () => readonly string
     const wire: Wire = { mark: MARK, reply, ...data, message: encodeError(data.message) };
     target.postMessage(JSON.stringify(wire), targetOrigin);
   };
-  // An opaque origin ('null': about:blank, srcdoc, sandboxed) is the same origin as nothing,
-  // so `<same_origin>` addresses no frame from it (observed in the differential suite).
+  // The window's origin, not its URL's: an about:blank or srcdoc frame inherits its creator's
+  // origin while `location.origin` says 'null'. An opaque origin ('null': a sandboxed frame, a
+  // top-level about:blank) is the same origin as nothing, so `<same_origin>` addresses no
+  // frame from it (observed in the differential suite).
   const targets = (): string[] => {
-    const own = win.location.origin;
+    const own = win.origin;
     const list = origins().flatMap((o) => (o === ALL ? ['*'] : o === SAME ? (own === 'null' ? [] : [own]) : [o]));
     return list.includes('*') ? ['*'] : [...new Set(list)];
   };
@@ -63,7 +65,7 @@ export function postMessageMessenger(win: Window, origins: () => readonly string
     open(topicHandler: TopicHandler): () => void {
       const listener = (ev: MessageEvent): void => {
         if (typeof ev.data !== 'string' || !ev.data.startsWith('{"mark":"glance/1"')) return;
-        if (!originAllowed(origins(), win.location.origin, ev.origin)) return;
+        if (!originAllowed(origins(), win.origin, ev.origin)) return;
         const wire = JSON.parse(ev.data) as Wire;
         const source = ev.source as Window | null;
         if (source === null) return;

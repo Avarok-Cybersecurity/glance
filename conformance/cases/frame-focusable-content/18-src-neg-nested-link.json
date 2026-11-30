@@ -1,0 +1,6 @@
+{
+  "frames": {
+    "http://main.test/f.html": "<!doctype html><html lang=\"en\"><head><title>f</title></head><body><p>outer</p><iframe title=\"g\" src=\"http://main.test/g.html\"></iframe></body></html>",
+    "http://main.test/g.html": "<!doctype html><html lang=\"en\"><head><title>f</title></head><body><a href=\"#x\">x</a></body></html>"
+  }
+}

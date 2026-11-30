@@ -4,7 +4,7 @@
 // run within frameWaitTime rejects the whole run.
 import { NO_ANSWER, type FrameComms } from './comms.js';
 import type { LocalResult } from './local.js';
-import type { PartialResult } from './types.js';
+import type { FrameContext, PartialResult } from './types.js';
 
 export const PING = 'axe.ping';
 export const START = 'axe.start';
@@ -16,7 +16,9 @@ export interface FrameWaits {
 }
 
 export interface StartMessage {
-  context: unknown;
+  /** The whole frame context, as getFrameContexts gives it: the frame reads `initiator` and
+   * `focusable` from it (frame-focusable-content), as a runPartial frame does. */
+  context: FrameContext;
   options: Record<string, unknown>;
 }
 
@@ -47,7 +49,7 @@ export async function collectFrames(
         continue;
       }
     }
-    const message: StartMessage = { context: { include: t.context.include, exclude: t.context.exclude }, options };
+    const message: StartMessage = { context: t.context, options };
     const answer = await comms.request(win, START, message, waits.frameWaitTime);
     if (answer === NO_ANSWER) throw new Error(`Axe in frame timed out: ${frameName(t)}`);
     if (!isList(answer)) throw new Error(`glance: frame ${frameName(t)} sent an unexpected answer`);

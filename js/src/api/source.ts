@@ -14,11 +14,19 @@ const VALUE_LIMIT = 20;
 const escapeAttr = (v: string): string =>
   v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/ /g, '&nbsp;');
 
+/** The serialised start tag. In an XML document the serialiser declares the element's
+ * namespace on the clone (` xmlns="…"`); that declaration is not one of its attributes and is
+ * left out (differential html-has-lang/20, 21). */
 function openingTag(el: Element): string {
   const shallow = el.cloneNode(false) as Element;
   const html = shallow.outerHTML;
   const close = `</${el.localName}>`;
-  return html.endsWith(close) ? html.slice(0, html.length - close.length) : html;
+  const open = html.endsWith(close) ? html.slice(0, html.length - close.length) : html;
+  const declared = ` xmlns="${el.namespaceURI ?? ''}"`;
+  const start = `<${el.nodeName}`;
+  return !el.hasAttribute('xmlns') && open.startsWith(start + declared)
+    ? start + open.slice(start.length + declared.length)
+    : open;
 }
 
 export function getElementSource(node: Node | null | undefined, opts: SourceOptions = {}): string {

@@ -79,6 +79,16 @@ function byPosition(a: PartialNode, b: PartialNode): number {
   return x.length - y.length;
 }
 
+/** A page-level rule judges the page once: the nodes every document reported are one node, the
+ * first in document order, holding all their checks in order (observed in the differential's
+ * default mode: bypass over several frames). */
+export function onePageNode(nodes: PartialNode[]): PartialNode[] {
+  const [first, ...rest] = nodes;
+  if (first === undefined || rest.length === 0) return nodes;
+  const all = (k: 'any' | 'all' | 'none'): PartialNode['any'] => nodes.flatMap((n) => n[k]);
+  return [{ node: first.node, any: all('any'), all: all('all'), none: all('none') }];
+}
+
 export function finishRaw(deps: FinishDeps, partials: unknown, resultTypes: string[] | null): { raw: RawRule[]; top: PartialResult | null } {
   if (!Array.isArray(partials)) throw new TypeError('glance: finishRun expects an array of partial results');
   if (partials.length === 0) return { raw: [], top: null };
@@ -102,7 +112,8 @@ export function finishRaw(deps: FinishDeps, partials: unknown, resultTypes: stri
   for (const rule of registry) {
     const m = merged.get(rule.id);
     if (m === undefined) continue;
-    rules.push({ rule, first: m.first, nodes: applyAfter(deps.config, m.nodes.sort(byPosition)) });
+    const sorted = m.nodes.sort(byPosition);
+    rules.push({ rule, first: m.first, nodes: applyAfter(deps.config, m.first.pageLevel ? onePageNode(sorted) : sorted) });
   }
   const request = {
     resultTypes,
