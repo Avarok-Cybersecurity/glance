@@ -114,7 +114,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `input-image-alt` | critical | yes | planned |  |
 | `label-content-name-mismatch` | serious | yes | planned |  |
 | `label` | critical | yes | planned |  |
-| `link-in-text-block` | serious | yes | planned |  |
+| `link-in-text-block` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `link-name` | serious | yes | planned |  |
 | `list` | serious | yes | planned |  |
 | `listitem` | serious | yes | planned |  |

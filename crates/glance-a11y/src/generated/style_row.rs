@@ -2,10 +2,11 @@
 
 use alloc::string::String;
 
+pub use super::style_enums::*;
 use crate::style::{StyleParseError, parse_number};
 
 /// The properties of a StyleRow, in transfer order.
-pub const STYLE_PROPERTIES: [&str; 17] = [
+pub const STYLE_PROPERTIES: [&str; 27] = [
     "display",
     "visibility",
     "opacity",
@@ -23,151 +24,17 @@ pub const STYLE_PROPERTIES: [&str; 17] = [
     "letter-spacing",
     "word-spacing",
     "line-height",
+    "text-decoration-line",
+    "border-top-width",
+    "border-bottom-width",
+    "border-top-color",
+    "border-bottom-color",
+    "outline-style",
+    "outline-width",
+    "outline-color",
+    "font-style",
+    "font-family",
 ];
-
-/// Values of Display (open list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Display {
-    /// `none`
-    None,
-    /// `contents`
-    Contents,
-    /// `inline`
-    Inline,
-    /// `block`
-    Block,
-    /// `inline-block`
-    InlineBlock,
-    /// `inline-flex`
-    InlineFlex,
-    /// `inline-grid`
-    InlineGrid,
-    /// `inline-table`
-    InlineTable,
-    /// any value this table does not list
-    Other,
-}
-
-impl Display {
-    /// Parses a computed value of `property`.
-    pub fn parse(_property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "none" => Ok(Self::None),
-            "contents" => Ok(Self::Contents),
-            "inline" => Ok(Self::Inline),
-            "block" => Ok(Self::Block),
-            "inline-block" => Ok(Self::InlineBlock),
-            "inline-flex" => Ok(Self::InlineFlex),
-            "inline-grid" => Ok(Self::InlineGrid),
-            "inline-table" => Ok(Self::InlineTable),
-            _ => Ok(Self::Other),
-        }
-    }
-}
-
-/// Values of Visibility (closed list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Visibility {
-    /// `visible`
-    Visible,
-    /// `hidden`
-    Hidden,
-    /// `collapse`
-    Collapse,
-}
-
-impl Visibility {
-    /// Parses a computed value of `property`.
-    pub fn parse(property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "visible" => Ok(Self::Visible),
-            "hidden" => Ok(Self::Hidden),
-            "collapse" => Ok(Self::Collapse),
-            _ => Err(StyleParseError::Keyword(property)),
-        }
-    }
-}
-
-/// Values of ContentVisibility (closed list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ContentVisibility {
-    /// `visible`
-    Visible,
-    /// `hidden`
-    Hidden,
-    /// `auto`
-    Auto,
-}
-
-impl ContentVisibility {
-    /// Parses a computed value of `property`.
-    pub fn parse(property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "visible" => Ok(Self::Visible),
-            "hidden" => Ok(Self::Hidden),
-            "auto" => Ok(Self::Auto),
-            _ => Err(StyleParseError::Keyword(property)),
-        }
-    }
-}
-
-/// Values of Position (closed list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Position {
-    /// `static`
-    Static,
-    /// `relative`
-    Relative,
-    /// `absolute`
-    Absolute,
-    /// `fixed`
-    Fixed,
-    /// `sticky`
-    Sticky,
-}
-
-impl Position {
-    /// Parses a computed value of `property`.
-    pub fn parse(property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "static" => Ok(Self::Static),
-            "relative" => Ok(Self::Relative),
-            "absolute" => Ok(Self::Absolute),
-            "fixed" => Ok(Self::Fixed),
-            "sticky" => Ok(Self::Sticky),
-            _ => Err(StyleParseError::Keyword(property)),
-        }
-    }
-}
-
-/// Values of Overflow (closed list).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Overflow {
-    /// `visible`
-    Visible,
-    /// `hidden`
-    Hidden,
-    /// `clip`
-    Clip,
-    /// `scroll`
-    Scroll,
-    /// `auto`
-    Auto,
-}
-
-impl Overflow {
-    /// Parses a computed value of `property`.
-    pub fn parse(property: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v {
-            "visible" => Ok(Self::Visible),
-            "hidden" => Ok(Self::Hidden),
-            "clip" => Ok(Self::Clip),
-            "scroll" => Ok(Self::Scroll),
-            "auto" => Ok(Self::Auto),
-            _ => Err(StyleParseError::Keyword(property)),
-        }
-    }
-}
 
 /// One element's (or pseudo-element's) computed values for the properties in schema/styles.json.
 #[derive(Debug, Clone, PartialEq)]
@@ -206,6 +73,26 @@ pub struct StyleRow {
     pub word_spacing: String,
     /// computed `line-height`
     pub line_height: String,
+    /// computed `text-decoration-line`
+    pub text_decoration_line: String,
+    /// computed `border-top-width`
+    pub border_top_width: String,
+    /// computed `border-bottom-width`
+    pub border_bottom_width: String,
+    /// computed `border-top-color`
+    pub border_top_color: String,
+    /// computed `border-bottom-color`
+    pub border_bottom_color: String,
+    /// computed `outline-style`
+    pub outline_style: String,
+    /// computed `outline-width`
+    pub outline_width: String,
+    /// computed `outline-color`
+    pub outline_color: String,
+    /// computed `font-style`
+    pub font_style: String,
+    /// computed `font-family`
+    pub font_family: String,
 }
 
 impl StyleRow {
@@ -232,6 +119,16 @@ impl StyleRow {
             letter_spacing: String::from(values[14]),
             word_spacing: String::from(values[15]),
             line_height: String::from(values[16]),
+            text_decoration_line: String::from(values[17]),
+            border_top_width: String::from(values[18]),
+            border_bottom_width: String::from(values[19]),
+            border_top_color: String::from(values[20]),
+            border_bottom_color: String::from(values[21]),
+            outline_style: String::from(values[22]),
+            outline_width: String::from(values[23]),
+            outline_color: String::from(values[24]),
+            font_style: String::from(values[25]),
+            font_family: String::from(values[26]),
         })
     }
 }

@@ -5,6 +5,7 @@
 pub mod outcome;
 pub mod recorded;
 pub mod replay;
+pub mod style;
 pub mod text;
 
 use std::collections::BTreeMap;

@@ -118,15 +118,18 @@ impl ${p.enum} {
     return `${p.field}: String::from(${v}),`;
   });
   const names = styles.properties.map((p) => rustStr(p.name));
-  return `${rsBanner}
+  return [`${rsBanner}
+use crate::style::StyleParseError;
+
+${enumSrc.join('\n\n')}
+`, `${rsBanner}
 use alloc::string::String;
 
+pub use super::style_enums::*;
 use crate::style::{StyleParseError, parse_number};
 
 /// The properties of a StyleRow, in transfer order.
 pub const STYLE_PROPERTIES: [&str; ${names.length}] = [${names.join(', ')}];
-
-${enumSrc.join('\n\n')}
 
 /// One element's (or pseudo-element's) computed values for the properties in schema/styles.json.
 #[derive(Debug, Clone, PartialEq)]
@@ -143,7 +146,7 @@ impl StyleRow {
         Ok(Self { ${parses.join(' ')} })
     }
 }
-`;
+`];
 }
 
 function tsSnapshot() {
@@ -225,7 +228,9 @@ ${names.join('\n')}
 }
 
 out.add(`${RS}/snapshot_columns.rs`, rustSnapshot());
-out.add(`${RS}/style_row.rs`, rustStyles());
+const [styleEnums, styleRow] = rustStyles();
+out.add(`${RS}/style_enums.rs`, styleEnums);
+out.add(`${RS}/style_row.rs`, styleRow);
 out.add(`${TS}/snapshot.ts`, tsSnapshot());
 out.add(`${TS}/styles.ts`, tsStyles());
 out.finish();

@@ -53,7 +53,7 @@ pub const RULES: [RuleMeta; 71] = [
     RuleMeta { id: "input-image-alt", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "label-content-name-mismatch", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "label", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: false, checks: &[] },
-    RuleMeta { id: "link-in-text-block", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
+    RuleMeta { id: "link-in-text-block", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "link-in-text-block", group: Group::Any }, CheckRef { id: "link-in-text-block-style", group: Group::Any }] },
     RuleMeta { id: "link-name", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "list", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
     RuleMeta { id: "listitem", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
@@ -81,7 +81,7 @@ pub const RULES: [RuleMeta; 71] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 22] = [
+pub const CHECKS: [CheckMeta; 24] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
@@ -99,6 +99,8 @@ pub const CHECKS: [CheckMeta; 22] = [
     CheckMeta { id: "important-line-height", default_options: "{\"multiLineOnly\":true,\"cssProperty\":\"line-height\",\"minValue\":1.5,\"normalValue\":1}" },
     CheckMeta { id: "important-word-spacing", default_options: "{\"cssProperty\":\"word-spacing\",\"minValue\":0.16}" },
     CheckMeta { id: "is-on-screen", default_options: "null" },
+    CheckMeta { id: "link-in-text-block", default_options: "{\"requiredContrastRatio\":3,\"allowSameColor\":true}" },
+    CheckMeta { id: "link-in-text-block-style", default_options: "null" },
     CheckMeta { id: "meta-viewport", default_options: "{\"scaleMinimum\":2}" },
     CheckMeta { id: "non-empty-title", default_options: "null" },
     CheckMeta { id: "presentational-role", default_options: "null" },

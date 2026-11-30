@@ -1,7 +1,7 @@
 {
   "$comment": "SSOT for the computed-style properties the core reads through Host::styles, in transfer order. parse: keyword (enum; closed lists reject unknown values, open lists map them to Other), number (CSS <number>), string (kept verbatim). scripts/gen-schema.mjs generates the Rust StyleRow and the TS property list.",
   "properties": [
-    { "name": "display", "field": "display", "parse": "keyword", "enum": "Display", "open": true, "keywords": ["none", "contents", "inline", "block", "inline-block", "inline-flex", "inline-grid", "inline-table"] },
+    { "name": "display", "field": "display", "parse": "keyword", "enum": "Display", "open": true, "keywords": ["none", "contents", "inline", "block", "inline-block", "inline-flex", "inline-grid", "inline-table", "flex", "grid"] },
     { "name": "visibility", "field": "visibility", "parse": "keyword", "enum": "Visibility", "open": false, "keywords": ["visible", "hidden", "collapse"] },
     { "name": "opacity", "field": "opacity", "parse": "number" },
     { "name": "content-visibility", "field": "content_visibility", "parse": "keyword", "enum": "ContentVisibility", "open": false, "keywords": ["visible", "hidden", "auto"] },
@@ -17,6 +17,16 @@
     { "name": "font-weight", "field": "font_weight", "parse": "number" },
     { "name": "letter-spacing", "field": "letter_spacing", "parse": "string" },
     { "name": "word-spacing", "field": "word_spacing", "parse": "string" },
-    { "name": "line-height", "field": "line_height", "parse": "string" }
+    { "name": "line-height", "field": "line_height", "parse": "string" },
+    { "name": "text-decoration-line", "field": "text_decoration_line", "parse": "string" },
+    { "name": "border-top-width", "field": "border_top_width", "parse": "string" },
+    { "name": "border-bottom-width", "field": "border_bottom_width", "parse": "string" },
+    { "name": "border-top-color", "field": "border_top_color", "parse": "string" },
+    { "name": "border-bottom-color", "field": "border_bottom_color", "parse": "string" },
+    { "name": "outline-style", "field": "outline_style", "parse": "string" },
+    { "name": "outline-width", "field": "outline_width", "parse": "string" },
+    { "name": "outline-color", "field": "outline_color", "parse": "string" },
+    { "name": "font-style", "field": "font_style", "parse": "string" },
+    { "name": "font-family", "field": "font_family", "parse": "string" }
   ]
 }

@@ -19,6 +19,7 @@ pub const ALL: &[&Rule] = &[
     &document::document_title::RULE,
     &document::html_has_lang::RULE,
     &images::image_alt::RULE,
+    &layout::link_in_text_block::RULE,
     &layout::meta_viewport::RULE,
     &layout::scrollable_region_focusable::RULE,
     &layout::target_size::RULE,
