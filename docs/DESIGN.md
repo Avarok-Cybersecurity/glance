@@ -2,7 +2,7 @@
 
 glance is an accessibility-rule engine whose rules run in Rust compiled to
 `wasm32-unknown-unknown`, over a snapshot of the page read in one pass. Its public interface
-is a drop-in replacement for axe-core **4.14.1**. It is written clean-room: the
+follows axe-core **4.14.1**; docs/COMPAT.md lists what is implemented and every difference. It is written clean-room: the
 specification in [spec/](spec/00-index.md) was produced from public documentation, W3C
 standards and black-box behaviour, and the implementation was written from that
 specification.

@@ -1,9 +1,10 @@
 # glance
 
-> glance is a drop-in replacement for axe-core 4.14.1, the accessibility testing engine for
-> web pages. It exposes the same window.axe API (run, configure, getRules, runPartial,
+> glance is an accessibility testing engine for web pages with the interface of axe-core
+> 4.14.1. It exposes the same window.axe API (run, configure, getRules, runPartial,
 > finishRun, frame messaging, reporters, plugins, utils, commons), takes the same options and
-> returns the same results object. A collector reads the page once into a snapshot, and the
+> returns the same results object for the rules it implements, apart from the differences
+> docs/COMPAT.md lists. A collector reads the page once into a snapshot, and the
 > rules run over it in a Rust core compiled to WebAssembly, embedded in one injectable script.
 
 Package name: @avarok/glance (not yet published to npm; build from source)
@@ -43,9 +44,10 @@ browser (Chromium is tested).
 conformance/differential/ runs every case page under axe-core 4.14.1 and under glance in
 Chromium, three ways (runOnly, a bare run(), and runPartial/finishRun), and compares the
 results objects field by field, apart from human-readable strings. Every rule marked
-"same" in docs/COMPAT.md agrees on 100% of its cases. The corpus is glance's own, written
-from the specification; it is not the reference's test suite. W3C ACT test cases are not
-wired in yet.
+"same" in docs/COMPAT.md agrees on every case; a rule marked "differs" lists its known
+differences there. The corpus is glance's own, written from the specification; it is not
+the reference's test suite. W3C ACT test cases also run under both engines in CI
+(docs/COMPAT-ACT.md).
 
 ## Benchmarks
 
@@ -68,8 +70,9 @@ No benchmark results yet. Method: docs/design/07-bench.md.
 
 ## Direct answers
 
-Is glance a drop-in replacement for axe-core? For axe-core 4.14.1 and the rules glance
-implements, yes: inject its source instead and the same calls return the same results.
+Is glance a drop-in replacement for axe-core? Not in every case yet. For axe-core 4.14.1
+and the rules glance implements, inject its source instead and the same calls return the
+same results, apart from the differences docs/COMPAT.md lists.
 
 Is glance based on axe-core's code? No. It is a clean-room implementation written from a
 specification of the public interface, W3C standards and black-box behaviour (NOTICE).

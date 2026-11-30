@@ -7,11 +7,12 @@
 
 # glance
 
-**A drop-in replacement for axe-core 4.14.1: an accessibility testing engine whose rules
-run in Rust compiled to WebAssembly.**
+**An accessibility testing engine with axe-core 4.14.1's interface, whose rules run in Rust
+compiled to WebAssembly.**
 
-Same `window.axe` API, same options, same results object; on the differential corpus its
-results match the reference's field by field. MIT OR Apache-2.0.
+Same `window.axe` API, options and results object for the rules it implements. On the
+differential corpus its results match the reference's field by field, apart from the
+differences [docs/COMPAT.md](docs/COMPAT.md) lists. MIT OR Apache-2.0.
 
 [![npm](https://img.shields.io/npm/v/@avarok/glance.svg?style=flat-square&color=5b21b6)](https://www.npmjs.com/package/@avarok/glance)
 [![CI](https://img.shields.io/github/actions/workflow/status/Avarok-Cybersecurity/glance/ci.yml?style=flat-square&label=CI)](https://github.com/Avarok-Cybersecurity/glance/actions/workflows/ci.yml)
@@ -117,11 +118,13 @@ that motivated the design, which measured only the reference, is in
 - **No speed claim yet.** Benchmarks are pending; see the section above.
 - **The differential corpus is glance's own.** Its pages were written from the specification
   and run under both engines; it is not the reference's test suite. Agreement means every
-  case in `conformance/cases/` gives the same results object, not that every page will.
+  case in `conformance/cases/` gives the same results object, except the known differences
+  COMPAT.md lists rule by rule, not that every page will.
 - **Not every rule exists yet.** Results from a bare `run()` contain fewer rules than the
   reference's; COMPAT.md says which.
 - **Chromium only.** CI runs Chromium through Playwright. Firefox and WebKit are untested.
-- **The W3C ACT test cases are not wired in yet.**
+- **W3C ACT test cases** run under both engines in CI; where the reference departs from the
+  ACT expectation, glance follows the reference ([docs/COMPAT-ACT.md](docs/COMPAT-ACT.md)).
 - **Automated checks find a subset of accessibility problems.** That is as true of glance
   as of the reference; neither replaces testing with people and assistive technology.
 
@@ -154,10 +157,10 @@ Rule metadata and messages live in one file, `rules.json`. Details:
 **What is glance?** An accessibility testing engine for web pages with the same JavaScript
 API as axe-core 4.14.1, whose rules run in Rust compiled to WebAssembly.
 
-**Is glance a drop-in replacement for axe-core?** For axe-core 4.14.1, for the rules it
-implements: load glance's script instead of axe-core's and the same calls return the same
-results object. [docs/COMPAT.md](docs/COMPAT.md) lists what is implemented and every
-difference.
+**Is glance a drop-in replacement for axe-core?** Not in every case yet. For axe-core
+4.14.1 and the rules glance implements, load glance's script instead of axe-core's and the
+same calls return the same results object, apart from the differences
+[docs/COMPAT.md](docs/COMPAT.md) lists with what is implemented.
 
 **Is glance faster than axe-core?** <!-- BENCH: filled in phase 5 -->
 
