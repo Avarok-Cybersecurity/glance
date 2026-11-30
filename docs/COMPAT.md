@@ -162,10 +162,3 @@ from there.
 
 Per node, the recorded pages otherwise agree. The WHATWG parsing spec gives 10273/10273, MDN's
 elements reference 723/723, Wikipedia 5135/5137 and the generated stress page 12139/12139.
-Text scaled by a transform to under 1px (for example `scale(0.05)`) is a further known
-difference. The reference reports it as incomplete with no message key, or as `bgOverlap`, in
-ways that depend on how the page rounds hit testing. glance tests it as ordinary text.
-Still text far off the left of the page, inside a box that reaches the screen, is another
-known difference. An example is a `marquee` with `scrollamount="0"` at `left:-9999px` that
-stretches to the viewport's right edge. The reference passes the text, while glance finds it
-not applicable because its text box lies before the page origin. No case pins it.
