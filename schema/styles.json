@@ -15,6 +15,7 @@
     { "name": "background-image", "field": "background_image", "parse": "string" },
     { "name": "font-size", "field": "font_size", "parse": "string" },
     { "name": "font-weight", "field": "font_weight", "parse": "number" },
+    { "name": "font-style", "field": "font_style", "parse": "keyword", "enum": "FontStyle", "open": true, "keywords": ["normal", "italic", "oblique"] },
     { "name": "text-shadow", "field": "text_shadow", "parse": "string" },
     { "name": "-webkit-text-stroke-width", "field": "text_stroke_width", "parse": "string" },
     { "name": "-webkit-text-stroke-color", "field": "text_stroke_color", "parse": "string" },

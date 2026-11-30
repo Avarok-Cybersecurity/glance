@@ -1,13 +1,14 @@
 // The steps shared by run, runPartial, finishRun and a frame's answer to axe.start: synchronous
 // validation, this window's pass, and handing raw results to a reporter.
 import { NO_INCLUDE } from '../collector/context.js';
-import { splitContext, type SplitContext } from '../frames/context.js';
+import { hostsInFocusOrder, splitContext, type SplitContext } from '../frames/context.js';
 import type { FrameComms } from '../frames/comms.js';
 import { localPass, type LocalResult, type PathFlags } from '../frames/local.js';
 import type { CheckOverride, Config, EffectiveRule } from './config.js';
 import type { Engine } from './core-types.js';
 import type { ExternalApis } from './external-apis.js';
 import { evaluateJsRules } from './js-rules.js';
+import { preload, preloadPlan } from './preload.js';
 import { normalizeRunOptions, runCheckOverrides, selectRules, type RunOptions } from './options.js';
 import type { Reporters } from './reporters.js';
 import type { Environment, RawRule, ReporterFn } from './reporter-types.js';
@@ -31,6 +32,8 @@ export interface Prepared {
   checks: ReadonlyMap<string, CheckOverride>;
   /** The run started in this window (false when a parent asked this frame to run). */
   initiator: boolean;
+  /** Every frame hosting this window is in the focus order (the frame context's `focusable`). */
+  inFocusOrder: boolean;
 }
 
 const SHAPED_REPORTERS = new Set(['v1', 'v2', 'no-passes']);
@@ -45,7 +48,7 @@ export function prepare(rt: Runtime, context: unknown, options: RunOptions, inFr
   try {
     const split = splitContext(context, rt.win.document);
     const checks = runCheckOverrides(normalized.checks);
-    return { split, options: normalized, rules, checks, initiator: !inFrame };
+    return { split, options: normalized, rules, checks, initiator: !inFrame, inFocusOrder: inFrame ? hostsInFocusOrder(context) : true };
   } catch (e) {
     if (inFrame && e instanceof Error && e.message === NO_INCLUDE) throw new Error(FRAME_NO_INCLUDE);
     throw e;
@@ -53,9 +56,7 @@ export function prepare(rt: Runtime, context: unknown, options: RunOptions, inFr
 }
 
 /** A context a parent derived for this frame (getFrameContexts) says `initiator: false`. */
-export function isFrameContext(context: unknown): boolean {
-  return typeof context === 'object' && context !== null && (context as { initiator?: unknown }).initiator === false;
-}
+export { isFrameContext } from '../frames/context.js';
 
 export interface ReporterChoice {
   name: unknown;
@@ -78,7 +79,8 @@ export function pathFlags(o: RunOptions, choice: ReporterChoice | null): PathFla
   };
 }
 
-export function local(rt: Runtime, prep: Prepared, timer: PhaseTimer, flags: PathFlags, elementRef: boolean): Promise<LocalResult> {
+export async function local(rt: Runtime, prep: Prepared, timer: PhaseTimer, flags: PathFlags, elementRef: boolean): Promise<LocalResult> {
+  await timer.phaseAsync('preload', () => preload(rt.win.document, preloadPlan(prep.options.preload, prep.rules)));
   return localPass({
     win: rt.win,
     config: rt.config,
@@ -88,6 +90,7 @@ export function local(rt: Runtime, prep: Prepared, timer: PhaseTimer, flags: Pat
   }, {
     split: prep.split,
     initiator: prep.initiator,
+    inFocusOrder: prep.inFocusOrder,
     rules: prep.rules,
     checks: prep.checks,
     flags,

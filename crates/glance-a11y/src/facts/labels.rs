@@ -1,6 +1,6 @@
 //! Label association: an explicit `<label for=id>` in the same root naming the element (the
-//! first element with that id in the root), and the implicit wrapping `<label>` (the nearest
-//! DOM ancestor label). The label index is built once per run, on first use.
+//! label checks match every element with that id; the DOM and the accessible name only the
+//! first), and the implicit wrapping `<label>` (the nearest DOM ancestor label). The label index is built once per run, on first use.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -25,17 +25,30 @@ fn index<'p, 'a>(page: &'p Page<'a>) -> &'p LabelIndex<'a> {
     })
 }
 
-/// The `<label for>` elements naming `n`, in tree order.
+/// The `<label for>` elements of `n`'s root whose `for` is `n`'s id, in tree order, as the label
+/// checks read them: every element sharing that id is matched (observed).
 pub fn explicit_labels(page: &Page<'_>, n: NodeId) -> Vec<NodeId> {
     let snap = page.snapshot();
     let Some(id) = snap.attr(n, "id").filter(|id| !id.is_empty()) else {
         return Vec::new();
     };
-    let root = snap.root(n);
-    if element_by_id(page, root, id) != Some(n) {
-        return Vec::new();
+    index(page)
+        .get(&(snap.root(n), id))
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The `<label for>` elements that label `n` in the DOM: only the first element with the id.
+fn dom_explicit_labels(page: &Page<'_>, n: NodeId) -> Vec<NodeId> {
+    let snap = page.snapshot();
+    let first = snap
+        .attr(n, "id")
+        .is_some_and(|id| element_by_id(page, snap.root(n), id) == Some(n));
+    if first {
+        explicit_labels(page, n)
+    } else {
+        Vec::new()
     }
-    index(page).get(&(root, id)).cloned().unwrap_or_default()
 }
 
 /// The nearest DOM ancestor `<label>` (the wrapping label).
@@ -45,9 +58,10 @@ pub fn implicit_label(page: &Page<'_>, n: NodeId) -> Option<NodeId> {
         .find(|&a| snap.is_html(a, "label"))
 }
 
-/// Every label of `n` (explicit and wrapping), in tree order, each once.
+/// Every DOM label of `n` (explicit for the first element with the id, and wrapping), in tree
+/// order, each once: the labels the accessible name reads.
 pub fn labels_of(page: &Page<'_>, n: NodeId) -> Vec<NodeId> {
-    let mut all = explicit_labels(page, n);
+    let mut all = dom_explicit_labels(page, n);
     all.extend(implicit_label(page, n));
     all.sort();
     all.dedup();

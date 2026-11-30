@@ -4,7 +4,9 @@
 pub mod at;
 pub mod boxes;
 pub(crate) mod cache;
+pub mod data_table;
 pub mod focus;
+pub mod id_refs;
 pub mod ids;
 pub mod images;
 pub mod labels;
@@ -13,6 +15,7 @@ pub mod name;
 pub mod owns;
 mod role_context;
 pub mod roles;
+pub mod tables;
 pub mod visibility;
 pub mod visible_text;
 

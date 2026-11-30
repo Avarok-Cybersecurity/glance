@@ -8,7 +8,7 @@ use core::cell::{OnceCell, RefCell};
 
 use crate::facts::FactCache;
 use crate::facts::cache::memo;
-use crate::host::{Host, HostError, Pseudo, Rect, ScrollBox, Viewport};
+use crate::host::{Host, HostError, MediaState, Pseudo, Rect, ScrollBox, Viewport};
 use crate::snapshot::{NodeId, Snapshot};
 use crate::style::StyleRow;
 
@@ -30,6 +30,8 @@ pub struct Page<'a> {
     scrolls: Slots<ScrollBox>,
     viewport: OnceCell<Viewport>,
     facts: FactCache<'a>,
+    initiator: bool,
+    in_focus_order: bool,
 }
 
 impl<'a> Page<'a> {
@@ -46,7 +48,29 @@ impl<'a> Page<'a> {
             scrolls: slots(n),
             viewport: OnceCell::new(),
             facts: FactCache::new(n),
+            initiator: true,
+            in_focus_order: true,
         }
+    }
+
+    /// The page of a document a run reaches: in the window the run started in (`initiator`)
+    /// or in a frame, whose hosts are or are not all in the focus order. A page made with
+    /// [`Page::new`] is the top window's, which no frame hosts.
+    #[must_use]
+    pub fn run_in(mut self, initiator: bool, in_focus_order: bool) -> Self {
+        self.initiator = initiator;
+        self.in_focus_order = in_focus_order;
+        self
+    }
+
+    /// Whether this document is the one the run started in (not a frame's).
+    pub fn initiator(&self) -> bool {
+        self.initiator
+    }
+
+    /// Whether every frame hosting this document is in the focus order.
+    pub fn in_focus_order(&self) -> bool {
+        self.in_focus_order
     }
 
     pub fn snapshot(&self) -> &'a Snapshot {
@@ -115,6 +139,11 @@ impl<'a> Page<'a> {
 
     pub fn viewport(&self) -> Result<Viewport, HostError> {
         memo(&self.viewport, || self.host.borrow_mut().viewport()).copied()
+    }
+
+    /// Playback facts of a media element. Not memoised: one rule asks once per element.
+    pub fn media(&self, n: NodeId) -> Result<MediaState, HostError> {
+        self.host.borrow_mut().media(n)
     }
 
     /// Hit test. Not memoised: callers ask for distinct points.

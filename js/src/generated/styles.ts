@@ -16,6 +16,7 @@ export const STYLE_PROPERTIES: readonly string[] = [
   "background-image",
   "font-size",
   "font-weight",
+  "font-style",
   "text-shadow",
   "-webkit-text-stroke-width",
   "-webkit-text-stroke-color",

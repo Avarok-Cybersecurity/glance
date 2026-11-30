@@ -131,7 +131,7 @@ fn compute_on_screen(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
         if s.opacity == 0.0 || clipped_to_nothing(s) {
             return Ok(false);
         }
-        if a != n && cuts_off(s, page.border_box(a)?, own) {
+        if cuts_off(s, page.border_box(a)?, own) {
             return Ok(false);
         }
     }
@@ -183,8 +183,9 @@ fn inset_is_empty(clip_path: &str) -> bool {
         .is_some_and(|p| p >= 50.0)
 }
 
-/// An ancestor with `overflow: hidden|clip` on an axis hides the element when the element lies
-/// wholly outside it on that axis, or when it has no extent on that axis.
+/// An ancestor (or the element itself) with `overflow: hidden|clip` on an axis hides the
+/// element when the element lies wholly outside it on that axis, or when it has no extent on
+/// that axis (observed: an empty `<marquee>`, zero-high with hidden overflow, is not on screen).
 fn cuts_off(s: &StyleRow, a: Rect, own: Rect) -> bool {
     let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
     let outside = |lo: f64, size: f64, alo: f64, asize: f64| {

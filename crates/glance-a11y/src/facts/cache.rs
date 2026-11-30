@@ -32,6 +32,8 @@ pub struct FactCache<'a> {
     pub(crate) ids: OnceCell<IdIndex<'a>>,
     pub(crate) label_for: OnceCell<LabelIndex<'a>>,
     pub(crate) boxes: OnceCell<BoxIndex>,
+    pub(crate) id_groups: OnceCell<super::id_refs::IdGroups<'a>>,
+    pub(crate) referenced_ids: OnceCell<super::id_refs::RefSet<'a>>,
     pub(crate) modals: OnceCell<Vec<NodeId>>,
     pub(crate) owners: OnceCell<BTreeMap<NodeId, NodeId>>,
 }
@@ -48,6 +50,8 @@ impl FactCache<'_> {
             ids: OnceCell::new(),
             label_for: OnceCell::new(),
             boxes: OnceCell::new(),
+            id_groups: OnceCell::new(),
+            referenced_ids: OnceCell::new(),
             modals: OnceCell::new(),
             owners: OnceCell::new(),
         }

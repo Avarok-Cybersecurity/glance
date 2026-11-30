@@ -212,3 +212,16 @@ fn select_name_uses_labels_but_not_placeholder() {
         json!({"implicitLabel": "Pick"})
     );
 }
+
+#[test]
+fn a_padded_type_is_an_unknown_type_so_a_text_field() {
+    for rule in ["label", "form-field-multiple-labels"] {
+        let r = one_el(rule, "input", &[("type", " image")], None);
+        assert_ne!(r.result, "inapplicable", "{rule}");
+    }
+    let r = one_el("label", "input", &[("type", "IMAGE")], None);
+    assert_eq!(
+        r.result, "inapplicable",
+        "the type is still read case-insensitively"
+    );
+}

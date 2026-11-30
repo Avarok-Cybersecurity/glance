@@ -96,3 +96,17 @@ export function splitContext(context: unknown, doc: Document): SplitContext {
   }
   return { resolved, frameIncludes: inc.frames, frameExcludes: exc.frames };
 }
+
+/** A context a parent derived for this frame (getFrameContexts) says `initiator: false`. */
+export function isFrameContext(context: unknown): boolean {
+  return typeof context === 'object' && context !== null && (context as { initiator?: unknown }).initiator === false;
+}
+
+/** Whether every frame hosting the window `context` was made for is in the focus order: a frame
+ * context's `focusable` (which already folds in the hosts above it); true for any other context. */
+export function hostsInFocusOrder(context: unknown): boolean {
+  if (!isFrameContext(context)) return true;
+  const f = (context as { focusable?: unknown }).focusable;
+  if (typeof f !== 'boolean') throw new TypeError('glance: a frame context without a boolean focusable');
+  return f;
+}

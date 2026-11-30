@@ -6,7 +6,7 @@ use super::style_keywords::*;
 use crate::style::{StyleParseError, parse_number};
 
 /// The properties of a StyleRow, in transfer order.
-pub const STYLE_PROPERTIES: [&str; 23] = [
+pub const STYLE_PROPERTIES: [&str; 24] = [
     "display",
     "visibility",
     "opacity",
@@ -21,6 +21,7 @@ pub const STYLE_PROPERTIES: [&str; 23] = [
     "background-image",
     "font-size",
     "font-weight",
+    "font-style",
     "text-shadow",
     "-webkit-text-stroke-width",
     "-webkit-text-stroke-color",
@@ -63,6 +64,8 @@ pub struct StyleRow {
     pub font_size: String,
     /// computed `font-weight`
     pub font_weight: f64,
+    /// computed `font-style`
+    pub font_style: FontStyle,
     /// computed `text-shadow`
     pub text_shadow: String,
     /// computed `-webkit-text-stroke-width`
@@ -104,15 +107,16 @@ impl StyleRow {
             background_image: String::from(values[11]),
             font_size: String::from(values[12]),
             font_weight: parse_number("font-weight", values[13])?,
-            text_shadow: String::from(values[14]),
-            text_stroke_width: String::from(values[15]),
-            text_stroke_color: String::from(values[16]),
-            z_index: String::from(values[17]),
-            float: Float::parse("float", values[18])?,
-            pointer_events: PointerEvents::parse("pointer-events", values[19])?,
-            content: String::from(values[20]),
-            width: String::from(values[21]),
-            height: String::from(values[22]),
+            font_style: FontStyle::parse("font-style", values[14])?,
+            text_shadow: String::from(values[15]),
+            text_stroke_width: String::from(values[16]),
+            text_stroke_color: String::from(values[17]),
+            z_index: String::from(values[18]),
+            float: Float::parse("float", values[19])?,
+            pointer_events: PointerEvents::parse("pointer-events", values[20])?,
+            content: String::from(values[21]),
+            width: String::from(values[22]),
+            height: String::from(values[23]),
         })
     }
 }
