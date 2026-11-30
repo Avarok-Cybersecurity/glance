@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::focus::{can_be_disabled, is_tabbable};
-use crate::facts::visibility::is_hidden_for_everyone;
+use crate::facts::visibility::is_visible_on_screen;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
@@ -39,15 +39,16 @@ fn tabbable(page: &Page<'_>, n: NodeId) -> Result<Vec<NodeId>, CheckError> {
     Ok(out)
 }
 
-/// A rendered element anywhere (the hidden subtree included) that is an open `<dialog>` or
-/// has `role` exactly `dialog` or `alertdialog`; `aria-modal` is not consulted (cases 22-29,
-/// 35).
+/// An element anywhere (the hidden subtree included) that is visible on screen and is an open
+/// `<dialog>`, has `role` exactly `dialog`, or has `aria-modal` exactly `true` whatever its
+/// role (cases 22-29, 35, 40-43). `alertdialog` alone does not count (case 41).
 fn dialog_open(page: &Page<'_>) -> Result<bool, CheckError> {
     let snap = page.snapshot();
     for d in snap.nodes() {
         let dialog = (snap.is_html(d, "dialog") && snap.attr(d, "open").is_some())
-            || matches!(snap.attr(d, "role"), Some("dialog" | "alertdialog"));
-        if dialog && !is_hidden_for_everyone(page, d)? {
+            || snap.attr(d, "role") == Some("dialog")
+            || snap.attr(d, "aria-modal") == Some("true");
+        if dialog && is_visible_on_screen(page, d)? {
             return Ok(true);
         }
     }

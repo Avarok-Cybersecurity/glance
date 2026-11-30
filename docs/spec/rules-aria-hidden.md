@@ -58,7 +58,16 @@ counted (case 18). `aria-hidden="false"` inside does not reset anything (case 8)
 |---|---|---|
 | `focusable-disabled` | a focusable element that can be disabled (button, input, select, textarea, …) is in the tab order (`tabindex` not negative) | those elements |
 | `focusable-not-tabbable` | a focusable element that cannot be disabled (a[href], summary, element with `tabindex=0`, …) is in the tab order | those elements |
-| `focusable-modal-open` | an open dialog exists elsewhere (`<dialog open>`, or an element with `role=dialog` and `aria-modal=true`) and there are tabbable elements in the subtree; result incomplete | the tabbable elements |
+| `focusable-modal-open` | an open dialog exists anywhere and there are tabbable elements in the subtree; result incomplete | the tabbable elements |
+
+An **open dialog** here is any element, the aria-hidden subtree included, that is visible on
+screen (concepts-visibility.md §3: `opacity:0`, a clip to nothing, or a position off the left
+or top edge disqualify it; an empty box or one right of the fold does not) and is one of:
+an open `<dialog>`; an element whose `role` attribute is exactly `dialog` (case-sensitive, no
+surrounding spaces or other tokens); an element whose `aria-modal` attribute is exactly `true`,
+whatever its role or lack of one (`role=button aria-modal=true` counts, `aria-modal=TRUE` does
+not). `role=alertdialog` without `aria-modal=true` does not count (black-box:
+conformance/cases/aria-hidden-focus/40-aria-modal-any-role.html to 43-aria-modal-right-of-fold.html).
 
 Elements with `tabindex="-1"` are focusable but not tabbable and never fail. data: null for all
 three checks.
@@ -98,6 +107,10 @@ the rule passes (case 21).
 | 22 | case 1 plus `<div role=dialog aria-modal=true aria-label=d><button>ok</button></div>` | I all[focusable-modal-open rel=[["div[aria-hidden=\"true\"] > button"]]] |
 | 23 | `<div aria-hidden=true><a href=#>a</a></div><dialog open><button>ok</button></dialog>` | I focusable-modal-open rel [["a"]] |
 | 24 | `<div aria-hidden=true><a href=#>a</a><input></div>` | V all[focusable-disabled rel=[["input"]]; focusable-not-tabbable rel=[["a"]]] |
+| 40 | case 1 plus `<div aria-modal=true>x</div>` (no role) | I |
+| 41 | case 1 plus `<div role=alertdialog aria-label=d>x</div><div role="DIALOG foo" aria-label=e>x</div>` | V |
+| 42 | case 1 plus a `role=dialog` with `opacity:0`, a `<dialog open>` at `left:-9999px`, an `aria-modal=true` clipped to nothing | V |
+| 43 | case 1 plus `<div role=button aria-modal=true style="position:absolute;left:2000px">` | I |
 
 ### Deviations from ACT 6cfa84
 - ARIA token values are compared ASCII case-insensitively in HTML (aria-hidden-body honours
