@@ -26,7 +26,6 @@ inapplicable, a passed or inapplicable example not reported failed.
 | 2eb176 Audio element content has transcript | passed-3 | passed | cantTell | yes |
 | 2ee8b8 Visible label is part of accessible name | passed-5 | passed | cantTell | yes |
 | 2ee8b8 Visible label is part of accessible name | passed-6 | passed | failed | no |
-| 2ee8b8 Visible label is part of accessible name | passed-15 | passed | failed | no |
 | 3e12e1 Block of repeated content is collapsible | failed-1 | failed | cantTell | yes |
 | 3e12e1 Block of repeated content is collapsible | failed-2 | failed | cantTell | yes |
 | 3e12e1 Block of repeated content is collapsible | failed-3 | failed | cantTell | yes |
