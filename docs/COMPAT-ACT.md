@@ -70,7 +70,6 @@ inapplicable, a passed or inapplicable example not reported failed.
 | 8fc3b6 Object element rendering non-text content has non-empty accessible name | inapplicable-1 | inapplicable | passed | yes |
 | 8fc3b6 Object element rendering non-text content has non-empty accessible name | inapplicable-5 | inapplicable | passed | yes |
 | 8fc3b6 Object element rendering non-text content has non-empty accessible name | inapplicable-6 | inapplicable | passed | yes |
-| 8fc3b6 Object element rendering non-text content has non-empty accessible name | inapplicable-8 | inapplicable | error | yes |
 | 97a4e1 Button has non-empty accessible name | inapplicable-3 | inapplicable | passed | yes |
 | 97a4e1 Button has non-empty accessible name | inapplicable-5 | inapplicable | passed | yes |
 | a25f45 Headers attribute specified on a cell refers to cells in the same table element | inapplicable-1 | inapplicable | passed | yes |

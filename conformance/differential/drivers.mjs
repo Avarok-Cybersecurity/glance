@@ -39,8 +39,15 @@ export async function injectAll(page, source, c, configure) {
   const skip = new Set(c.noEngine ?? []);
   const frames = page.frames().slice().reverse().filter((f) => f === page.mainFrame() || !skip.has(f.url()));
   for (const f of frames) {
-    await f.evaluate(source);
-    if (configure !== undefined) await f.evaluate((conf) => window.axe.configure(conf), configure);
+    try {
+      await f.evaluate(source);
+      if (configure !== undefined) await f.evaluate((conf) => window.axe.configure(conf), configure);
+    } catch (e) {
+      // A frame can go while the engines are injected (an <object> whose data fails to load
+      // drops its frame for its fallback): it is no longer part of the page, so skip it.
+      if (f !== page.mainFrame() && f.isDetached()) continue;
+      throw e;
+    }
   }
 }
 
