@@ -47,7 +47,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "differential": "node conformance/differential/run.mjs",
-    "check:lines": "node scripts/check-lines.mjs"
+    "check:lines": "node scripts/check-lines.mjs",
+    "check:pack": "node scripts/check-pack.mjs"
   },
   "devDependencies": {
     "@types/node": "22.19.1",
