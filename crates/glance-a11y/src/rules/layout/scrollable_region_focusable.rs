@@ -1,7 +1,7 @@
 //! scrollable-region-focusable: a region that scrolls can be scrolled from the keyboard
 //! (WCAG 2.1.1, 2.1.3). Applies to elements whose `overflow-x` or `overflow-y` is `auto` or
 //! `scroll`, whose scroll size exceeds the client size by more than 13px on such an axis, and
-//! that hold text or embedded content not wholly inside their box at the initial position, or
+//! that hold text or content (see [`is_content`]) not wholly inside their box at the initial position, or
 //! an element beside text that is not (even an empty one). Native controls
 //! (`textarea`, `select`), the document scroller (`html`, `body`) and a `listbox` a combobox
 //! controls are not tested. any: `focusable-content` (a descendant in the tab order; cannot
@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::at::is_hidden_for_at;
 use crate::facts::focus::{is_focusable, is_tabbable};
-use crate::facts::roles::role;
+use crate::facts::roles::{explicit_role, role};
 use crate::facts::text_boxes::descendants;
 use crate::facts::visibility::{has_own_box, is_hidden_for_everyone};
 use crate::host::{HostError, Pseudo, Rect};
@@ -22,9 +22,46 @@ use crate::snapshot::NodeId;
 use crate::style::{Display, Overflow};
 
 const NATIVE: [&str; 4] = ["html", "body", "textarea", "select"];
-const EMBEDDED: [&str; 8] = [
-    "img", "svg", "canvas", "video", "picture", "iframe", "object", "embed",
+/// Elements that are content to scroll to without text (observed, #srf-content-kinds): these
+/// tags when they carry no explicit role, and elements whose role is one of [`CONTENT_ROLES`]
+/// (an explicit role decides alone: `<img role="presentation">` is not content, `<embed>` and
+/// `role="button"` are not).
+const CONTENT_TAGS: [&str; 12] = [
+    "img", "svg", "math", "canvas", "video", "audio", "iframe", "object", "input", "select",
+    "textarea", "button",
 ];
+const CONTENT_ROLES: [&str; 9] = [
+    "img",
+    "checkbox",
+    "slider",
+    "progressbar",
+    "meter",
+    "spinbutton",
+    "radio",
+    "scrollbar",
+    "textbox",
+];
+
+/// `d` is content to scroll to: of a content kind, however hidden (`visibility: hidden`, or
+/// `display: none` with its 0x0 box at the page origin, outside the scroller: observed).
+fn is_content(page: &Page<'_>, d: NodeId) -> Result<bool, HostError> {
+    let snap = page.snapshot();
+    let input_hidden = snap.is_html(d, "input")
+        && snap
+            .attr(d, "type")
+            .is_some_and(|t| t.eq_ignore_ascii_case("hidden"));
+    if !snap.is_element(d) || input_hidden {
+        return Ok(false);
+    }
+    Ok(match explicit_role(page, d) {
+        Some(r) => CONTENT_ROLES.contains(&r),
+        // `svg` and `math` are not HTML elements: the tag alone decides.
+        None => {
+            CONTENT_TAGS.iter().any(|t| snap.tag(d) == *t)
+                || role(page, d)?.is_some_and(|r| CONTENT_ROLES.contains(&r))
+        }
+    })
+}
 
 fn scrolls(o: Overflow) -> bool {
     matches!(o, Overflow::Auto | Overflow::Scroll)
@@ -79,10 +116,7 @@ fn hides_content(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
         if d == n {
             continue;
         }
-        if EMBEDDED.iter().any(|t| snap.tag(d) == *t)
-            && !is_hidden_for_everyone(page, d)?
-            && !in_view(&own, &page.border_box(d)?)
-        {
+        if is_content(page, d)? && !in_view(&own, &page.border_box(d)?) {
             return Ok(true);
         }
     }

@@ -147,6 +147,7 @@ descendants vs the scroller's client box, focusability, ARIA role.
 | srf-11 | image below the fold | V |
 | srf-visible | `<div S><p style="height:200px">Text</p></div>` (text visible) | NA |
 | srf-empty-filler | `<div S>Text<div style="height:200px"></div></div>`: an element child (even empty, even `visibility:hidden`) of an element with its own text, leaving the box | V; NA when the child is `display:none`/`contents`, a grandchild, or the text is in a sibling element (`<span>Text</span><div …>`) |
+| srf-content-kinds | an element wholly below the fold, alone | content (tested): `input` (not `type=hidden`), `button`, `textarea`, `select`, `img` (any alt), `svg`, `math`, `canvas`, `video`, `audio`, `iframe`, `object`, and any element whose role is `img`, `checkbox`, `slider`, `progressbar`, `meter`, `spinbutton`, `radio`, `scrollbar` or `textbox`; an explicit role decides alone (`<img role=presentation>`, `role="none presentation img"` NA). Hidden ones count (`visibility:hidden`; `display:none`, whose 0x0 box sits at the page origin outside the scroller). Not content: `embed`, `output`, `fieldset`, empty `details`, `hr`, `role=button`/`searchbox`/`combobox`/`switch`/`link`/`listbox`, an empty `tabindex` span. Checks as usual: an enabled checkbox P, a `tabindex=-1` control I |
 | srf-nested | outer scroller containing an inner `tabindex=0` scroller | P (outer content, inner element) |
 | srf-native | `<textarea>` / `<select multiple>` with overflow | NA |
 
