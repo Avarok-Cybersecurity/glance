@@ -71,4 +71,4 @@ try {
   await browser.close();
 }
 out.load1_end = os.loadavg()[0];
-writeFileSync(resolve(ROOT, `bench/results/profile-${out.date.slice(0, 10)}.json`), `${JSON.stringify(out, null, 1)}\n`);
+writeFileSync(resolve(ROOT, `bench/results/profile-${out.date.slice(0, 10)}.json`), `${JSON.stringify(out)}\n`);
