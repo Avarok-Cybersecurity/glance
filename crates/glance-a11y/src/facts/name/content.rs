@@ -24,7 +24,7 @@ pub(crate) fn has_name_content(page: &Page<'_>, n: NodeId) -> bool {
     }
 }
 
-fn is_inline_level(d: Display) -> bool {
+pub(crate) fn is_inline_level(d: Display) -> bool {
     matches!(
         d,
         Display::Inline
