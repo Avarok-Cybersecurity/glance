@@ -9,6 +9,7 @@
 
 use alloc::string::String;
 
+use super::emoji::is_bmp_emoji;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
@@ -29,15 +30,21 @@ pub enum TextClass {
 /// character at a time, x-punct): ASCII punctuation; the general, supplemental and CJK
 /// punctuation blocks and the katakana middle dot; small-form, fullwidth and halfwidth
 /// punctuation; `¢ £ ¥ € © ® ™ § ±`.
-/// Other Latin-1 signs (`¿ · ° × ¶ « »`) are text.
+/// Other Latin-1 signs (`¿ · ° × ¶ « »`), CJK iteration and tone marks and the variation
+/// selectors are text.
 fn is_ascii_punct(c: char) -> bool {
     c.is_ascii_punctuation()
         || matches!(
             c as u32,
             0x2000..=0x206F
                 | 0x2E00..=0x2E7F
-                | 0x3000..=0x303F
+                | 0x3000..=0x3004
+                | 0x3008..=0x3020
+                | 0x3030
+                | 0x3036..=0x3037
+                | 0x303D..=0x303F
                 | 0x30FB
+                | 0xFE10..=0xFE1F
                 | 0xFE30..=0xFE6F
                 | 0xFF01..=0xFF0F
                 | 0xFF1A..=0xFF20
@@ -48,15 +55,15 @@ fn is_ascii_punct(c: char) -> bool {
 }
 
 fn is_emoji(c: char) -> bool {
-    matches!(c as u32, 0x1F000..=0x1FAFF | 0xFE0F | 0x200D | 0xE0020..=0xE007F)
+    matches!(c as u32, 0x1F000..=0x1FAFF | 0x200D | 0xE0020..=0xE007F) || is_bmp_emoji(c)
 }
 
 fn is_symbol(c: char) -> bool {
     matches!(
         c as u32,
-        0x20A0..=0x20CF
+        0x20A0..=0x20FF
             | 0x2100..=0x218F
-            | 0x2190..=0x2BFF
+            | 0x2190..=0x27BF
             | 0xE000..=0xF8FF
             | 0xF0000..=0xFFFFD
             | 0x100000..=0x10FFFD

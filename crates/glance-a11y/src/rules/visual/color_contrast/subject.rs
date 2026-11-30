@@ -4,6 +4,7 @@
 
 use alloc::string::String;
 
+use super::control::input_shows_text;
 use super::disabled::is_disabled_text;
 use super::px;
 use super::text::{TextClass, classify, own_text, owns_text};
@@ -23,52 +24,20 @@ pub enum Subject {
     Control,
 }
 
-/// The input types HTML defines; any other value is the text state.
-const KNOWN_INPUT_TYPES: [&str; 22] = [
-    "hidden",
-    "text",
-    "search",
-    "tel",
-    "url",
-    "email",
-    "password",
-    "date",
-    "month",
-    "week",
-    "time",
-    "datetime-local",
-    "number",
-    "range",
-    "color",
-    "checkbox",
-    "radio",
-    "file",
-    "submit",
-    "image",
-    "reset",
-    "button",
-];
-
-const TEXT_INPUTS: [&str; 10] = [
-    "text", "search", "email", "url", "tel", "password", "number", "button", "submit", "reset",
-];
-
-fn input_shows_text(page: &Page<'_>, n: NodeId) -> bool {
-    let ty = page.snapshot().attr(n, "type").map(str::trim).unwrap_or("");
-    ty.is_empty()
-        || TEXT_INPUTS.iter().any(|t| t.eq_ignore_ascii_case(ty))
-        || !KNOWN_INPUT_TYPES.iter().any(|t| t.eq_ignore_ascii_case(ty))
-}
-
 /// The node's subject kind, from the snapshot alone.
 pub fn subject(page: &Page<'_>, n: NodeId) -> Option<Subject> {
     let snap = page.snapshot();
     if !snap.is_element(n) {
         return None;
     }
+    let has_option = || {
+        descendants(page, n)
+            .into_iter()
+            .any(|o| snap.is_html(o, "option"))
+    };
     if (snap.is_html(n, "input") && input_shows_text(page, n))
         || snap.is_html(n, "textarea")
-        || snap.is_html(n, "select")
+        || (snap.is_html(n, "select") && has_option())
     {
         return Some(Subject::Control);
     }
@@ -159,12 +128,12 @@ pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<b
     if !is_visible_on_screen(page, n)? {
         return Ok(false);
     }
+    if subject == Subject::Control {
+        return Ok(true);
+    }
     let style = page.style(n, Pseudo::None)?;
     if px(&style.font_size).is_some_and(|v| v <= 0.0) {
         return Ok(false);
-    }
-    if subject == Subject::Control {
-        return Ok(true);
     }
     let snap = page.snapshot();
     let last = snap
@@ -174,12 +143,32 @@ pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<b
     let Some(last) = last else {
         return Ok(false);
     };
+    if in_closed_details(page, last) {
+        return Ok(false);
+    }
     for &r in page.text_rects(last)? {
         if rect_painted(page, n, r)? {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// True when the node sits in a closed `details` outside its first `summary` child: laid out,
+/// so it has boxes, but never painted (probed: x-details-closed).
+pub fn in_closed_details(page: &Page<'_>, n: NodeId) -> bool {
+    let snap = page.snapshot();
+    let mut child = n;
+    while let Some(parent) = snap.parent(child) {
+        if snap.is_html(parent, "details") && snap.attr(parent, "open").is_none() {
+            let summary = snap.children(parent).find(|&c| snap.is_html(c, "summary"));
+            if summary != Some(child) {
+                return true;
+            }
+        }
+        child = parent;
+    }
+    false
 }
 
 /// The rule's applicability: a subject, not disabled, with text worth judging, painted.
@@ -199,5 +188,6 @@ pub fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     if !worth {
         return Ok(false);
     }
-    text_is_painted(page, n, subject)
+    // A hidden control still applies: the check passes it as `hidden` (probed: x-hidden-*).
+    Ok(subject == Subject::Control || text_is_painted(page, n, subject)?)
 }

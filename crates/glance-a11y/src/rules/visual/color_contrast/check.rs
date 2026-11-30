@@ -7,12 +7,13 @@ use alloc::vec::Vec;
 use serde_json::{Map, Value, json};
 
 use super::background::{Background, background};
+use super::control::is_empty_entry;
 use super::foreground::{flatten, opacity_until, text_color};
 use super::options::ContrastOptions;
 use super::pseudo::has_large_pseudo;
 use super::px;
 use super::shadow::sort;
-use super::subject::{shown_text, subject};
+use super::subject::{Subject, in_closed_details, shown_text, subject, text_is_painted};
 use super::text::{TextClass, classify, visible_length};
 use crate::css::{
     Rgba, contrast_ratio, floor_ratio_2dp, font_weight_label, format_expected_ratio,
@@ -110,11 +111,27 @@ pub fn evaluate(
     let opts = ContrastOptions::parse(options)?;
     let subject =
         subject(page, n).ok_or_else(|| CheckError::new("Error", "not a color-contrast subject"))?;
+    let control = subject == Subject::Control;
+    if control && (!text_is_painted(page, n, subject)? || in_closed_details(page, n)) {
+        return Ok(CheckOutcome::with_data(
+            Tri::True,
+            json!({ "messageKey": "hidden" }),
+        ));
+    }
     let text = shown_text(page, n, subject);
     let class = classify(&text);
-    if class == TextClass::Symbols && opts.ignore_unicode {
+    if !control && class == TextClass::Symbols && opts.ignore_unicode {
         return Ok(key_only("nonBmp"));
     }
+    // What replaces an undecided or failed result: an empty entry field, or one-character text
+    // (probed: x-empty-value, x-short-unknown); a control's value is never "short".
+    let empty = control && is_empty_entry(page, n);
+    let short = !control && !opts.ignore_length && visible_length(&text) == 1;
+    let instead = (empty || short).then_some(if empty {
+        "emptyValue"
+    } else {
+        "shortTextContent"
+    });
     let style = page.style(n, Pseudo::None)?;
     let font_size = px(&style.font_size)
         .ok_or_else(|| CheckError::new("Error", "computed font-size is not in px"))?;
@@ -150,7 +167,7 @@ pub fn evaluate(
             return Ok(outcome(Tri::Undefined, data, related));
         }
         Background::Unknown { key, related } => {
-            let data = full(None, 0.0, &sizes, Key::Named(key), None);
+            let data = full(None, 0.0, &sizes, Key::Named(instead.unwrap_or(key)), None);
             return Ok(outcome(Tri::Undefined, data, related));
         }
     };
@@ -176,8 +193,8 @@ pub fn evaluate(
     }
     let (result, key) = if shown <= 1.0 {
         (Tri::Undefined, Key::Named("equalRatio"))
-    } else if !opts.ignore_length && visible_length(&text) == 1 {
-        (Tri::Undefined, Key::Named("shortTextContent"))
+    } else if let Some(k) = instead {
+        (Tri::Undefined, Key::Named(k))
     } else {
         (Tri::False, key.map_or(Key::Null, Key::Named))
     };
