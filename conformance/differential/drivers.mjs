@@ -20,7 +20,9 @@ export async function load(page, c) {
   await page.route('**/*', (route) => {
     const url = route.request().url();
     const body = pages[url];
-    if (body !== undefined) return route.fulfill({ status: 200, contentType: url === `${ORIGIN}/` ? (c.type ?? 'text/html') : 'text/html', body });
+    // The case files are UTF-8; without a charset the browser would decode them as windows-1252.
+    const type = url === `${ORIGIN}/` ? (c.type ?? 'text/html') : 'text/html';
+    if (body !== undefined) return route.fulfill({ status: 200, contentType: `${type}; charset=utf-8`, body });
     const png = pngFor(new URL(url).pathname);
     if (png !== undefined) return route.fulfill({ status: 200, contentType: 'image/png', body: png });
     const audio = wavFor(new URL(url).pathname);
