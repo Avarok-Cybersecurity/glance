@@ -1,0 +1,5 @@
+{
+  "inputs": ["bench/results/whole-2026-11-30.jsonl"],
+  "svg": "assets/bench-whole",
+  "table": "bench/results/whole.md"
+}
