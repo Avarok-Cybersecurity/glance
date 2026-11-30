@@ -46,6 +46,27 @@ fn visible_part(page: &Page<'_>, n: NodeId, r: Rect) -> Result<Option<Rect>, Che
     }))
 }
 
+/// The middles of the visible parts of every text box (none for a control).
+pub fn text_points(
+    page: &Page<'_>,
+    n: NodeId,
+    subject: Subject,
+) -> Result<Vec<(f64, f64)>, CheckError> {
+    let mut out = Vec::new();
+    if subject == Subject::Control {
+        return Ok(out);
+    }
+    for r in text_rects(page, n)? {
+        if r.width > 0.0
+            && r.height > 0.0
+            && let Some(v) = visible_part(page, n, r)?
+        {
+            out.push(center(v));
+        }
+    }
+    Ok(out)
+}
+
 /// The middle of the visible part of the first text box that has one (of the control's box).
 pub fn sample(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<Sample, CheckError> {
     let rects = match subject {

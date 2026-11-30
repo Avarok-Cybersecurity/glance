@@ -14,7 +14,9 @@ use super::options::ContrastOptions;
 use super::pseudo::has_large_pseudo;
 use super::px;
 use super::shadow::sort;
-use super::subject::{Subject, in_closed_details, shown_text, subject, text_is_painted};
+use super::subject::{
+    Subject, collapsed_by_transform, in_closed_details, shown_text, subject, text_is_painted,
+};
 use super::text::{TextClass, classify, visible_length};
 use crate::css::{
     Rgba, contrast_ratio, floor_ratio_2dp, font_weight_label, format_expected_ratio,
@@ -156,6 +158,10 @@ pub fn evaluate(
     if !opts.ignore_pseudo && has_large_pseudo(page, n, n, opts.pseudo_size_threshold)? {
         let data = sized(&sizes, None, Some("pseudoContent"));
         return Ok(outcome(Tri::Undefined, data, alloc::vec![n]));
+    }
+    if !control && collapsed_by_transform(page, n)? {
+        let data = full(None, 0.0, &sizes, Key::Undefined, None);
+        return Ok(outcome(Tri::Undefined, data, Vec::new()));
     }
     let pseudo = (!opts.ignore_pseudo).then_some(opts.pseudo_size_threshold);
     let (page_bg, related, layers) = match background(page, n, subject, pseudo)? {

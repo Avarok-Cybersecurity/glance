@@ -10,6 +10,7 @@ use super::compose::background_color;
 use super::foreground::opacity;
 use super::pseudo::has_large_pseudo;
 use super::sample::sample;
+use super::spread::spread;
 use super::stack::{fixed_overlapped, stack_at};
 use super::subject::Subject;
 use crate::css::{Rgba, parse_color};
@@ -157,12 +158,12 @@ pub fn background(
     if stack.missing {
         return unknown("elmPartiallyObscured", Vec::new());
     }
-    let overlapped = match fixed_overlapped(page, n)? {
-        Some(o) => o,
-        None => !stack.above.is_empty(),
-    };
-    if overlapped {
+    let fixed = fixed_overlapped(page, n)?;
+    if fixed.unwrap_or(!stack.above.is_empty()) {
         return unknown("bgOverlap", Vec::new());
+    }
+    if let Some(key) = spread(page, n, subject, &stack, fixed.is_some())? {
+        return unknown(key, Vec::new());
     }
     let mut walk = Walk {
         n,

@@ -152,12 +152,27 @@ pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<b
     if in_closed_details(page, last) {
         return Ok(false);
     }
+    if collapsed_by_transform(page, n)? {
+        return Ok(true);
+    }
     for &r in page.text_rects(last)? {
         if rect_painted(page, n, r)? {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// A box laid out with a size that paints as nothing, as `transform: scale(0)` makes it: its
+/// text applies, though it has no box to sample (probed: x-scale-zero).
+pub fn collapsed_by_transform(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    let s = page.style(n, Pseudo::None)?;
+    if s.display == crate::style::Display::Inline {
+        return Ok(false);
+    }
+    let sized = |v: &str| px(v).is_some_and(|v| v > 0.0);
+    let b = page.border_box(n)?;
+    Ok(sized(&s.width) && sized(&s.height) && (b.width <= 0.0 || b.height <= 0.0))
 }
 
 /// True when the node sits in a closed `details` outside its first `summary` child: laid out,

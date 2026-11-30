@@ -17,7 +17,7 @@ use core::cmp::Ordering;
 use crate::host::{HostError, Pseudo};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-use crate::style::{Float, Position};
+use crate::style::{Display, Float, Position};
 
 fn positioned(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     Ok(page.style(n, Pseudo::None)?.position != Position::Static)
@@ -61,16 +61,18 @@ fn in_own_float(page: &Page<'_>, x: NodeId, other: NodeId) -> Result<bool, HostE
 }
 
 /// The sort key of `x` inside the context its chain shares with `other`:
-/// (bucket, z-index, tree order).
+/// (bucket, z-index or float, inline, tree order). An inline element paints over the
+/// in-flow blocks around it, even later ones (x-inline-over-block).
 fn key(
     page: &Page<'_>,
     x: NodeId,
     other: NodeId,
     is_context: bool,
-) -> Result<(u8, i64, u32), HostError> {
+) -> Result<(u8, i64, bool, u32), HostError> {
     if !is_context {
         let float = in_own_float(page, x, other)?;
-        return Ok((2, i64::from(float), x.0));
+        let inline = page.style(x, Pseudo::None)?.display == Display::Inline;
+        return Ok((2, i64::from(float), inline, x.0));
     }
     let z = z_index(page, x)?;
     let bucket = match z.cmp(&0) {
@@ -78,7 +80,7 @@ fn key(
         Ordering::Equal => 3,
         Ordering::Greater => 4,
     };
-    Ok((bucket, z, x.0))
+    Ok((bucket, z, false, x.0))
 }
 
 /// `Greater` when `a` paints above `b`.
