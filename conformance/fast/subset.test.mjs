@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { count, fastOnlyViolations, formatAgreement, judge, ruleAgreement, sorted, validateTrades } from './subset.mjs';
+import { count, fastOnlyViolations, judge, ruleAgreement, sorted, validateTrades } from './subset.mjs';
 
 const node = (target, extra = {}) => ({ target, any: [], all: [], none: [], impact: 'serious', html: '<x>', ...extra });
 const rule = (id, nodes, extra = {}) => ({ id, impact: 'serious', tags: [], description: 'd', help: 'h', helpUrl: 'u', nodes, ...extra });
@@ -55,21 +55,11 @@ describe('count and judge', () => {
     expect(Object.keys(tally)).toEqual(['a', 'b']);
   });
 
-  it('fails a fast-only violation, an untraded difference and a stale committed tally', () => {
+  it('fails a fast-only violation and an untraded difference', () => {
     const v = [{ case: 'image-alt/1', mode: 'rule', key: 'image-alt ["#c"]' }];
-    expect(judge({ violations: v, tally: {}, trades: [], committed: null })).toEqual(['image-alt/1 [rule] image-alt ["#c"]: violation in fast mode only']);
-    expect(judge({ violations: [], tally, trades: [], committed: tally })).toEqual(['b: fast differs from exact on 1 of 2 runs, but no trade in trades.json lists it']);
-    expect(judge({ violations: [], tally, trades: [{ id: 't', rules: ['b'], gives: 'g' }], committed: tally })).toEqual([]);
-    expect(judge({ violations: [], tally, trades: [{ id: 't', rules: ['b'], gives: 'g' }], committed: { a: tally.a } })).toHaveLength(1);
-  });
-});
-
-describe('formatAgreement', () => {
-  it('writes one line per rule, in id order, and parses back to the same data', () => {
-    const m = { modes: ['rule'], runs: 2, rules: { b: { runs: 2, identical: 2, sameNodes: 2 }, a: { runs: 1, identical: 1, sameNodes: 1 } } };
-    const text = formatAgreement(m);
-    expect(text.split('\n')[4]).toBe('  "a": {"runs":1,"identical":1,"sameNodes":1},');
-    expect(JSON.parse(text)).toEqual(m);
+    expect(judge({ violations: v, tally: {}, trades: [] })).toEqual(['image-alt/1 [rule] image-alt ["#c"]: violation in fast mode only']);
+    expect(judge({ violations: [], tally, trades: [] })).toEqual(['b: fast differs from exact on 1 of 2 runs, but no trade in trades.json lists it']);
+    expect(judge({ violations: [], tally, trades: [{ id: 't', rules: ['b'], gives: 'g' }] })).toEqual([]);
   });
 });
 

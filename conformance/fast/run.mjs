@@ -1,23 +1,19 @@
 // Fast-mode subset harness: every differential case (conformance/cases, run the way
 // conformance/differential/run.mjs runs it, in each mode) under glance in exact mode and in
 // fast mode (`fast: true` added to the case's options). Exit 1 on any (rule, node) fast mode
-// reports in `violations` that exact mode does not, on any rule that differs without a trade
-// in trades.json listing it, and when the measured agreement differs from agreement.json,
-// which docs/COMPAT.md (Fast mode) is generated from (scripts/gen-fast.mjs).
+// reports in `violations` that exact mode does not, and on any rule that differs without a
+// trade in trades.json listing it. Nothing measured is committed: the log prints, per rule
+// that differs, how often its results and its node sets agree with exact mode.
 //
-//   node conformance/fast/run.mjs [--write] [--rule <id>]... [--mode rule|default|partial|all] [--only <text>]
-//
-// --write records the measured agreement in agreement.json (only for a full run: every case,
-// every mode); then `npm run gen` regenerates the COMPAT section.
-import { readFileSync, writeFileSync } from 'node:fs';
+//   node conformance/fast/run.mjs [--rule <id>]... [--mode rule|default|partial|all] [--only <text>]
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { FACTS, loadCases } from '../differential/cases.mjs';
 import { load, runMessaging, runPartials } from '../differential/drivers.mjs';
-import { count, fastOnlyViolations, formatAgreement, judge, ruleAgreement, sorted, validateTrades } from './subset.mjs';
+import { count, fastOnlyViolations, judge, ruleAgreement, sorted, validateTrades } from './subset.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
-const AGREEMENT = resolve(import.meta.dirname, 'agreement.json');
 const GLANCE = readFileSync(resolve(ROOT, 'dist/glance.min.js'), 'utf8');
 const trades = validateTrades(JSON.parse(readFileSync(resolve(import.meta.dirname, 'trades.json'), 'utf8')).trades);
 
@@ -27,9 +23,6 @@ const rules = values('--rule');
 const modeArg = values('--mode')[0] ?? 'all';
 const modes = modeArg === 'all' ? ['rule', 'default', 'partial'] : [modeArg];
 const only = values('--only')[0];
-const full = rules.length === 0 && modeArg === 'all' && only === undefined;
-const write = args.includes('--write');
-if (write && !full) throw new Error('fast-subset: --write records a full run only (no --rule, --mode or --only)');
 
 async function runIn(context, c, spec, mode) {
   const page = await context.newPage();
@@ -71,16 +64,13 @@ for (const c of loadCases(resolve(ROOT, 'conformance/cases'), rules)) {
 }
 await browser.close();
 
-const measured = { modes, runs: runs.total, rules: sorted(tally) };
-if (write) writeFileSync(AGREEMENT, formatAgreement(measured));
-const committed = full && !write ? JSON.parse(readFileSync(AGREEMENT, 'utf8')) : null;
-const problems = [
-  ...errors,
-  ...judge({ violations, tally, trades, committed: committed === null ? null : committed.rules }),
-  ...(committed !== null && committed.runs !== runs.total ? [`agreement.json counts ${committed.runs} runs, measured ${runs.total}: rerun with --write`] : []),
-];
+const pct = (n, d) => `${Math.floor((1000 * n) / d) / 10}%`;
+for (const [id, t] of Object.entries(sorted(tally))) {
+  if (t.identical < t.runs) console.log(`RATE ${id}: ${t.runs} runs, identical results ${pct(t.identical, t.runs)}, same nodes ${pct(t.sameNodes, t.runs)}`);
+}
+const problems = [...errors, ...judge({ violations, tally, trades })];
 for (const p of problems) console.log(`FAST ${p}`);
 const rulesSame = Object.values(tally).filter((t) => t.identical === t.runs).length;
 console.log(`fast-subset: ${runs.identical}/${runs.total} runs identical (${modes.join(', ')}); ${rulesSame}/${Object.keys(tally).length} rules identical on every run; ${violations.length} fast-only violation(s); ${trades.length} trade(s)`);
-console.log(`fast-subset: ${problems.length === 0 ? 'subset invariant holds' : `${problems.length} problem(s)`}${write ? '; agreement.json written' : ''}`);
+console.log(`fast-subset: ${problems.length === 0 ? 'subset invariant holds' : `${problems.length} problem(s)`}`);
 process.exit(problems.length === 0 ? 0 : 1);

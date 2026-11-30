@@ -107,8 +107,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node conformance/differential/run.mjs
 
-  # Fast mode never reports a violation exact mode does not, differs only on rules a trade in
-  # conformance/fast/trades.json lists, and agreement.json (docs/COMPAT.md, Fast mode) is fresh.
+  # Fast mode never reports a violation exact mode does not, and differs only on rules a trade
+  # in conformance/fast/trades.json lists; the log prints the agreement rate of each such rule.
   fast-subset:
     name: Fast-mode subset invariant (Chromium)
     runs-on: ubuntu-latest

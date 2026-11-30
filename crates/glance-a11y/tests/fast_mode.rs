@@ -1,5 +1,5 @@
-//! Fast mode: the `fast` run option reaches the core, its absence means exact mode, and with no
-//! trades made a fast run reports exactly what an exact run reports (docs/COMPAT.md, Fast mode).
+//! Fast mode: the `fast` run option reaches the core as a required field, and with no trades
+//! made a fast run reports exactly what an exact run reports (docs/COMPAT.md, Fast mode).
 
 mod support;
 
@@ -13,8 +13,9 @@ fn parse(extra: &str) -> Result<RunOptions, glance_a11y::EngineError> {
 }
 
 #[test]
-fn an_absent_fast_field_is_exact_mode() {
-    assert!(!parse("").unwrap().fast);
+fn a_request_without_fast_is_rejected() {
+    let err = parse("").unwrap_err();
+    assert!(err.message.contains("fast"), "{}", err.message);
 }
 
 #[test]

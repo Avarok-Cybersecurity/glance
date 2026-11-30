@@ -63,15 +63,9 @@ export function count(tally, agreement) {
   return tally;
 }
 
-/** A tally with its rules in id order, so the committed file does not depend on run order. */
+/** A tally with its rules in id order. */
 export function sorted(tally) {
   return Object.fromEntries(Object.keys(tally).sort().map((id) => [id, tally[id]]));
-}
-
-/** agreement.json's text: one line per rule, so the file stays short and diffs by rule. */
-export function formatAgreement(measured) {
-  const rules = Object.entries(sorted(measured.rules)).map(([id, t]) => `  ${JSON.stringify(id)}: ${JSON.stringify(t)}`);
-  return `{\n "modes": ${JSON.stringify(measured.modes)},\n "runs": ${measured.runs},\n "rules": {\n${rules.join(',\n')}\n }\n}\n`;
 }
 
 /** Throws unless every trade names an id, the rules it touches and what it gives up. */
@@ -91,18 +85,14 @@ export function validateTrades(trades) {
 }
 
 /**
- * Problems with a whole harness run: any fast-only violation, any disagreement on a rule no
- * trade lists (fast mode differs only where it says it does), and a committed tally that no
- * longer matches what was measured.
+ * Problems with a whole harness run: any fast-only violation, and any disagreement on a rule no
+ * trade lists (fast mode differs only where it says it does).
  */
-export function judge({ violations, tally, trades, committed }) {
+export function judge({ violations, tally, trades }) {
   const out = violations.map((v) => `${v.case} [${v.mode}] ${v.key}: violation in fast mode only`);
   const traded = new Set(trades.flatMap((t) => t.rules));
   for (const [id, t] of Object.entries(tally)) {
     if (t.identical < t.runs && !traded.has(id)) out.push(`${id}: fast differs from exact on ${t.runs - t.identical} of ${t.runs} runs, but no trade in trades.json lists it`);
-  }
-  if (committed !== null && JSON.stringify(sorted(tally)) !== JSON.stringify(sorted(committed))) {
-    out.push('agreement.json is stale: rerun with --write and regenerate (npm run gen)');
   }
   return out;
 }

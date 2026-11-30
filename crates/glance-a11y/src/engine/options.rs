@@ -1,6 +1,5 @@
 //! The core's run options: what the API layer resolved from `run` options, `configure` and
-//! rules.json. Every field is required, except `fast`, whose absence means exact mode; the API
-//! layer is the place that applies defaults.
+//! rules.json. Every field is required; the API layer is the place that applies defaults.
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -64,8 +63,7 @@ pub struct RunOptions {
     pub result_types: Option<Vec<ResultGroup>>,
     /// Fast mode (the `fast` run option): a rule or fact may trade exactness for speed, but
     /// only by missing a finding or reporting it as incomplete, never by adding a violation.
-    /// Every trade is listed in conformance/fast/trades.json. Absent means exact mode.
-    #[serde(default)]
+    /// Every trade is listed in conformance/fast/trades.json; `false` is exact mode.
     pub fast: bool,
 }
 
