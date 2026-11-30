@@ -13,6 +13,7 @@ mod target;
 mod url;
 
 use alloc::collections::BTreeMap;
+use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::cell::{OnceCell, RefCell};
@@ -36,7 +37,8 @@ pub struct Paths<'a> {
     xpath: bool,
     absolute: bool,
     index: OnceCell<Index<'a>>,
-    steps: RefCell<BTreeMap<u32, Compound>>,
+    steps: RefCell<BTreeMap<u32, Rc<step::Step>>>,
+    step_ids: RefCell<BTreeMap<String, u32>>,
     targets: RefCell<BTreeMap<u32, Vec<SelectorPath>>>,
     chains: target::Chains,
 }
@@ -63,6 +65,7 @@ impl<'a> Paths<'a> {
             absolute: f.absolute_paths,
             index: OnceCell::new(),
             steps: RefCell::new(BTreeMap::new()),
+            step_ids: RefCell::new(BTreeMap::new()),
             targets: RefCell::new(BTreeMap::new()),
             chains: target::Chains::default(),
         }
@@ -72,13 +75,20 @@ impl<'a> Paths<'a> {
         self.index.get_or_init(|| Index::build(self.snap))
     }
 
-    fn positioned(&self, n: NodeId) -> Compound {
-        if let Some(c) = self.steps.borrow().get(&n.0) {
-            return c.clone();
+    fn positioned(&self, n: NodeId) -> Rc<step::Step> {
+        if let Some(s) = self.steps.borrow().get(&n.0) {
+            return Rc::clone(s);
         }
         let c = step::positioned(self.snap, self.index(), n);
-        self.steps.borrow_mut().insert(n.0, c.clone());
-        c
+        let css = matcher::chain_css(core::slice::from_ref(&c));
+        let id = {
+            let mut ids = self.step_ids.borrow_mut();
+            let next = ids.len() as u32;
+            *ids.entry(css.clone()).or_insert(next)
+        };
+        let s = Rc::new(step::Step { c, css, id });
+        self.steps.borrow_mut().insert(n.0, Rc::clone(&s));
+        s
     }
 
     /// The node and its shadow hosts, outermost host first.

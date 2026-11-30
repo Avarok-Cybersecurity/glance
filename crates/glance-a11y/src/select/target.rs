@@ -5,6 +5,8 @@
 //! when the new top step is rarer than the candidates, the list is rebuilt top-down instead.
 //! A chain's list depends only on the chain and the root, so it is kept for the run: sibling
 //! elements alike in their lower steps (cards, list items, table cells) share those levels.
+//! Steps arrive interned (step::Step), so a chain is keyed by its step ids and written by
+//! joining the steps' CSS.
 
 use alloc::collections::BTreeMap;
 use alloc::rc::Rc;
@@ -14,6 +16,7 @@ use core::cell::RefCell;
 
 use super::index::Index;
 use super::matcher::{Compound, chain_css};
+use super::step::Step;
 use crate::snapshot::{NodeId, Snapshot};
 
 /// The elements still matching a chain, as (subject, the element matched by the chain's top).
@@ -27,9 +30,22 @@ struct Narrowing<'p> {
 /// (subject, the element matched by the chain's top), shared between the cache and narrowings.
 type Matches = Rc<Vec<(NodeId, NodeId)>>;
 
-/// Each chain's narrowed list, by (root, the chain's CSS), for one run.
+/// Each chain's narrowed list, by (root, the chain's step ids top first), for one run.
 #[derive(Default)]
-pub struct Chains(RefCell<BTreeMap<(u32, String), Matches>>);
+pub struct Chains(RefCell<BTreeMap<(u32, Vec<u32>), Matches>>);
+
+type Parts = [Rc<Step>];
+
+fn css(parts: &Parts) -> String {
+    let mut out = String::new();
+    for (i, s) in parts.iter().enumerate() {
+        if i > 0 {
+            out.push_str(" > ");
+        }
+        out.push_str(&s.css);
+    }
+    out
+}
 
 impl<'p> Narrowing<'p> {
     fn start(posting: &'p [NodeId]) -> Self {
@@ -45,8 +61,8 @@ impl<'p> Narrowing<'p> {
 
     /// Narrows to the chain `parts` (top first), whose top step was just prefixed: descends
     /// from the top step's matches when they are fewer, else moves each candidate up.
-    fn prefixed(&mut self, c: &Ctx<'_, '_>, parts: &[Compound]) {
-        let key = (c.root, chain_css(parts));
+    fn prefixed(&mut self, c: &Ctx<'_, '_>, parts: &Parts) {
+        let key = (c.root, parts.iter().map(|s| s.id).collect());
         if let Some(set) = c.chains.0.borrow().get(&key) {
             self.lazy = None;
             self.set = Rc::clone(set);
@@ -57,13 +73,13 @@ impl<'p> Narrowing<'p> {
         c.chains.0.borrow_mut().insert(key, Rc::clone(&self.set));
     }
 
-    fn narrowed(&self, c: &Ctx<'_, '_>, parts: &[Compound]) -> Vec<(NodeId, NodeId)> {
-        let (snap, top) = (c.snap, &parts[0]);
+    fn narrowed(&self, c: &Ctx<'_, '_>, parts: &Parts) -> Vec<(NodeId, NodeId)> {
+        let (snap, top) = (c.snap, &parts[0].c);
         let posting = c.ix.candidates(c.root, top);
         if posting.len() < self.size() {
             return descend(snap, c.ix, posting, parts);
         }
-        let first = &parts[1];
+        let first = &parts[1].c;
         let below: Vec<(NodeId, NodeId)> = match self.lazy {
             Some(lazy) => lazy
                 .iter()
@@ -95,18 +111,18 @@ fn descend(
     snap: &Snapshot,
     ix: &Index<'_>,
     posting: &[NodeId],
-    parts: &[Compound],
+    parts: &Parts,
 ) -> Vec<(NodeId, NodeId)> {
     let mut frontier: Vec<(NodeId, NodeId)> = posting
         .iter()
-        .filter(|&&t| parts[0].matches(snap, t))
+        .filter(|&&t| parts[0].c.matches(snap, t))
         .map(|&t| (t, t))
         .collect();
     for step in &parts[1..] {
         frontier = frontier
             .iter()
             .flat_map(|&(at, top)| ix.children(snap, at).iter().map(move |&c| (c, top)))
-            .filter(|&(c, _)| step.matches(snap, c))
+            .filter(|&(c, _)| step.c.matches(snap, c))
             .collect();
     }
     frontier
@@ -134,18 +150,20 @@ pub fn selector(
     ix: &Index<'_>,
     chains: &Chains,
     n: NodeId,
-    positioned: impl Fn(NodeId) -> Compound,
+    positioned: impl Fn(NodeId) -> Rc<Step>,
 ) -> String {
     let first = positioned(n);
-    let mut bare = first.clone();
-    bare.nth_child = None;
     let root = snap.root(n);
-    if one_match(snap, ix.candidates(root, &bare), &bare) {
-        return chain_css(&[bare]);
+    if first.c.nth_child.is_some() {
+        let mut bare = first.c.clone();
+        bare.nth_child = None;
+        if one_match(snap, ix.candidates(root, &bare), &bare) {
+            return chain_css(&[bare]);
+        }
     }
-    let mut cands = Narrowing::start(ix.candidates(root, &first));
-    if cands.unique(snap, &first) {
-        return chain_css(&[first]);
+    let mut cands = Narrowing::start(ix.candidates(root, &first.c));
+    if cands.unique(snap, &first.c) {
+        return first.css.clone();
     }
     let c = Ctx {
         snap,
@@ -153,13 +171,13 @@ pub fn selector(
         chains,
         root,
     };
-    let mut parts = alloc::vec![first.clone()];
+    let mut parts = alloc::vec![Rc::clone(&first)];
     let mut cur = n;
     while let Some(p) = snap.dom_parent(cur) {
         parts.insert(0, positioned(p));
         cands.prefixed(&c, &parts);
-        if cands.unique(snap, &parts[0]) {
-            return chain_css(&parts);
+        if cands.unique(snap, &parts[0].c) {
+            return css(&parts);
         }
         cur = p;
     }
@@ -172,7 +190,7 @@ pub fn absolute(
     ix: &Index<'_>,
     chains: &Chains,
     n: NodeId,
-    positioned: impl Fn(NodeId) -> Compound,
+    positioned: impl Fn(NodeId) -> Rc<Step>,
 ) -> String {
     let first = positioned(n);
     let root = snap.root(n);
@@ -182,16 +200,16 @@ pub fn absolute(
         chains,
         root,
     };
-    let mut cands = Narrowing::start(ix.candidates(root, &first));
-    let mut parts = alloc::vec![first.clone()];
+    let mut cands = Narrowing::start(ix.candidates(root, &first.c));
+    let mut parts = alloc::vec![Rc::clone(&first)];
     let mut cur = n;
     while let Some(p) = snap.dom_parent(cur) {
         parts.insert(0, positioned(p));
         cands.prefixed(&c, &parts);
         cur = p;
     }
-    if cands.unique(snap, &parts[0]) {
-        chain_css(&parts)
+    if cands.unique(snap, &parts[0].c) {
+        css(&parts)
     } else {
         String::from(ROOT)
     }
