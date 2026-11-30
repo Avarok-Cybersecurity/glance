@@ -14,6 +14,9 @@ Notation: rules-visual-00-conventions.md. Inputs are body content unless a `head
 **Applicability.** Rendered elements that carry a `style` attribute (any declaration; a
 `style="color:red !important"` element is tested, #ais-unrelated) and have visible text.
 Styles from stylesheets are never considered (#ais-sheet NA). Hidden or empty elements: NA.
+Text scrolled out of view inside an `overflow: auto|scroll` box (or the window) is still
+reachable and applies, as does every ancestor with a `style` attribute that holds it
+(#ais-scrolled-up; color-contrast/x-root-scrolled-*).
 
 **Checks.** Each check looks only at its property **in the style attribute** and only when it is
 declared `!important`; without `!important` the check passes (#ais-plain). Value is converted

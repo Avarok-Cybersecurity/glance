@@ -82,3 +82,33 @@ fn runs_overlapping_by_more_than_two_px_share_a_line() {
     let two = run(lh(), &div, &div, &[18.0, 39.0]);
     assert_eq!(two[0].0, "violations", "2px overlap: two lines");
 }
+
+/// Text scrolled up inside an `overflow: auto` box can be scrolled back to, so it is reachable
+/// (color-contrast/x-root-scrolled-*).
+#[test]
+fn text_scrolled_up_inside_a_scroller_still_applies() {
+    let (mut b, body) = page(Some("en"));
+    let s = b.el(Some(body), "div", &[]);
+    let para = b.el(Some(s), "p", &[("style", "x")]);
+    let t = b.text(para, "Some text");
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    host.styles.insert(s.0, style(&[("overflow-y", "auto")]));
+    host.boxes.insert(s.0, rect(8.0, 8.0, 1264.0, 60.0));
+    host.boxes.insert(para.0, rect(8.0, -192.0, 1264.0, 22.0));
+    host.rects.insert(t.0, vec![rect(8.0, -192.0, 60.0, 22.0)]);
+    host.inline.insert(para.0, vec![]);
+    host.scrolls.insert(
+        s.0,
+        glance_a11y::host::ScrollBox {
+            client_width: 1264.0,
+            client_height: 60.0,
+            scroll_width: 1264.0,
+            scroll_height: 422.0,
+            scroll_left: 0.0,
+            scroll_top: 200.0,
+        },
+    );
+    let g = nodes(&run_rule("avoid-inline-spacing", &snap, &mut host, &[]));
+    assert_eq!(g.len(), 1, "{g:?}");
+}
