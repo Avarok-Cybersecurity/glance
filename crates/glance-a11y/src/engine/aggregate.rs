@@ -1,7 +1,9 @@
 //! Outcomes, check listing, impacts and result types (docs/spec/results-semantics.md).
 
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
+use core::cell::RefCell;
 
 use super::classify::{classify, keeps_all, summarize};
 use super::dispatch::{CheckEval, NodeEval, RuleEval, Selected};
@@ -10,13 +12,32 @@ use super::options::{ResultGroup, RunOptions};
 use super::rule::Tri;
 use crate::page::Page;
 use crate::results::{
-    CheckOut, EvaluatedCheckOut, EvaluatedOut, NodeOut, NodeResult, RuleErrorOut, RuleOut,
-    RuleResult, RunOutput,
+    CheckOut, EvaluatedCheckOut, EvaluatedOut, NodeOut, NodeResult, RelatedOut, RuleErrorOut,
+    RuleOut, RuleResult, RunOutput,
 };
 use crate::select::Paths;
+use crate::snapshot::NodeId;
 
 /// Id of the pseudo-check listed on the node a rule threw on.
 pub const ERROR_OCCURRED: &str = "error-occurred";
+
+/// Related-node paths, each computed once per run: many nodes name the same related node
+/// (every link of a paragraph names the paragraph).
+struct Related<'p, 'a> {
+    paths: &'p Paths<'a>,
+    seen: RefCell<BTreeMap<NodeId, RelatedOut>>,
+}
+
+impl Related<'_, '_> {
+    fn get(&self, n: NodeId) -> RelatedOut {
+        if let Some(r) = self.seen.borrow().get(&n) {
+            return r.clone();
+        }
+        let r = self.paths.related(n);
+        self.seen.borrow_mut().insert(n, r.clone());
+        r
+    }
+}
 
 pub(crate) fn results(
     page: &Page<'_>,
@@ -25,6 +46,10 @@ pub(crate) fn results(
     o: &RunOptions,
 ) -> RunOutput {
     let paths = Paths::new(page.snapshot(), o);
+    let related = Related {
+        paths: &paths,
+        seen: RefCell::new(BTreeMap::new()),
+    };
     let keep_all = |g: ResultGroup| keeps_all(&o.result_types, g);
     let mut out = Vec::with_capacity(selected.len());
     for (sel, eval) in selected.iter().zip(evals) {
@@ -41,7 +66,7 @@ pub(crate) fn results(
             evaluated: None,
         };
         if let (true, None) = (sel.run.raw, &eval.failure) {
-            rule.evaluated = Some(eval.nodes.iter().map(|n| evaluated(&paths, n)).collect());
+            rule.evaluated = Some(eval.nodes.iter().map(|n| evaluated(&related, n)).collect());
             out.push(rule);
             continue;
         }
@@ -80,7 +105,7 @@ pub(crate) fn results(
             }
             let lists = listed.map(|ix| {
                 ix.into_iter()
-                    .map(|i| check_out(&paths, &node.checks[i], impact))
+                    .map(|i| check_out(&related, &node.checks[i], impact))
                     .collect::<Vec<_>>()
             });
             let any_listed = lists.iter().any(|l| !l.is_empty());
@@ -98,7 +123,7 @@ pub(crate) fn results(
     RunOutput { rules: out }
 }
 
-fn evaluated(paths: &Paths<'_>, n: &NodeEval) -> EvaluatedOut {
+fn evaluated(related: &Related<'_, '_>, n: &NodeEval) -> EvaluatedOut {
     let checks = n
         .checks
         .iter()
@@ -111,27 +136,17 @@ fn evaluated(paths: &Paths<'_>, n: &NodeEval) -> EvaluatedOut {
                 Tri::Undefined => None,
             },
             data: c.outcome.data.clone(),
-            related: c
-                .outcome
-                .related
-                .iter()
-                .map(|&r| paths.related(r))
-                .collect(),
+            related: c.outcome.related.iter().map(|&r| related.get(r)).collect(),
         })
         .collect();
     EvaluatedOut {
-        node: paths.related(n.node),
+        node: related.get(n.node),
         checks,
     }
 }
 
-fn check_out(paths: &Paths<'_>, c: &CheckEval, impact: Impact) -> CheckOut {
-    let related = c
-        .outcome
-        .related
-        .iter()
-        .map(|&r| paths.related(r))
-        .collect();
+fn check_out(memo: &Related<'_, '_>, c: &CheckEval, impact: Impact) -> CheckOut {
+    let related = c.outcome.related.iter().map(|&r| memo.get(r)).collect();
     CheckOut {
         id: c.id,
         impact,
