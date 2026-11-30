@@ -1,6 +1,5 @@
 // Pages that navigate themselves (meta refresh, top and nested) keep the document the harnesses
-// loaded, under every loader: the ACT runner's and the differential's served and setContent
-// paths. Real Chromium, as in the suites.
+// loaded, under both loaders: the ACT runner's and the differential's. Real Chromium, as in the suites.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,17 +22,13 @@ const refreshing = (content, frameContent) => '<!doctype html><html lang="en"><h
   + `<iframe srcdoc="<meta http-equiv='refresh' content='${frameContent}'><p>in frame</p>"></iframe></body></html>`;
 const emptyRepo = mkdtempSync(join(tmpdir(), 'glance-hold-'));
 const act = (page, html) => loadAct(page, emptyRepo, { actId: 'test00', expected: 'passed', n: 1, lang: 'html', code: html });
-const served = (page, html) => loadDifferential(page, { html, served: true });
-const setContent = (page, html) => loadDifferential(page, { html });
+const differential = (page, html) => loadDifferential(page, { html });
 const IMMEDIATE = ['0', '0; url=/elsewhere', '0; url=https://example.org/'];
-// setContent pages are held from the moment they load, so their refreshes are scheduled later.
-// A served srcdoc frame reloading itself (no URL) never reaches the network, so its refresh names
+// A srcdoc frame reloading itself (no URL) never reaches the network, so its refresh names
 // one (hold-navigation.mjs).
-const DELAYED = ['1', '1; url=https://example.org/'];
 const CASES = [
   ...IMMEDIATE.map((content) => ({ name: 'act', loader: act, content, frameContent: '0; url=/elsewhere', wait: 400 })),
-  ...IMMEDIATE.map((content) => ({ name: 'differential served', loader: served, content, frameContent: '0; url=/elsewhere', wait: 400 })),
-  ...DELAYED.map((content) => ({ name: 'differential setContent', loader: setContent, content, frameContent: content, wait: 1600 })),
+  ...IMMEDIATE.map((content) => ({ name: 'differential', loader: differential, content, frameContent: '0; url=/elsewhere', wait: 400 })),
 ];
 
 describe('hold navigation', () => {
@@ -59,7 +54,7 @@ describe('hold navigation', () => {
 const failing = '<!doctype html><html lang="en"><head><title>t</title></head><body>'
   + '<object data="/invalid/url/index.html"></object><iframe src="/missing.html"></iframe></body></html>';
 const FRAME_CASES = [
-  { name: 'act', loader: act }, { name: 'differential served', loader: served }, { name: 'differential setContent', loader: setContent },
+  { name: 'act', loader: act }, { name: 'differential', loader: differential },
 ];
 
 describe('failed nested navigations', () => {

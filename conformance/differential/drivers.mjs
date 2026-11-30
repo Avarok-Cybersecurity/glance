@@ -4,28 +4,31 @@
 // frame with the context getFrameContexts gives for it, depth-first, `null` for a frame that
 // cannot be reached, and finishRun in a blank page holding only the engine.
 
-import { HELD, navigatesAway, stopScheduledNavigation, watchFailedFrames } from '../hold-navigation.mjs';
+import { HELD, navigatesAway, watchFailedFrames } from '../hold-navigation.mjs';
+import { pngFor } from './png.mjs';
 import { wavFor } from './wav.mjs';
 
 const ORIGIN = 'http://main.test';
 
-/** Cases with `frames` (url -> html) or `served: true` are served over HTTP, so frame origins
- * are real and generated media (`/media/tone-<seconds>s.wav`, wav.mjs) can be fetched. Either
- * way a page that navigates itself keeps the document it loaded (hold-navigation.mjs). */
+/** Every case is served over HTTP from ORIGIN, so its origin is real: under setContent the page is
+ * about:blank, whose opaque origin ("null") neither engine accepts frame messages from, so a
+ * srcdoc frame's content was never tested. `frames` (url -> html) adds same- and cross-origin
+ * frame documents; `type` is the case document's media type (text/html when absent: XML and
+ * XHTML cases set it); generated media (`/media/tone-<seconds>s.wav`, wav.mjs; `/media/pixel.png`,
+ * png.mjs) is served too. A page that navigates itself keeps the document it loaded
+ * (hold-navigation.mjs). */
 export async function load(page, c) {
   const frames = watchFailedFrames(page);
-  if (c.frames === undefined && c.served !== true) {
-    await page.setContent(c.html);
-    await frames.settled();
-    await stopScheduledNavigation(page);
-    return;
-  }
   const pages = { [`${ORIGIN}/`]: c.html, ...(c.frames ?? {}) };
   await page.route('**/*', (route) => {
     if (navigatesAway(route.request())) return route.fulfill(HELD);
     const url = route.request().url();
     const body = pages[url];
-    if (body !== undefined) return route.fulfill({ status: 200, contentType: 'text/html', body });
+    // The case files are UTF-8; without a charset the browser would decode them as windows-1252.
+    const type = url === `${ORIGIN}/` ? (c.type ?? 'text/html') : 'text/html';
+    if (body !== undefined) return route.fulfill({ status: 200, contentType: `${type}; charset=utf-8`, body });
+    const png = pngFor(new URL(url).pathname);
+    if (png !== undefined) return route.fulfill({ status: 200, contentType: 'image/png', body: png });
     const audio = wavFor(new URL(url).pathname);
     if (audio === undefined) return route.abort();
     return new Promise((r) => setTimeout(r, audio.delay))
@@ -41,8 +44,15 @@ export async function injectAll(page, source, c, configure) {
   const skip = new Set(c.noEngine ?? []);
   const frames = page.frames().slice().reverse().filter((f) => f === page.mainFrame() || !skip.has(f.url()));
   for (const f of frames) {
-    await f.evaluate(source);
-    if (configure !== undefined) await f.evaluate((conf) => window.axe.configure(conf), configure);
+    try {
+      await f.evaluate(source);
+      if (configure !== undefined) await f.evaluate((conf) => window.axe.configure(conf), configure);
+    } catch (e) {
+      // A frame can go while the engines are injected (an <object> whose data fails to load
+      // drops its frame for its fallback): it is no longer part of the page, so skip it.
+      if (f !== page.mainFrame() && f.isDetached()) continue;
+      throw e;
+    }
   }
 }
 

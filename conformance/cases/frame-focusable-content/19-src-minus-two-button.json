@@ -1,0 +1,5 @@
+{
+  "frames": {
+    "http://main.test/f.html": "<!doctype html><html lang=\"en\"><head><title>f</title></head><body><button>x</button></body></html>"
+  }
+}
