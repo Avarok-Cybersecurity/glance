@@ -51,8 +51,8 @@ try {
   const browser = await chromium.launch();
   const wrappers = new Map(queue.map((x) => [wrapperUrl(x.relDir, x.name), wrapperHtml(readFileSync(x.html, 'utf8'))]));
   // One context per engine: a page that loads the bundle itself gets the engine under test.
-  async function contextFor(source) {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  async function contextFor(source, b = browser) {
+    const context = await b.newContext({ viewport: { width: 1280, height: 900 } });
     await context.route('**/*', (route) => {
       const url = new URL(route.request().url());
       const page = wrappers.get(url.href);
@@ -99,6 +99,27 @@ try {
     }
   }));
   await browser.close();
+  // PROBE (temporary): the reference's failing fixtures under other Chromium builds, pass/fail.
+  for (const exe of (process.env.PROBE_EXECUTABLES ?? '').split(',').filter((e) => e !== '')) {
+    let b;
+    try {
+      b = await chromium.launch({ executablePath: exe });
+      const ctx = await contextFor(ENGINES.reference, b);
+      contexts.reference = ctx;
+      const label = `${exe.split('/').find((d) => d.startsWith('chromium')) ?? exe} ${b.version()}`;
+      for (const { x, reference } of done) {
+        if (reference.ok) continue;
+        const v = verdict(await runIn(x, 'reference'), x);
+        console.log(`probe ${label} ${x.id}: ${v.ok ? 'PASS' : 'FAIL'} ${v.problems.join('; ')}`);
+      }
+      const passing = done.find((d) => d.reference.ok);
+      if (passing !== undefined) console.log(`probe ${label} control ${passing.x.id}: ${verdict(await runIn(passing.x, 'reference'), passing.x).ok ? 'PASS' : 'FAIL'}`);
+    } catch (e) {
+      console.log(`probe ${exe}: ${e.name}`);
+    } finally {
+      await b?.close();
+    }
+  }
   done.sort((a, b) => a.x.id.localeCompare(b.x.id));
   for (const { x, glance, reference } of done) {
     const known = KNOWN.has(x.id);

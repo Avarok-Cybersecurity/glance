@@ -184,6 +184,11 @@ jobs:
           name: dist
           path: dist/
       - run: npx playwright install --with-deps chromium
+      - name: PROBE (temporary) - older Chromium builds
+        run: |
+          PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/old-browsers npx -y playwright@1.55.0 install chromium
+          PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/old-browsers npx -y playwright@1.49.1 install chromium
+          echo "PROBE_EXECUTABLES=$(ls -d $RUNNER_TEMP/old-browsers/chromium-*/chrome-linux*/chrome | paste -sd, -)" >> $GITHUB_ENV
       - run: node conformance/fixtures/run.mjs
         env:
           FIXTURES_DIR: ${{ runner.temp }}/axe-fixtures
