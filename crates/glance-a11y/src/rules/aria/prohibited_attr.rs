@@ -8,12 +8,13 @@ use alloc::vec::Vec;
 use serde_json::{Value, json};
 
 use super::has_aria_attr_and_visible;
+use crate::aria::RoleType;
 use crate::aria::{explicit_role, is_presentational_role};
 use crate::aria::{first_token_role, is_naming_prohibited, is_naming_prohibited_element};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::ids::idrefs;
 use crate::facts::name::subtree_text;
-use crate::facts::roles::role;
+use crate::facts::roles::{get_role_type, role};
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
@@ -37,6 +38,20 @@ fn deciding_role(page: &Page<'_>, n: NodeId) -> Option<&'static str> {
     (!r.starts_with("doc-")).then_some(r)
 }
 
+/// Some ancestor has a widget or composite role (`<button><span aria-label>`, cases 51-71):
+/// the element then decides nothing is prohibited.
+fn inside_widget(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
+    for a in page.snapshot().ancestors(n) {
+        if matches!(
+            get_role_type(page, a)?,
+            Some(RoleType::Widget | RoleType::Composite)
+        ) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 fn naming_prohibited(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<bool, CheckError> {
     let snap = page.snapshot();
     let allowed = allowed_elements(o)?;
@@ -46,6 +61,7 @@ fn naming_prohibited(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<boo
             let tag = snap.tag(n);
             !allowed.contains(&tag)
                 && is_naming_prohibited_element(tag, snap.attr(n, "href").is_some())
+                && !inside_widget(page, n)?
         }
     })
 }
@@ -82,7 +98,9 @@ fn evaluate(page: &Page<'_>, n: NodeId, o: &CheckOptions) -> Result<CheckOutcome
         None => alloc::format!("noRole{count}"),
         Some(_) => alloc::format!("hasRole{count}"),
     };
-    let review = resolves || only_unresolved || !subtree_text(page, n)?.is_empty();
+    // A `select`'s options and a `textarea`'s text are not content here (cases 78-82).
+    let control = snap.is_html(n, "select") || snap.is_html(n, "textarea");
+    let review = resolves || only_unresolved || (!control && !subtree_text(page, n)?.is_empty());
     let data = json!({
         "role": r,
         "nodeName": snap.tag(n),

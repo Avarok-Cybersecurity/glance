@@ -7,10 +7,11 @@ use alloc::vec::Vec;
 use serde_json::json;
 
 use super::has_role_attr_and_visible;
+use crate::aria::is_presentational_role;
 use crate::aria::{RequiredWhen, required_attrs};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::focus::{input_type_is, is_focusable};
-use crate::facts::roles::role;
+use crate::facts::roles::{explicit_role, role};
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
@@ -36,6 +37,11 @@ fn native(page: &Page<'_>, n: NodeId, attr: &str) -> bool {
 
 fn evaluate(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOutcome, CheckError> {
     let snap = page.snapshot();
+    // A presentational role requires nothing, even when a conflict restores the native role
+    // (`<select role=none>`, cases 51-53).
+    if explicit_role(page, n).is_some_and(is_presentational_role) {
+        return Ok(CheckOutcome::bare(Tri::True));
+    }
     let Some(r) = role(page, n)? else {
         return Ok(CheckOutcome::bare(Tri::True));
     };
