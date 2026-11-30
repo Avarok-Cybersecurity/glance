@@ -38,9 +38,10 @@ function openingTag(el: Element): string {
  * it over the subtree and stopping as soon as the sum passes `max`, so a large subtree is never
  * serialised just to learn that it does not fit. Each term is at most what the serialiser
  * writes: `<name>` per element and `</name>` unless it is an HTML void element, whose children
- * the serialiser skips (so the walk does too), ` name="value"` per attribute, a text node's
- * characters (escaping only lengthens), a comment's text and `<!---->`. Template contents and
- * shadow trees are left out, which only lowers the bound. */
+ * the serialiser skips (so the walk does too), a text node's characters (escaping only
+ * lengthens), a comment's text and `<!---->`. Attributes, template contents and shadow trees
+ * are left out, which only lowers the bound: reading attributes made the walk slower than the
+ * few outerHTML reads they save (bench, real pages). */
 function exceeds(el: Element, max: number): boolean {
   let total = 0;
   const stack: Node[] = [el];
@@ -49,11 +50,6 @@ function exceeds(el: Element, max: number): boolean {
       const e = n as Element;
       const isVoid = e.namespaceURI === HTML_NS && VOID.has(e.localName);
       total += isVoid ? e.localName.length + 2 : 2 * e.localName.length + 5;
-      const attrs = e.attributes;
-      for (let i = 0; i < attrs.length; i++) {
-        const a = attrs[i] as Attr;
-        total += a.localName.length + a.value.length + 4;
-      }
       if (!isVoid) for (let c = e.lastChild; c !== null; c = c.previousSibling) stack.push(c);
     } else if (n.nodeType === Node.TEXT_NODE || n.nodeType === Node.CDATA_SECTION_NODE) {
       total += (n as CharacterData).data.length;

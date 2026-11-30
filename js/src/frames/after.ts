@@ -14,7 +14,8 @@ function settle(c: PartialCheck, r: AfterResult): PartialCheck {
 }
 
 export function applyAfter(config: Config, nodes: PartialNode[]): PartialNode[] {
-  const ids = new Set(nodes.flatMap((n) => [...n.any, ...n.all, ...n.none].map((c) => c.id)));
+  const ids = new Set<string>();
+  for (const n of nodes) for (const cs of [n.any, n.all, n.none]) for (const c of cs) ids.add(c.id);
   let current = nodes;
   for (const id of ids) {
     const conf = config.checks.get(id);

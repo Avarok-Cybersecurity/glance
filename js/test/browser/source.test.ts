@@ -60,7 +60,8 @@ describe('getElementSource', () => {
       return seen;
     });
     // A lower bound under the limit still needs the read: `entities` is 160 characters that
-    // serialise to 760. `over` (301) is bounded exactly; the large subtrees are never read.
-    expect(reads).toEqual(['entities']);
+    // serialise to 760, and `over` is 301 with its attribute uncounted. The large subtrees
+    // are never read.
+    expect(reads).toEqual(['entities', 'over']);
   });
 });
