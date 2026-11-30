@@ -46,12 +46,29 @@ pub(crate) fn is_inline_level(d: Display) -> bool {
     )
 }
 
+/// A control skipped inside its own label's text. With `own_label` it still contributes its
+/// `aria-label`, or else its `title`, and nothing else (no content, no `aria-labelledby`).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Skip {
+    pub node: NodeId,
+    pub own_label: bool,
+}
+
+/// `aria-label`, or else `title`, trimmed; `""` when neither gives text.
+fn own_label<'a>(page: &Page<'a>, n: NodeId) -> &'a str {
+    let title = page.snapshot().attr(n, "title").map(str::trim);
+    super::aria_label(page, n).or(title).unwrap_or("")
+}
+
 /// The concatenated text of `n`'s children, uncollapsed.
 pub(crate) fn content(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<String, HostError> {
     let snap = page.snapshot();
     let mut out = String::new();
     for c in snap.children(n) {
-        if Some(c) == walk.skip || (!walk.include_hidden && is_hidden_for_at(page, c)?) {
+        let skipped = walk.skip.filter(|s| s.node == c);
+        if skipped.is_some_and(|s| !s.own_label)
+            || (!walk.include_hidden && is_hidden_for_at(page, c)?)
+        {
             continue;
         }
         if !snap.is_element(c) {
@@ -59,7 +76,10 @@ pub(crate) fn content(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<String, 
         } else if snap.is_html(c, "br") {
             out.push(' ');
         } else {
-            let text = element_text(page, c, walk.child())?;
+            let text = match skipped {
+                Some(_) => String::from(own_label(page, c)),
+                None => element_text(page, c, walk.child())?,
+            };
             if is_inline_level(page.style(c, Pseudo::None)?.display) {
                 out.push_str(&text);
             } else {

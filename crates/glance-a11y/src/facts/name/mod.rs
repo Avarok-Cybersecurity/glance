@@ -22,7 +22,8 @@ use crate::host::HostError;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
-pub(crate) use content::{content, is_inline_level};
+pub(crate) use content::{Skip, content, is_inline_level};
+pub(crate) use controls::is_embedded_control;
 
 /// The flags of `accessibleText(el, options)` (both `false` for a plain name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,7 +54,7 @@ pub(crate) struct Walk {
     /// hidden `aria-labelledby` target).
     pub include_hidden: bool,
     /// The control a label is naming, skipped inside that label.
-    pub skip: Option<NodeId>,
+    pub skip: Option<Skip>,
 }
 
 impl Walk {
@@ -112,21 +113,20 @@ pub fn labelledby_text(page: &Page<'_>, n: NodeId) -> Result<String, HostError> 
     Ok(collapse_whitespace(&join_refs(page, &refs, walk)?))
 }
 
-/// The text of `label` naming `control`: its accessible text, with `control` skipped when it is
-/// an embedded value control (a labelled button keeps its name). Content
-/// hidden from assistive technology is included only when the label itself is not rendered
-/// (an `aria-hidden` label gives `""`, a `display:none` one its text).
+/// The text of `label`, with `skip` applied to the control it names. Content hidden from
+/// assistive technology is included only when the label itself is not rendered (an
+/// `aria-hidden` label gives `""`, a `display:none` one its text).
 pub(crate) fn label_text_for(
     page: &Page<'_>,
     label: NodeId,
-    control: NodeId,
+    skip: Option<Skip>,
 ) -> Result<String, HostError> {
     let walk = Walk {
         started: false,
         in_control: false,
         in_labelled_by: false,
         include_hidden: is_hidden_for_everyone(page, label)?,
-        skip: controls::is_embedded_control(page, control)?.then_some(control),
+        skip,
     };
     Ok(collapse_whitespace(&element_text(page, label, walk)?))
 }

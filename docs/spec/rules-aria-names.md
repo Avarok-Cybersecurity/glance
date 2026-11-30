@@ -32,7 +32,22 @@ Rules for roles that do not take their name from content omit `has-visible-text`
 ### Check `no-implicit-explicit-label` (none) — input and toggle field rules only
 When the element passes a name check but an HTML `<label>` is also associated with it (wrapping
 it, or `for=` its id), the result is **incomplete**: a label element does not name a non-form
-element, so a reviewer must confirm the names match. data: the role string (e.g. `"textbox"`).
+element, so a reviewer must confirm the names match. It is **not** incomplete (it passes) when the label
+text is part of the accessible name (observed, black-box:
+conformance/cases/aria-input-field-name/32-name-contains-label-text.html,
+33-wrapping-label-own-name.html, aria-toggle-field-name/32-name-contains-label-text.html):
+
+- the label text is the text of every associated label (explicit `for` labels and the wrapping
+  label, in tree order, labels hidden from assistive technology left out) joined with a space,
+  whitespace collapsed; inline children concatenate without a space as in a name;
+- inside its own label the control contributes only its `aria-label`, or else its `title`;
+  never its content, its value or its `aria-labelledby` (`<label>Vol <span role=textbox
+  aria-label=Vol>` gives "Vol Vol", so its name "Vol" does not contain it);
+- the comparison ignores case and is a substring test: label "Agree" passes a checkbox named
+  "Disagree"; labels "Name" then "Other" pass a name "Name Other" and not "Other Name";
+- empty label text passes.
+
+data: the role string (e.g. `"textbox"`).
 In a pass it is listed with the same data.
 
 ### Outcome
