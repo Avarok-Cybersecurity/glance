@@ -20,6 +20,9 @@ use crate::page::Page;
 use crate::snapshot::NodeId;
 use crate::style::Display;
 
+/// Side of a grid cell in CSS px; about twice the default 24px target spacing.
+const CELL: f64 = 64.0;
+
 /// One target: an element a pointer can activate.
 pub struct Target {
     pub node: NodeId,
@@ -149,7 +152,7 @@ fn build(page: &Page<'_>) -> Result<TargetIndex, HostError> {
         .map(|(i, t)| (t.node, i as u32))
         .collect();
     Ok(TargetIndex {
-        grid: Grid::new(&rects),
+        grid: Grid::new(&rects, CELL),
         uncovered: (0..items.len()).map(|_| OnceCell::new()).collect(),
         items,
         by_node,

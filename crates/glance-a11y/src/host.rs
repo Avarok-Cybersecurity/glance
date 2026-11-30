@@ -159,6 +159,10 @@ pub trait Host {
         scope: Option<NodeId>,
         out: &mut Vec<NodeId>,
     ) -> Result<(), HostError>;
+    /// Computed `content` of an element's `::before` or `::after` (never `Pseudo::None`): a
+    /// cheap test of whether the pseudo-element exists before its whole style row is read.
+    /// Added for color-contrast, which asks it of every element under each text.
+    fn pseudo_content(&mut self, node: NodeId, pseudo: Pseudo) -> Result<String, HostError>;
     /// Playback state of an `<audio>` or `<video>` element (after metadata preloading).
     fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
 }

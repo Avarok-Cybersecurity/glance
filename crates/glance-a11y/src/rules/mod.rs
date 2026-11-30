@@ -14,6 +14,7 @@ pub mod layout;
 pub mod lists_text;
 pub mod media;
 pub mod tables;
+pub mod visual;
 
 use crate::engine::rule::Rule;
 
@@ -88,4 +89,5 @@ pub const ALL: &[&Rule] = &[
     &tables::td_has_header::RULE,
     &tables::td_headers_attr::RULE,
     &tables::th_has_data_cells::RULE,
+    &visual::color_contrast::RULE,
 ];

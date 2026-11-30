@@ -34,7 +34,7 @@ pub const RULES: [RuleMeta; 71] = [
     RuleMeta { id: "blink", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "is-on-screen", group: Group::None }] },
     RuleMeta { id: "button-name", impact: Impact::Critical, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "button-has-visible-text", group: Group::Any }, CheckRef { id: "aria-label", group: Group::Any }, CheckRef { id: "aria-labelledby", group: Group::Any }, CheckRef { id: "non-empty-title", group: Group::Any }, CheckRef { id: "implicit-label", group: Group::Any }, CheckRef { id: "explicit-label", group: Group::Any }, CheckRef { id: "presentational-role", group: Group::Any }] },
     RuleMeta { id: "bypass", impact: Impact::Serious, page_level: true, top_window_only: false, implemented: true, checks: &[CheckRef { id: "internal-link-present", group: Group::Any }, CheckRef { id: "header-present", group: Group::Any }, CheckRef { id: "landmark", group: Group::Any }] },
-    RuleMeta { id: "color-contrast", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: false, checks: &[] },
+    RuleMeta { id: "color-contrast", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "color-contrast", group: Group::Any }] },
     RuleMeta { id: "css-orientation-lock", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "css-orientation-lock", group: Group::All }] },
     RuleMeta { id: "definition-list", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "structured-dlitems", group: Group::None }, CheckRef { id: "only-dlitems", group: Group::None }] },
     RuleMeta { id: "dlitem", impact: Impact::Serious, page_level: false, top_window_only: false, implemented: true, checks: &[CheckRef { id: "dlitem", group: Group::Any }] },
@@ -81,7 +81,7 @@ pub const RULES: [RuleMeta; 71] = [
 
 /// Every check used by an implemented rule, with its default options as JSON.
 #[rustfmt::skip]
-pub const CHECKS: [CheckMeta; 83] = [
+pub const CHECKS: [CheckMeta; 84] = [
     CheckMeta { id: "alt-space-value", default_options: "null" },
     CheckMeta { id: "aria-label", default_options: "null" },
     CheckMeta { id: "aria-labelledby", default_options: "null" },
@@ -154,6 +154,7 @@ pub const CHECKS: [CheckMeta; 83] = [
     CheckMeta { id: "unique-frame-title", default_options: "null" },
     CheckMeta { id: "valid-lang", default_options: "{\"attributes\":[\"lang\",\"xml:lang\"]}" },
     CheckMeta { id: "xml-lang-mismatch", default_options: "null" },
+    CheckMeta { id: "color-contrast", default_options: "{\"ignoreUnicode\":true,\"ignoreLength\":false,\"ignorePseudo\":false,\"boldValue\":700,\"boldTextPt\":14,\"largeTextPt\":18,\"contrastRatio\":{\"normal\":{\"expected\":4.5},\"large\":{\"expected\":3}},\"pseudoSizeThreshold\":0.25,\"shadowOutlineEmMax\":0.1,\"textStrokeEmMin\":0.03}" },
     CheckMeta { id: "css-orientation-lock", default_options: "{\"degreeThreshold\":2}" },
     CheckMeta { id: "focusable-content", default_options: "null" },
     CheckMeta { id: "focusable-element", default_options: "null" },

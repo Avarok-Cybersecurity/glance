@@ -6,6 +6,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::cell::OnceCell;
 
+use super::boxes::BoxIndex;
 use crate::host::HostError;
 use crate::snapshot::NodeId;
 
@@ -35,6 +36,9 @@ pub struct FactCache<'a> {
     pub(crate) block_text: Slots<crate::rules::layout::link_in_text_block::runs::Runs>,
     /// Visible positioned elements with their border boxes, in tree order.
     pub(crate) positioned: OnceCell<Vec<(NodeId, crate::host::Rect)>>,
+    pub(crate) boxes: OnceCell<BoxIndex>,
+    /// Elements a disabled widget names through `aria-labelledby` (color-contrast).
+    pub(crate) disabled_labels: OnceCell<alloc::collections::BTreeSet<NodeId>>,
     pub(crate) id_groups: OnceCell<super::id_refs::IdGroups<'a>>,
     pub(crate) referenced_ids: OnceCell<super::id_refs::RefSet<'a>>,
     pub(crate) modals: OnceCell<Vec<NodeId>>,
@@ -55,6 +59,8 @@ impl FactCache<'_> {
             targets: OnceCell::new(),
             block_text: slots(n),
             positioned: OnceCell::new(),
+            boxes: OnceCell::new(),
+            disabled_labels: OnceCell::new(),
             id_groups: OnceCell::new(),
             referenced_ids: OnceCell::new(),
             modals: OnceCell::new(),

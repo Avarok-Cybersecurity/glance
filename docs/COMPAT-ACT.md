@@ -13,6 +13,22 @@ inapplicable, a passed or inapplicable example not reported failed.
 | 047fe0 Document has heading for non-repeated content | failed-3 | failed | cantTell | yes |
 | 047fe0 Document has heading for non-repeated content | failed-4 | failed | passed | no |
 | 047fe0 Document has heading for non-repeated content | passed-9 | passed | inapplicable | yes |
+| 09o5cg Text has enhanced contrast | failed-1 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-2 | failed | cantTell | yes |
+| 09o5cg Text has enhanced contrast | failed-3 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-5 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-6 | failed | cantTell | yes |
+| 09o5cg Text has enhanced contrast | failed-7 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-8 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-9 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-10 | failed | cantTell | yes |
+| 09o5cg Text has enhanced contrast | failed-11 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-12 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | failed-13 | failed | passed | no |
+| 09o5cg Text has enhanced contrast | inapplicable-3 | inapplicable | cantTell | yes |
+| 09o5cg Text has enhanced contrast | inapplicable-4 | inapplicable | cantTell | yes |
+| 09o5cg Text has enhanced contrast | passed-2 | passed | cantTell | yes |
+| 09o5cg Text has enhanced contrast | passed-3 | passed | cantTell | yes |
 | 0ssw9k Scrollable content can be reached with sequential focus navigation | passed-3 | passed | inapplicable | yes |
 | 24afc2 Important letter spacing in style attributes is wide enough | inapplicable-1 | inapplicable | passed | yes |
 | 24afc2 Important letter spacing in style attributes is wide enough | inapplicable-5 | inapplicable | passed | yes |
@@ -101,6 +117,14 @@ inapplicable, a passed or inapplicable example not reported failed.
 | afb423 Audio element content is media alternative for text | inapplicable-1 | inapplicable | cantTell | yes |
 | afb423 Audio element content is media alternative for text | inapplicable-2 | inapplicable | cantTell | yes |
 | afb423 Audio element content is media alternative for text | passed-1 | passed | cantTell | yes |
+| afw4f7 Text has minimum contrast | failed-2 | failed | cantTell | yes |
+| afw4f7 Text has minimum contrast | failed-3 | failed | cantTell | yes |
+| afw4f7 Text has minimum contrast | failed-7 | failed | cantTell | yes |
+| afw4f7 Text has minimum contrast | inapplicable-3 | inapplicable | cantTell | yes |
+| afw4f7 Text has minimum contrast | inapplicable-4 | inapplicable | cantTell | yes |
+| afw4f7 Text has minimum contrast | passed-2 | passed | cantTell | yes |
+| afw4f7 Text has minimum contrast | passed-3 | passed | cantTell | yes |
+| afw4f7 Text has minimum contrast | passed-7 | passed | cantTell | yes |
 | akn7bn Iframe with interactive elements is not excluded from tab-order | inapplicable-1 | inapplicable | passed | yes |
 | akn7bn Iframe with interactive elements is not excluded from tab-order | inapplicable-4 | inapplicable | passed | yes |
 | akn7bn Iframe with interactive elements is not excluded from tab-order | inapplicable-6 | inapplicable | failed | no |

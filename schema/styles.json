@@ -27,6 +27,15 @@
     { "name": "outline-width", "field": "outline_width", "parse": "string" },
     { "name": "outline-color", "field": "outline_color", "parse": "string" },
     { "name": "font-style", "field": "font_style", "parse": "keyword", "enum": "FontStyle", "open": true, "keywords": ["normal", "italic", "oblique"] },
-    { "name": "font-family", "field": "font_family", "parse": "string" }
+    { "name": "font-family", "field": "font_family", "parse": "string" },
+    { "name": "text-shadow", "field": "text_shadow", "parse": "string" },
+    { "name": "-webkit-text-stroke-width", "field": "text_stroke_width", "parse": "string" },
+    { "name": "-webkit-text-stroke-color", "field": "text_stroke_color", "parse": "string" },
+    { "name": "z-index", "field": "z_index", "parse": "string" },
+    { "name": "float", "field": "float", "parse": "keyword", "enum": "Float", "open": true, "keywords": ["none", "left", "right"] },
+    { "name": "pointer-events", "field": "pointer_events", "parse": "keyword", "enum": "PointerEvents", "open": true, "keywords": ["auto", "none"] },
+    { "name": "content", "field": "content", "parse": "string" },
+    { "name": "width", "field": "width", "parse": "string" },
+    { "name": "height", "field": "height", "parse": "string" }
   ]
 }

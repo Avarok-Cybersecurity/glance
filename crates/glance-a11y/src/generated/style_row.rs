@@ -2,11 +2,11 @@
 
 use alloc::string::String;
 
-pub use super::style_enums::*;
+use super::style_keywords::*;
 use crate::style::{StyleParseError, parse_number};
 
 /// The properties of a StyleRow, in transfer order.
-pub const STYLE_PROPERTIES: [&str; 27] = [
+pub const STYLE_PROPERTIES: [&str; 36] = [
     "display",
     "visibility",
     "opacity",
@@ -34,6 +34,15 @@ pub const STYLE_PROPERTIES: [&str; 27] = [
     "outline-color",
     "font-style",
     "font-family",
+    "text-shadow",
+    "-webkit-text-stroke-width",
+    "-webkit-text-stroke-color",
+    "z-index",
+    "float",
+    "pointer-events",
+    "content",
+    "width",
+    "height",
 ];
 
 /// One element's (or pseudo-element's) computed values for the properties in schema/styles.json.
@@ -93,6 +102,24 @@ pub struct StyleRow {
     pub font_style: FontStyle,
     /// computed `font-family`
     pub font_family: String,
+    /// computed `text-shadow`
+    pub text_shadow: String,
+    /// computed `-webkit-text-stroke-width`
+    pub text_stroke_width: String,
+    /// computed `-webkit-text-stroke-color`
+    pub text_stroke_color: String,
+    /// computed `z-index`
+    pub z_index: String,
+    /// computed `float`
+    pub float: Float,
+    /// computed `pointer-events`
+    pub pointer_events: PointerEvents,
+    /// computed `content`
+    pub content: String,
+    /// computed `width`
+    pub width: String,
+    /// computed `height`
+    pub height: String,
 }
 
 impl StyleRow {
@@ -129,6 +156,15 @@ impl StyleRow {
             outline_color: String::from(values[24]),
             font_style: FontStyle::parse("font-style", values[25])?,
             font_family: String::from(values[26]),
+            text_shadow: String::from(values[27]),
+            text_stroke_width: String::from(values[28]),
+            text_stroke_color: String::from(values[29]),
+            z_index: String::from(values[30]),
+            float: Float::parse("float", values[31])?,
+            pointer_events: PointerEvents::parse("pointer-events", values[32])?,
+            content: String::from(values[33]),
+            width: String::from(values[34]),
+            height: String::from(values[35]),
         })
     }
 }

@@ -28,6 +28,12 @@ export class PageHost {
     return STYLE_PROPERTIES.map((name) => cs.getPropertyValue(name)).join(STYLE_SEPARATOR);
   }
 
+  pseudoContent(row: number, pseudo: number): string {
+    const p = PSEUDO[pseudo];
+    if (p === undefined || p === null) throw new Error(`glance host: not a pseudo-element ${pseudo}`);
+    return this.win.getComputedStyle(this.element(row), p).getPropertyValue('content');
+  }
+
   borderBox(row: number): number[] {
     const r = this.element(row).getBoundingClientRect();
     return [r.x, r.y, r.width, r.height];
@@ -45,11 +51,22 @@ export class PageHost {
     return Array.from(range.getClientRects()).flatMap((r) => [r.x, r.y, r.width, r.height]);
   }
 
+  /** The document's hit list with each open shadow root's own hits placed just above its host
+   * (the document alone sees only the host). */
   elementsFromPoint(x: number, y: number): number[] {
-    return this.win.document.elementsFromPoint(x, y).flatMap((el) => {
-      const row = this.rows.get(el);
-      return row === undefined ? [] : [row];
-    });
+    const out: number[] = [];
+    const seen = new Set<Element>();
+    const visit = (root: Document | ShadowRoot): void => {
+      for (const el of root.elementsFromPoint(x, y)) {
+        if (seen.has(el) || (root !== this.win.document && el.getRootNode() !== root)) continue;
+        seen.add(el);
+        if (el.shadowRoot !== null) visit(el.shadowRoot);
+        const row = this.rows.get(el);
+        if (row !== undefined) out.push(row);
+      }
+    };
+    visit(this.win.document);
+    return out;
   }
 
   scroll(row: number): number[] {

@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><title>t</title><style>body{margin:8px;font:16px/1.4 Arial;color:#000;background:#fff}</style></head><body>
+<div id="h1">light one</div>
+<div id="h2" style="background:linear-gradient(red,blue)"></div>
+<div id="h3"></div>
+<div id="h4"><b>bold light</b> and text</div>
+<script>
+const a=document.getElementById('h1').attachShadow({mode:'open'});a.innerHTML='<span class="label"><slot></slot></span>';
+const b=document.getElementById('h2').attachShadow({mode:'open'});b.innerHTML='<a href="#"><div><span>one</span><span style="color:#777">two</span></div></a>';
+const c=document.getElementById('h3').attachShadow({mode:'open'});c.innerHTML='<section style="background:linear-gradient(#eee,#ddd)"><div><a href="#"><div><span>x1</span><span class="cta">Discover more</span></div></a></div></section>';
+const d=document.getElementById('h4').attachShadow({mode:'open'});d.innerHTML='<p>shadow own <slot></slot></p>';
+</script></body></html>

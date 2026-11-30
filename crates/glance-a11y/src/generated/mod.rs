@@ -3,5 +3,5 @@
 
 pub mod rules_meta;
 pub mod snapshot_columns;
-pub mod style_enums;
+pub mod style_keywords;
 pub mod style_row;

@@ -33,6 +33,15 @@ pub fn style(pairs: &[(&str, &str)]) -> StyleRow {
         ("outline-color", "rgb(0, 0, 0)"),
         ("font-style", "normal"),
         ("font-family", "Arial"),
+        ("text-shadow", "none"),
+        ("-webkit-text-stroke-width", "0px"),
+        ("-webkit-text-stroke-color", "rgb(0, 0, 0)"),
+        ("z-index", "auto"),
+        ("float", "none"),
+        ("pointer-events", "auto"),
+        ("content", "normal"),
+        ("width", "100px"),
+        ("height", "20px"),
     ];
     let values: Vec<&str> = STYLE_PROPERTIES
         .iter()

@@ -29,4 +29,13 @@ export const STYLE_PROPERTIES: readonly string[] = [
   "outline-color",
   "font-style",
   "font-family",
+  "text-shadow",
+  "-webkit-text-stroke-width",
+  "-webkit-text-stroke-color",
+  "z-index",
+  "float",
+  "pointer-events",
+  "content",
+  "width",
+  "height",
 ];

@@ -47,7 +47,7 @@ fn the_grid_finds_overlapping_rects_only() {
         r(200.0, 200.0, 10.0, 10.0),
         r(5.0, 5.0, 300.0, 2.0),
     ];
-    let mut hits = Grid::new(&rects).query(&r(0.0, 0.0, 20.0, 20.0));
+    let mut hits = Grid::new(&rects, 64.0).query(&r(0.0, 0.0, 20.0, 20.0));
     hits.sort_unstable();
     assert_eq!(hits, [0, 2]);
 }

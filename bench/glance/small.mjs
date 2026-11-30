@@ -1,14 +1,14 @@
-// glance on the phase-0 small page: the page generator is copied from bench/phase0/small.mjs;
+// glance on the phase-0 small page (bench/pages.mjs smallPage);
 // it injects dist/glance.min.js with page.evaluate(source) and times inject and axe.run.
 //   node bench/glance/small.mjs   (after npm run build)
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { smallPage } from '../pages.mjs';
 
 const SOURCE = readFileSync(resolve(import.meta.dirname, '../../dist/glance.min.js'), 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const item = (i) => `<li><a href="#r${i}">Room ${i}</a> <button aria-label="Mute ${i}">x</button><span style="color:#777">note ${i}</span></li>`;
-const html = `<!doctype html><html lang="en"><head><title>t</title></head><body><header><nav><ul>${Array.from({ length: 40 }, (_, i) => item(i)).join('')}</ul></nav></header><main><h1>Chat</h1><form><label for=m>Message</label><input id=m><button>Send</button></form>${Array.from({ length: 40 }, (_, i) => `<p>Message <strong>${i}</strong> <a href="#">link</a></p>`).join('')}</main></body></html>`;
+const html = smallPage();
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 
 const b = await chromium.launch();

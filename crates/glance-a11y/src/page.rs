@@ -2,6 +2,7 @@
 //! so every host answer is fetched at most once per node per run.
 
 use alloc::boxed::Box;
+use alloc::string::String;
 use alloc::vec::Vec;
 use core::cell::{OnceCell, RefCell};
 
@@ -24,6 +25,7 @@ pub struct Page<'a> {
     snap: &'a Snapshot,
     host: RefCell<&'a mut dyn Host>,
     styles: [Slots<Box<StyleRow>>; 3],
+    pseudo_contents: [Slots<Box<str>>; 2],
     border_boxes: Slots<Rect>,
     client_rects: Slots<Box<[Rect]>>,
     text_rects: Slots<Box<[Rect]>>,
@@ -44,6 +46,7 @@ impl<'a> Page<'a> {
             snap,
             host: RefCell::new(host),
             styles: [slots(n), slots(n), slots(n)],
+            pseudo_contents: [slots(n), slots(n)],
             border_boxes: slots(n),
             client_rects: slots(n),
             text_rects: slots(n),
@@ -98,6 +101,24 @@ impl<'a> Page<'a> {
         let cell = &self.styles[pseudo.code() as usize][n.idx()];
         memo(cell, || {
             self.host.borrow_mut().styles(n, pseudo).map(Box::new)
+        })
+        .map(|b| &**b)
+    }
+
+    /// Computed `content` of an element's `::before` / `::after`.
+    pub fn pseudo_content(&self, n: NodeId, pseudo: Pseudo) -> Result<&str, HostError> {
+        let slot = match pseudo {
+            Pseudo::Before => 0,
+            Pseudo::After => 1,
+            Pseudo::None => {
+                return Err(HostError::new("pseudoContent", "not a pseudo-element"));
+            }
+        };
+        memo(&self.pseudo_contents[slot][n.idx()], || {
+            self.host
+                .borrow_mut()
+                .pseudo_content(n, pseudo)
+                .map(String::into_boxed_str)
         })
         .map(|b| &**b)
     }

@@ -176,3 +176,50 @@ impl FontStyle {
         }
     }
 }
+
+/// Values of Float (open list).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Float {
+    /// `none`
+    None,
+    /// `left`
+    Left,
+    /// `right`
+    Right,
+    /// any value this table does not list
+    Other,
+}
+
+impl Float {
+    /// Parses a computed value of `property`.
+    pub fn parse(_property: &'static str, v: &str) -> Result<Self, StyleParseError> {
+        match v {
+            "none" => Ok(Self::None),
+            "left" => Ok(Self::Left),
+            "right" => Ok(Self::Right),
+            _ => Ok(Self::Other),
+        }
+    }
+}
+
+/// Values of PointerEvents (open list).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PointerEvents {
+    /// `auto`
+    Auto,
+    /// `none`
+    None,
+    /// any value this table does not list
+    Other,
+}
+
+impl PointerEvents {
+    /// Parses a computed value of `property`.
+    pub fn parse(_property: &'static str, v: &str) -> Result<Self, StyleParseError> {
+        match v {
+            "auto" => Ok(Self::Auto),
+            "none" => Ok(Self::None),
+            _ => Ok(Self::Other),
+        }
+    }
+}

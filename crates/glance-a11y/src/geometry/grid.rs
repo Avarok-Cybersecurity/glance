@@ -4,12 +4,11 @@ use alloc::vec::Vec;
 
 use crate::host::Rect;
 
-/// Side of a cell in CSS px; about twice the default 24px target spacing.
-const CELL: f64 = 64.0;
 /// Bounds on the grid so a huge page cannot allocate without limit; far rects share edge cells.
 const MAX_CELLS: usize = 1 << 20;
 
 pub struct Grid {
+    cell: f64,
     min_x: f64,
     min_y: f64,
     cols: usize,
@@ -18,15 +17,17 @@ pub struct Grid {
 }
 
 impl Grid {
-    /// Indexes `rects` by position; item `i` is reported as `i`.
-    pub fn new(rects: &[Rect]) -> Self {
+    /// Indexes `rects` by position in square cells of side `cell` CSS px; item `i` is
+    /// reported as `i`.
+    pub fn new(rects: &[Rect], cell: f64) -> Self {
         let min_x = rects.iter().map(|r| r.x).fold(0.0, f64::min);
         let min_y = rects.iter().map(|r| r.y).fold(0.0, f64::min);
         let max_x = rects.iter().map(Rect::right).fold(1.0, f64::max);
         let max_y = rects.iter().map(Rect::bottom).fold(1.0, f64::max);
-        let cols = (libm::floor((max_x - min_x) / CELL) as usize + 1).clamp(1, 4096);
-        let rows = (libm::floor((max_y - min_y) / CELL) as usize + 1).clamp(1, MAX_CELLS / cols);
+        let cols = (libm::floor((max_x - min_x) / cell) as usize + 1).clamp(1, 4096);
+        let rows = (libm::floor((max_y - min_y) / cell) as usize + 1).clamp(1, MAX_CELLS / cols);
         let mut g = Self {
+            cell,
             min_x,
             min_y,
             cols,
@@ -45,7 +46,7 @@ impl Grid {
     }
 
     fn cell(&self, v: f64, min: f64, n: usize) -> usize {
-        let c = libm::floor((v - min) / CELL);
+        let c = libm::floor((v - min) / self.cell);
         if c <= 0.0 { 0 } else { (c as usize).min(n - 1) }
     }
 

@@ -24,6 +24,8 @@ pub struct Recording {
 pub struct ReplayHost {
     pub styles: BTreeMap<u32, StyleRow>,
     pub default_style: Option<StyleRow>,
+    /// The style of every `::before` / `::after`, when set.
+    pub pseudo_style: Option<StyleRow>,
     pub boxes: BTreeMap<u32, Rect>,
     /// Client rects of elements and text rects of text nodes, by row; a row not listed has no
     /// recorded answer.
@@ -37,6 +39,8 @@ pub struct ReplayHost {
     /// Hit tests: the topmost-first stack at a point is every listed (node, rect) containing
     /// it, in list order; `None` makes every hit test an error.
     pub paint: Option<Vec<(u32, Rect)>>,
+    /// How often a hit test was asked.
+    pub hit_calls: usize,
     pub sheets: Option<StyleSheets>,
     pub selections: BTreeMap<String, Vec<u32>>,
 }
@@ -52,6 +56,7 @@ impl ReplayHost {
         Self {
             styles: BTreeMap::new(),
             default_style: None,
+            pseudo_style: None,
             boxes: BTreeMap::new(),
             rects: BTreeMap::new(),
             viewport,
@@ -60,6 +65,7 @@ impl ReplayHost {
             scrolls: BTreeMap::new(),
             inline: BTreeMap::new(),
             paint: None,
+            hit_calls: 0,
             sheets: None,
             selections: BTreeMap::new(),
         }
@@ -99,7 +105,10 @@ impl Host for ReplayHost {
     fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError> {
         self.calls += 1;
         if pseudo != Pseudo::None {
-            return Err(missing("styles", node));
+            return self
+                .pseudo_style
+                .clone()
+                .ok_or_else(|| missing("styles", node));
         }
         self.styles
             .get(&node.0)
@@ -144,6 +153,7 @@ impl Host for ReplayHost {
         out: &mut Vec<NodeId>,
     ) -> Result<(), HostError> {
         self.calls += 1;
+        self.hit_calls += 1;
         let paint = self
             .paint
             .as_ref()
@@ -196,6 +206,12 @@ impl Host for ReplayHost {
             .ok_or_else(|| HostError::new("selectAll", format!("no answer for {selector}")))?;
         out.extend(rows.iter().map(|r| NodeId(*r)));
         Ok(())
+    }
+    fn pseudo_content(&mut self, node: NodeId, _: Pseudo) -> Result<String, HostError> {
+        self.calls += 1;
+        let row = self.pseudo_style.as_ref();
+        row.map(|r| r.content.clone())
+            .ok_or_else(|| missing("pseudoContent", node))
     }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         self.calls += 1;
