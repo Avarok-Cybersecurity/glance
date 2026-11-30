@@ -7,7 +7,7 @@ use glance_a11y::generated::snapshot_columns::NS_SVG;
 use glance_a11y::snapshot::NodeId;
 use serde_json::json;
 use support::replay::style;
-use support::rules::check_page;
+use support::rule_pages::check_page;
 use support::{Builder, ReplayHost};
 
 type Build = fn(&mut Builder, NodeId, &mut ReplayHost);
@@ -140,7 +140,7 @@ fn svg(
     role: &'static str,
     title: Option<&'static str>,
     in_g: bool,
-) -> (String, Vec<support::rules::Node>) {
+) -> (String, Vec<support::rule_pages::Node>) {
     check_page("svg-img-alt", move |b, body, _| {
         let s = b.el(Some(body), "svg", &[("role", role)]);
         b.ns(s, NS_SVG);

@@ -5,7 +5,7 @@ mod support;
 
 use serde_json::json;
 use support::replay::style;
-use support::rules::{Node, check_page};
+use support::rule_pages::{Node, check_page};
 
 /// `<tag attrs>` holding one element child per `(tag, role)`; `""` adds a text child `x`.
 fn parent_of(

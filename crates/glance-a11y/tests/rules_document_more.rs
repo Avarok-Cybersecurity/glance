@@ -7,7 +7,7 @@ use glance_a11y::generated::snapshot_columns::NS_SVG;
 use glance_a11y::rules::document::meta_refresh::redirect_delay;
 use serde_json::json;
 use support::replay::style;
-use support::rules::{Node, check_page, check_page_with, result, summary};
+use support::rule_pages::{Node, check_page, check_page_with, result, summary};
 use support::{Builder, ReplayHost};
 
 fn html_rule(rule: &str, attrs: &[(&str, &str)]) -> (String, Vec<Node>) {

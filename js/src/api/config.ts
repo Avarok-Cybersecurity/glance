@@ -8,6 +8,12 @@ import type { ResolvedMessages, SummaryHeaders } from './messages.js';
 import type { ReporterFn } from './reporter-types.js';
 
 /** Fields configure() may change on a built-in rule. */
+/** The run's `checks` option for one check (options-run.md). */
+export interface CheckOverride {
+  enabled?: boolean;
+  options?: unknown;
+}
+
 export interface RuleOverride {
   enabled?: boolean;
   impact?: Impact;
@@ -161,12 +167,14 @@ export class Config {
     };
   }
 
-  /** Settings the core needs for a built-in check: enabled flag and options. */
-  checkSettings(id: string): { enabled: boolean; options: unknown } {
-    const o = this.checks.get(id);
+  /** A check's enabled flag and options: rules.json, then configure(), then the run's own
+   * `checks` option. */
+  checkSettings(id: string, run: CheckOverride | undefined): { enabled: boolean; options: unknown } {
+    const conf = this.checks.get(id);
     const builtin = RULES_FILE.checks[id];
-    if (builtin === undefined && o === undefined) throw new Error(`glance: no check ${id}`);
-    const options = o !== undefined && 'options' in o ? o.options : (builtin?.options ?? null);
-    return { enabled: o?.enabled ?? true, options };
+    if (builtin === undefined && conf === undefined) throw new Error(`glance: no check ${id}`);
+    const o: CheckOverride = { ...conf, ...run };
+    const options = 'options' in o ? o.options : (builtin?.options ?? null);
+    return { enabled: o.enabled ?? true, options };
   }
 }

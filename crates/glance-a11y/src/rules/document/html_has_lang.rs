@@ -7,14 +7,10 @@
 
 use serde_json::{Value, json};
 
-use super::is_document_html;
+use super::applies;
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-
-fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
-    Ok(is_document_html(page, n))
-}
 
 fn attributes(options: &CheckOptions) -> Result<alloc::vec::Vec<&str>, CheckError> {
     let list = options.get("attributes").and_then(Value::as_array);

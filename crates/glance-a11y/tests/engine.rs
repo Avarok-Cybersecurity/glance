@@ -130,7 +130,9 @@ fn raw_rules_report_applicable_nodes_with_check_values() {
     let snap = b.build();
     let mut opts = RunOptions::for_rules(&["html-has-lang"]).unwrap();
     opts.rules[0].raw = true;
-    let out = glance_a11y::run(&snap, &mut ReplayHost::new(), &opts).unwrap();
+    // html-has-lang's applicability reads the root's visibility, so styles answer.
+    let mut host = ReplayHost::new().with_default_style();
+    let out = glance_a11y::run(&snap, &mut host, &opts).unwrap();
     let json: Value = serde_json::from_str(&out.to_json().unwrap()).unwrap();
     let rule = &json["rules"][0];
     assert_eq!(rule["passes"], serde_json::json!([]));
@@ -142,7 +144,7 @@ fn raw_rules_report_applicable_nodes_with_check_values() {
     assert_eq!(ev["checks"][0]["result"], true);
 
     opts.checks.get_mut("has-lang").unwrap().enabled = false;
-    let out = glance_a11y::run(&snap, &mut ReplayHost::new(), &opts).unwrap();
+    let out = glance_a11y::run(&snap, &mut host, &opts).unwrap();
     let json: Value = serde_json::from_str(&out.to_json().unwrap()).unwrap();
     assert_eq!(
         json["rules"][0]["evaluated"][0]["checks"],

@@ -128,18 +128,23 @@ fn inherited_presentation(page: &Page<'_>, n: NodeId) -> Result<Option<&'static 
 }
 
 /// The element's own role as rules that read the role table directly see it: a `role`
-/// attribute of several tokens gives no explicit role, and a `summary` is a button wherever it
-/// is (both observed).
+/// attribute of several tokens gives no explicit role, a DPUB role is ignored for the native
+/// one (`<img role=doc-noteref>` is an image, `<div role=doc-pagebreak>` has none), and a
+/// `summary` is a button wherever it is (all observed: nested-interactive cases 50-61,
+/// link-name cases 50-72).
 pub fn own_role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, HostError> {
     let snap = page.snapshot();
     let tokens = snap.attr(n, "role").map_or(0, |v| role_tokens(v).count());
-    if tokens == 1 {
+    let dpub = snap
+        .attr(n, "role")
+        .is_some_and(|v| v.trim().to_ascii_lowercase().starts_with("doc-"));
+    if tokens == 1 && !dpub {
         return role(page, n);
     }
     if snap.is_html(n, "summary") {
         return Ok(Some("button"));
     }
-    Ok(if tokens == 0 {
+    Ok(if tokens == 0 && !dpub {
         role(page, n)?
     } else {
         implicit_role(page, n)?

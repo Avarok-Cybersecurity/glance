@@ -11,6 +11,7 @@ pub mod images;
 pub mod labels;
 pub mod lang;
 pub mod name;
+pub mod owns;
 mod role_context;
 pub mod roles;
 pub mod tables;

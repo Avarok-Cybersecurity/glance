@@ -7,7 +7,7 @@ use glance_a11y::engine::rule::Tri;
 use glance_a11y::rules::frames::frame_focusable_content::{applies_in, frame_focusable_content};
 use glance_a11y::snapshot::NodeId;
 use serde_json::{Value, json};
-use support::rules::{check_page, check_page_with};
+use support::rule_pages::{check_page, check_page_with};
 use support::{Builder, ReplayHost, page, with_page};
 
 fn frame(b: &mut Builder, body: NodeId, attrs: &[(&str, &str)]) -> NodeId {

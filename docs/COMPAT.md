@@ -68,27 +68,27 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | Rule | Impact | Default | Status | Notes |
 |---|---|---|---|---|
 | `area-alt` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-allowed-attr` | critical | yes | planned |  |
-| `aria-braille-equivalent` | serious | yes | planned |  |
+| `aria-allowed-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-braille-equivalent` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-command-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-conditional-attr` | serious | yes | planned |  |
-| `aria-deprecated-role` | minor | yes | planned |  |
-| `aria-hidden-body` | critical | yes | planned |  |
-| `aria-hidden-focus` | serious | yes | planned |  |
+| `aria-conditional-attr` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-deprecated-role` | minor | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-hidden-body` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-hidden-focus` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-input-field-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-meter-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-progressbar-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-prohibited-attr` | serious | yes | planned |  |
-| `aria-required-attr` | critical | yes | planned |  |
-| `aria-required-children` | critical | yes | planned |  |
-| `aria-required-parent` | critical | yes | planned |  |
-| `aria-roledescription` | serious | no | planned |  |
-| `aria-roles` | critical | yes | planned |  |
+| `aria-prohibited-attr` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-required-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-required-children` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-required-parent` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-roledescription` | serious | no | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-roles` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-tab-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-toggle-field-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `aria-tooltip-name` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
-| `aria-valid-attr-value` | critical | yes | planned |  |
-| `aria-valid-attr` | critical | yes | planned |  |
+| `aria-valid-attr-value` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
+| `aria-valid-attr` | critical | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `audio-caption` | critical | no | **same** | differential suite: 100%; ACT cases not run yet |
 | `autocomplete-valid` | serious | yes | **same** | differential suite: 100%; ACT cases not run yet |
 | `avoid-inline-spacing` | serious | yes | planned |  |

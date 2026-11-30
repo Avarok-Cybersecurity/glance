@@ -4,7 +4,7 @@ mod support;
 
 use glance_a11y::snapshot::NodeId;
 use support::replay::style;
-use support::rules::check_page;
+use support::rule_pages::check_page;
 use support::{Builder, ReplayHost};
 
 const LONG: &str =

@@ -6,7 +6,7 @@
 
 use serde_json::json;
 
-use crate::aria::is_presentational_role;
+use crate::aria::{is_presentational_role, role_tokens};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Tri};
 use crate::facts::roles::{
     PresentationConflict, declared_presentation, presentation_conflict, role,
@@ -14,7 +14,18 @@ use crate::facts::roles::{
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
+/// A presentational role named in a fallback list (`role="none foo"`, `role="foo none"`) does
+/// not count (image-alt cases 37-39).
+fn in_fallback_list(page: &Page<'_>, n: NodeId) -> bool {
+    page.snapshot()
+        .attr(n, "role")
+        .is_some_and(|v| role_tokens(v).nth(1).is_some())
+}
+
 fn evaluate(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOutcome, CheckError> {
+    if in_fallback_list(page, n) {
+        return Ok(CheckOutcome::bare(Tri::False));
+    }
     let resolved = role(page, n)?;
     if let Some(r) = resolved.filter(|r| is_presentational_role(r)) {
         let snap = page.snapshot();

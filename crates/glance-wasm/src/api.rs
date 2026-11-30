@@ -1,6 +1,6 @@
 //! Bindings the API layer calls outside a rule run: aggregation of results evaluated in JS or
-//! merged across frames, selectors of chosen rows, and the hidden-element filter for rules
-//! whose checks run in JS (js/src/api/, js/src/frames/).
+//! merged across frames, selectors of chosen rows, the hidden-element filter for rules whose
+//! checks run in JS, and the hidden-frame filter (js/src/api/, js/src/frames/).
 
 use glance_a11y::facts::at::is_hidden_for_at;
 use glance_a11y::facts::visibility::is_hidden_for_everyone;
@@ -28,14 +28,12 @@ pub fn paths(snapshot_bytes: &[u8], flags: &str, rows: &[u32]) -> Result<String,
     glance_a11y::select::paths_json(&snap, flags, rows).map_err(|e| JsError::new(&e.message))
 }
 
-/// One byte per row: 1 when the row is hidden for everyone (a rule's `excludeHidden` filter),
-/// or with `screen_reader` hidden from assistive technology (frames whose content is not tested).
-#[wasm_bindgen]
-pub fn hidden(
+/// One byte per row, 1 when `fact` holds for it.
+fn flag_rows(
     snapshot_bytes: &[u8],
     rows: &[u32],
     host: &JsHost,
-    screen_reader: bool,
+    fact: fn(&Page<'_>, NodeId) -> Result<bool, glance_a11y::host::HostError>,
 ) -> Result<Vec<u8>, JsError> {
     let snap = snapshot(snapshot_bytes)?;
     let mut h = WasmHost(host);
@@ -47,15 +45,26 @@ pub fn hidden(
                     "hidden: row {r} is not in the snapshot"
                 )));
             }
-            let n = NodeId(r);
-            let hidden = if screen_reader {
-                is_hidden_for_at(&page, n)
-            } else {
-                is_hidden_for_everyone(&page, n)
-            };
-            hidden
+            fact(&page, NodeId(r))
                 .map(u8::from)
                 .map_err(|e| JsError::new(&e.to_string()))
         })
         .collect()
+}
+
+/// One byte per row: 1 when the row is hidden for everyone (a rule's `excludeHidden` filter).
+#[wasm_bindgen]
+pub fn hidden(snapshot_bytes: &[u8], rows: &[u32], host: &JsHost) -> Result<Vec<u8>, JsError> {
+    flag_rows(snapshot_bytes, rows, host, is_hidden_for_everyone)
+}
+
+/// One byte per row: 1 when the row is hidden from assistive technology (`aria-hidden`,
+/// `inert` or hidden for everyone): the frames a run skips (frames/15, frames/16).
+#[wasm_bindgen(js_name = hiddenForAt)]
+pub fn hidden_for_at(
+    snapshot_bytes: &[u8],
+    rows: &[u32],
+    host: &JsHost,
+) -> Result<Vec<u8>, JsError> {
+    flag_rows(snapshot_bytes, rows, host, is_hidden_for_at)
 }

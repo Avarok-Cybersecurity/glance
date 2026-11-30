@@ -7,7 +7,7 @@ use glance_a11y::facts::data_table::is_data_table;
 use glance_a11y::facts::tables::grid;
 use glance_a11y::snapshot::NodeId;
 use serde_json::json;
-use support::rules::check_page;
+use support::rule_pages::check_page;
 use support::{Builder, ReplayHost, page, with_page};
 
 /// One cell: tag, attributes, text.

@@ -7,7 +7,7 @@ use glance_a11y::snapshot::NodeId;
 use serde_json::json;
 use support::Builder;
 use support::replay::{rect, style};
-use support::rules::check_page;
+use support::rule_pages::check_page;
 
 #[test]
 fn marquee_is_on_screen() {

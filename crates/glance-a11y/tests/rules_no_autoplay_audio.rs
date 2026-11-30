@@ -4,7 +4,7 @@
 mod support;
 
 use glance_a11y::host::MediaState;
-use support::rules::{check_page, check_page_with};
+use support::rule_pages::{check_page, check_page_with};
 use support::{Builder, ReplayHost};
 
 fn audio(

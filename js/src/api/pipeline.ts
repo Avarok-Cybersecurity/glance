@@ -4,12 +4,12 @@ import { NO_INCLUDE } from '../collector/context.js';
 import { hostsInFocusOrder, splitContext, type SplitContext } from '../frames/context.js';
 import type { FrameComms } from '../frames/comms.js';
 import { localPass, type LocalResult, type PathFlags } from '../frames/local.js';
-import type { Config, EffectiveRule } from './config.js';
+import type { CheckOverride, Config, EffectiveRule } from './config.js';
 import type { Engine } from './core-types.js';
 import type { ExternalApis } from './external-apis.js';
 import { evaluateJsRules } from './js-rules.js';
 import { preload, preloadPlan } from './preload.js';
-import { normalizeRunOptions, selectRules, type RunOptions } from './options.js';
+import { normalizeRunOptions, runCheckOverrides, selectRules, type RunOptions } from './options.js';
 import type { Reporters } from './reporters.js';
 import type { Environment, RawRule, ReporterFn } from './reporter-types.js';
 import type { PhaseTimer } from './timer.js';
@@ -28,6 +28,8 @@ export interface Prepared {
   split: SplitContext;
   options: RunOptions;
   rules: EffectiveRule[];
+  /** The run's `checks` option, by check id. */
+  checks: ReadonlyMap<string, CheckOverride>;
   /** The run started in this window (false when a parent asked this frame to run). */
   initiator: boolean;
   /** Every frame hosting this window is in the focus order (the frame context's `focusable`). */
@@ -45,7 +47,8 @@ export function prepare(rt: Runtime, context: unknown, options: RunOptions, inFr
   const rules = selectRules(normalized, registry);
   try {
     const split = splitContext(context, rt.win.document);
-    return { split, options: normalized, rules, initiator: !inFrame, inFocusOrder: inFrame ? hostsInFocusOrder(context) : true };
+    const checks = runCheckOverrides(normalized.checks);
+    return { split, options: normalized, rules, checks, initiator: !inFrame, inFocusOrder: inFrame ? hostsInFocusOrder(context) : true };
   } catch (e) {
     if (inFrame && e instanceof Error && e.message === NO_INCLUDE) throw new Error(FRAME_NO_INCLUDE);
     throw e;
@@ -83,12 +86,13 @@ export async function local(rt: Runtime, prep: Prepared, timer: PhaseTimer, flag
     config: rt.config,
     engine: rt.engine,
     jsRules: (pass, rules, coreEvaluated, page) =>
-      evaluateJsRules({ config: rt.config, engine: rt.engine(), page, coreEvaluated }, pass, rules),
+      evaluateJsRules({ config: rt.config, engine: rt.engine(), page, coreEvaluated, checks: prep.checks }, pass, rules),
   }, {
     split: prep.split,
     initiator: prep.initiator,
     inFocusOrder: prep.inFocusOrder,
     rules: prep.rules,
+    checks: prep.checks,
     flags,
     elementRef,
     iframes: prep.options.iframes !== false,

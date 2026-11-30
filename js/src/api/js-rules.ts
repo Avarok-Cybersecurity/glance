@@ -3,7 +3,7 @@
 // checks, over the nodes the core found the rule applies to. Values are classified when the
 // partial results are finished, by the core's own aggregation.
 import { querySelectorAll } from '../utils/selector.js';
-import type { Config, EffectiveRule } from './config.js';
+import type { CheckOverride, Config, EffectiveRule } from './config.js';
 import type { CoreEvaluated, Engine } from './core-types.js';
 import { evaluateJsCheck } from './js-checks.js';
 import type { CollectedPass } from '../frames/local.js';
@@ -16,6 +16,8 @@ export interface JsRuleDeps {
   page: boolean;
   /** Raw values the core computed for built-in rules evaluated here (CoreRule.evaluated). */
   coreEvaluated: ReadonlyMap<string, CoreEvaluated[]>;
+  /** The run's `checks` option, by check id. */
+  checks: ReadonlyMap<string, CheckOverride>;
 }
 
 class RuleFailure extends Error {
@@ -37,7 +39,7 @@ function candidates(deps: JsRuleDeps, pass: CollectedPass, rule: EffectiveRule):
   const ctx = pass.collected.tables.nodes.ctx;
   let rows = querySelectorAll(tree.root, custom.selector).map((v) => v.row).filter((r) => ctx[r] === 1);
   if (custom.excludeHidden && rows.length > 0) {
-    const hidden = deps.engine.hidden(pass.packed, Uint32Array.from(rows), pass.host, false);
+    const hidden = deps.engine.hidden(pass.packed, Uint32Array.from(rows), pass.host);
     rows = rows.filter((_, i) => hidden[i] === 0);
   }
   const matches = custom.matches;
@@ -61,7 +63,8 @@ async function nodeChecks(
   const vnode = pass.tree().byRow.get(row);
   if (vnode === undefined) throw new Error(`glance: row ${row} has no virtual node`);
   for (const ref of rule.checks) {
-    const conf = deps.config.checks.get(ref.id);
+    const own = deps.config.checks.get(ref.id);
+    const conf = own === undefined && !deps.checks.has(ref.id) ? undefined : { ...own, ...deps.checks.get(ref.id) };
     if (conf?.enabled === false) continue;
     if (!deps.config.isJsCheck(ref.id)) {
       const k = core?.checks.find((c) => c.id === ref.id);
