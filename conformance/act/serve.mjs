@@ -7,13 +7,17 @@ import { HELD, navigatesAway, watchFailedFrames } from '../hold-navigation.mjs';
 import { testAsset } from './fetch.mjs';
 
 const ORIGIN = 'http://act.test';
-const DOC_TYPES = { html: 'text/html', svg: 'image/svg+xml', xml: 'application/xml', xhtml: 'application/xhtml+xml' };
+// The case code and the ACT test assets are UTF-8; without a charset the browser decodes text
+// as windows-1252 (HTML, CSS, plain text), so every textual type names it.
+const UTF8 = '; charset=utf-8';
+const DOC_TYPES = { html: `text/html${UTF8}`, svg: `image/svg+xml${UTF8}`, xml: `application/xml${UTF8}`, xhtml: `application/xhtml+xml${UTF8}` };
 const ASSET_TYPES = {
-  '.html': 'text/html', '.htm': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
-  '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.vtt': 'text/vtt', '.txt': 'text/plain', '.xml': 'application/xml',
-  '.pdf': 'application/pdf', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
+  '.html': `text/html${UTF8}`, '.htm': `text/html${UTF8}`, '.css': `text/css${UTF8}`, '.js': `text/javascript${UTF8}`,
+  '.json': `application/json${UTF8}`, '.svg': `image/svg+xml${UTF8}`, '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp4': 'video/mp4',
+  '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.vtt': `text/vtt${UTF8}`,
+  '.txt': `text/plain${UTF8}`, '.xml': `application/xml${UTF8}`, '.pdf': 'application/pdf', '.woff': 'font/woff',
+  '.woff2': 'font/woff2', '.ttf': 'font/ttf',
 };
 const ASSET_HOSTS = new Set(['act.test', 'act-rules.github.io', 'www.w3.org']);
 
