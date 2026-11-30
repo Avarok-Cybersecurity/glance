@@ -3,40 +3,14 @@
 
 mod support;
 
-use glance_a11y::RunOptions;
 use glance_a11y::host::ScrollBox;
 use glance_a11y::snapshot::{NodeId, Snapshot};
 use serde_json::{Value, json};
+use support::contrast::{contrast_host, one_p, run};
 use support::replay::{rect, style};
 use support::{ReplayHost, page};
 
 const UNDEFINED: &str = "$glance:undefined";
-
-fn run(snap: &Snapshot, host: &mut ReplayHost) -> Value {
-    let opts = RunOptions::for_rules(&["color-contrast"]).unwrap();
-    let out = glance_a11y::run(snap, host, &opts).unwrap();
-    serde_json::from_str::<Value>(&out.to_json().unwrap()).unwrap()["rules"][0].clone()
-}
-
-/// The default test style, with pseudo-elements that generate nothing.
-fn contrast_host() -> ReplayHost {
-    let mut host = ReplayHost::new().with_default_style();
-    host.pseudo_style = Some(style(&[("content", "none")]));
-    host.styles.insert(1, style(&[("display", "none")]));
-    host
-}
-
-/// `<body><p>Some text</p></body>`, the paragraph's text box at (8, 8, 80, 18).
-fn one_p() -> (Snapshot, NodeId, ReplayHost) {
-    let (mut b, body) = page(Some("en"));
-    let p = b.el(Some(body), "p", &[]);
-    let t = b.text(p, "Some text");
-    let mut host = contrast_host();
-    host.rects.insert(t.0, vec![rect(8.0, 8.0, 80.0, 18.0)]);
-    host.boxes.insert(0, rect(0.0, 0.0, 1280.0, 900.0));
-    host.boxes.insert(2, rect(0.0, 0.0, 1280.0, 900.0));
-    (b.build(), p, host)
-}
 
 fn data(r: &Value, group: &str) -> Value {
     r[group][0]["any"][0]["data"].clone()
@@ -228,20 +202,4 @@ fn text_scrolled_up_inside_a_scroller_is_still_tested() {
     };
     host.scrolls.insert(scroller.0, back);
     assert_ne!(run(&snap, &mut host)["result"], "inapplicable");
-}
-
-#[test]
-fn only_a_tiny_box_hidden_on_both_axes_hides_its_text() {
-    for (x, y, want) in [
-        ("hidden", "hidden", false),
-        ("hidden", "auto", true),
-        ("clip", "clip", true),
-    ] {
-        let (snap, p, mut host) = one_p();
-        host.styles
-            .insert(p.0, style(&[("overflow-x", x), ("overflow-y", y)]));
-        host.boxes.insert(p.0, rect(8.0, 8.0, 1.0, 18.0));
-        let r = run(&snap, &mut host);
-        assert_eq!(r["result"] != "inapplicable", want, "overflow {x} {y}");
-    }
 }
