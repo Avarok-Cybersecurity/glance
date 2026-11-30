@@ -144,6 +144,26 @@ const MATRIX: &[(&str, Setup, [bool; 3])] = &[
         [false, true, true],
     ),
     (
+        "inside a 1.9px-wide overflow:hidden box",
+        |b, body, h| narrow(b, body, h, ("hidden", "hidden"), 1.9),
+        [false, true, false],
+    ),
+    (
+        "inside a 2px-wide overflow:hidden box",
+        |b, body, h| narrow(b, body, h, ("hidden", "hidden"), 2.0),
+        [false, true, true],
+    ),
+    (
+        "inside a 1px-wide overflow:clip box",
+        |b, body, h| narrow(b, body, h, ("clip", "clip"), 1.0),
+        [false, true, true],
+    ),
+    (
+        "inside a 1px-wide box hidden on x only",
+        |b, body, h| narrow(b, body, h, ("hidden", "auto"), 1.0),
+        [false, true, true],
+    ),
+    (
         "area of a displayed image map",
         |b, body, h| {
             let map = b.el(Some(body), "map", &[("name", "m")]);
@@ -175,6 +195,22 @@ const MATRIX: &[(&str, Setup, [bool; 3])] = &[
         [false, true, true],
     ),
 ];
+
+/// A span inside a `w`px-wide, 20px-high div with overflow `(x, y)`.
+fn narrow(
+    b: &mut Builder,
+    body: NodeId,
+    h: &mut ReplayHost,
+    (x, y): (&'static str, &'static str),
+    w: f64,
+) -> NodeId {
+    let d = b.el(Some(body), "div", &[]);
+    styled(h, d, &[("overflow-x", x), ("overflow-y", y)]);
+    h.boxes.insert(d.0, rect(8.0, 8.0, w, 20.0));
+    let s = span(b, d, &[]);
+    h.boxes.insert(s.0, rect(8.0, 8.0, 40.0, 18.0));
+    s
+}
 
 #[test]
 fn observed_matrix() {
