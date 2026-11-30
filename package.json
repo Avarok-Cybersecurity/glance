@@ -19,7 +19,7 @@
     "check:lines": "node scripts/check-lines.mjs"
   },
   "devDependencies": {
-    "@types/node": "22.19.1",
+    "@types/node": "22.20.5",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "playwright": "1.65.1",
