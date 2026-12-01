@@ -17,6 +17,8 @@ export interface CoreOptions {
   xpath: boolean;
   absolutePaths: boolean;
   resultTypes: string[] | null;
+  /** Fast mode (options-run.md `fast`): rules may make the trades docs/COMPAT.md lists. */
+  fast: boolean;
 }
 
 export interface CoreRelated {

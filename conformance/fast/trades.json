@@ -1,0 +1,4 @@
+{
+  "$comment": "Every trade fast mode (the `fast` run option) makes: an id, the rules it touches and what it gives up. The only list of trades: scripts/gen-fast.mjs renders it into docs/COMPAT.md, README.md and docs/spec/options-run.md, and conformance/fast/run.mjs fails a rule that differs between fast and exact mode unless a trade here lists it. A trade may only miss findings or report them as incomplete, never add a violation.",
+  "trades": []
+}

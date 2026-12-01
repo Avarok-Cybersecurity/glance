@@ -55,6 +55,14 @@ export class Outputs {
   }
 }
 
+/** `text` with what lies between the `begin` and `end` marker lines replaced by `body`. */
+export function between(text, begin, end, body, file) {
+  const i = text.indexOf(begin);
+  const j = text.indexOf(end);
+  if (i < 0 || j < i) throw new Error(`${file}: markers missing: ${begin}`);
+  return `${text.slice(0, i + begin.length)}\n${body}\n${text.slice(j)}`;
+}
+
 export const snake = (s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`).replace(/-/g, '_');
 export const pascal = (s) =>
   s.replace(/(^|[-_])([a-z])/g, (_, __, c) => c.toUpperCase()).replace(/[-_]/g, '');

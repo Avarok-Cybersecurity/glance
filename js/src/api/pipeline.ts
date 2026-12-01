@@ -10,7 +10,7 @@ import type { Engine } from './core-types.js';
 import type { ExternalApis } from './external-apis.js';
 import { evaluateJsRules } from './js-rules.js';
 import { preload, preloadPlan } from './preload.js';
-import { normalizeRunOptions, runCheckOverrides, selectRules, type RunOptions } from './options.js';
+import { fastMode, normalizeRunOptions, runCheckOverrides, selectRules, type RunOptions } from './options.js';
 import type { Reporters } from './reporters.js';
 import type { Environment, RawRule, ReporterFn } from './reporter-types.js';
 import type { PhaseTimer } from './timer.js';
@@ -102,6 +102,7 @@ export async function local(rt: Runtime, prep: Prepared, timer: PhaseTimer, flag
     flags,
     elementRef,
     iframes: prep.options.iframes !== false,
+    fast: fastMode(prep.options),
   }, timer);
 }
 
