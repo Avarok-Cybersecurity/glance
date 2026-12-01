@@ -1,20 +1,23 @@
 //! The text around a link: its block's own inline content, cut into runs at every in-flow
 //! block-level child (a `<div>` between two stretches of inline text starts a new run; only
-//! the link's run counts, observed; so does a `<br>`). Each run is split in two. Widget side: all text (hidden
+//! the link's run counts, observed; so does a `<br>`), unless that child is inside a widget: a
+//! block-level `<span>` or a `<br>` inside a link or button cuts nothing. Each run is split in two. Widget side: all text (hidden
 //! text too) inside a widget, composite or link role element that is inline-level, visible on
 //! screen and whose block is this block; a button's text weighs with the links, a tooltip's
 //! does not. Other side: rendered, on-screen (not transparent) text outside such widgets and outside block-level
-//! descendants. Each side is concatenated, white space collapsed and trimmed, and counted in
+//! descendants, white space alone in an element included (`abc<span> </span>def` is seven
+//! characters), and so is the text of an element with `content-visibility: hidden`: only the
+//! text's element must be on screen (observed). Each side is concatenated, white space collapsed and trimmed, and counted in
 //! characters.
 
-use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::block_of;
 use crate::facts::cache::memo;
 use crate::facts::targets::{inline_level, is_widget};
-use crate::facts::text_boxes::{descendants, rendered_text_nodes};
+use crate::facts::text_boxes::descendants;
 use crate::facts::visibility::is_visible_on_screen;
 use crate::host::{HostError, Pseudo};
 use crate::page::Page;
@@ -60,8 +63,8 @@ fn nearest_widget(page: &Page<'_>, t: NodeId, block: NodeId) -> Result<Option<No
     Ok(None)
 }
 
-/// The text node's element is on screen: transparent (`opacity: 0`) text does not count
-/// (observed: #lt-opacity).
+/// The text node's element is on screen: hidden or transparent (`opacity: 0`) text does not
+/// count (observed: #lt-opacity).
 fn shows(page: &Page<'_>, t: NodeId) -> Result<bool, HostError> {
     match page.snapshot().parent(t) {
         Some(p) => is_visible_on_screen(page, p),
@@ -71,12 +74,13 @@ fn shows(page: &Page<'_>, t: NodeId) -> Result<bool, HostError> {
 
 fn compute(page: &Page<'_>, block: NodeId) -> Result<Runs, HostError> {
     let snap = page.snapshot();
-    let rendered: BTreeSet<NodeId> = rendered_text_nodes(page, block)?.into_iter().collect();
     let mut sides: Vec<(String, String)> = alloc::vec![(String::new(), String::new())];
     let mut run_of = BTreeMap::new();
     for d in descendants(page, block) {
         if snap.is_element(d) {
-            if breaks_run(page, d, block)? {
+            // Nothing inside a widget cuts the run, whether it weighs or not (observed).
+            let inside_widget = nearest_widget(page, d, block)?.is_some();
+            if !inside_widget && breaks_run(page, d, block)? {
                 sides.push((String::new(), String::new()));
             } else if is_widget(page, d)? && weighs(page, d, block)? {
                 run_of.insert(d, sides.len() - 1);
@@ -86,10 +90,7 @@ fn compute(page: &Page<'_>, block: NodeId) -> Result<Runs, HostError> {
         let run = sides.last_mut().expect("one run at least");
         match nearest_widget(page, d, block)? {
             Some(w) if run_of.contains_key(&w) => run.1.push_str(snap.text(d)),
-            None if rendered.contains(&d)
-                && shows(page, d)?
-                && block_of(page, d)? == Some(block) =>
-            {
+            None if shows(page, d)? && block_of(page, d)? == Some(block) => {
                 run.0.push_str(snap.text(d));
             }
             _ => {}
