@@ -12,7 +12,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { WORKLOADS } from '../pages.mjs';
 import { ATTEMPTS, LOAD_MAX, REPS, ROOT, SOURCES, load1, machineFields, outFile, quiet, requiredEnv } from './env.mjs';
-import { CITADEL_TAGS, ENGINES, commonRules, median, runInPage, sample, summarise } from './measure.mjs';
+import { CITADEL_TAGS, ENGINES, commonRules, median, runInPage, runOptions, sample, summarise } from './measure.mjs';
 import { openWorkload } from './open.mjs';
 
 const { harDir, model } = requiredEnv();
@@ -35,7 +35,7 @@ async function tracePlan(id) {
   await page.evaluate(FLOOR);
   await page.evaluate(() => window.__glanceFloor.trace());
   await page.evaluate(SOURCES.glance);
-  await page.evaluate(runInPage, { config: 'common', tags: CITADEL_TAGS, common: COMMON });
+  await page.evaluate(runInPage, { options: runOptions('common', { tags: CITADEL_TAGS, common: COMMON, all: [] }) });
   const plan = await page.evaluate(() => window.__glanceFloor.plan());
   await context.close();
   return plan;
