@@ -33,11 +33,31 @@ test('manifest and installCommand are the optional keys', () => {
   assert.doesNotThrow(() => validateRefresh({ ...refresh(), installCommand: 'make install' }));
 });
 
-test('a stat needs exactly one of value and from', () => {
+test('a stat needs exactly one of value, from and whole', () => {
   const both = refresh();
   both.stats[2].from = refresh().stats[0].from;
-  fails(both, /stats\[2\]: needs exactly one of value and from/);
-  fails(without('stats[2].value'), /stats\[2\]: needs exactly one of value and from/);
+  fails(both, /stats\[2\]: needs exactly one of value, from and whole/);
+  fails(without('stats[2].value'), /stats\[2\]: needs exactly one of value, from and whole/);
+});
+
+const wholeStat = () => ({
+  label: 'faster', sub: '{ours} vs {theirs} ms',
+  whole: { charts: 'bench/charts.json', module: 'bench/whole/chart.mjs', workload: 'wiki-ww2', ours: { config: 'common', engine: 'glance' },
+    theirs: { config: 'common', engine: 'axe-core' }, metric: 'run_ms.median', better: 'lower' },
+});
+
+test('a whole stat validates, with unmeasured optional, and is checked key by key', () => {
+  const r = refresh();
+  r.stats[2] = wholeStat();
+  assert.doesNotThrow(() => validateRefresh(r));
+  r.stats[2].whole.unmeasured = 'measured at launch';
+  assert.doesNotThrow(() => validateRefresh(r));
+  delete r.stats[2].whole.module;
+  r.stats[2].whole.ours.mode = 'x';
+  fails(r, /stats\[2\]\.whole\.module: required\n  stats\[2\]\.whole\.ours\.mode: unknown key/);
+  const two = refresh();
+  two.stats[2] = { ...wholeStat(), value: '1' };
+  fails(two, /stats\[2\]: needs exactly one of value, from and whole/);
 });
 
 test('every failure is reported, each with its path', () => {

@@ -34,10 +34,11 @@ export function authorX(identity) {
 /**
  * `config` is geoharness.toml, `refresh` the validated refresh.toml, `pkg` the manifest facts
  * (readManifest), `layout` theme.css, `faces` the font faces (lib/fonts.mjs) and `data` the text
- * of every benchmark file refresh.toml names, by path. `addon` is the add-on's checked result
+ * of every benchmark file refresh.toml names, by path, and `modules` each whole-run stat's
+ * cells() module by path (lib/bench.mjs). `addon` is the add-on's checked result
  * (lib/addon.mjs), NO_ADDON when refresh.toml names none.
  */
-export function makeSite({ config, refresh, pkg, layout, faces, data, addon }) {
+export function makeSite({ config, refresh, pkg, layout, faces, data, modules, addon }) {
   checkHomepage(pkg, config.site.origin);
   const repoUrl = repoWebUrl(pkg.repository);
   const registry = registryLinks(pkg);
@@ -64,7 +65,7 @@ export function makeSite({ config, refresh, pkg, layout, faces, data, addon }) {
     docsDescription: fillTemplate(refresh.docsDescription, text, 'docsDescription'),
     install: installCommand(pkg, refresh.installCommand),
     hero: { ...refresh.hero, actions: links(refresh.hero.actions, 'hero.actions') },
-    stats: refresh.stats.map((s, i) => deriveStat(s, data, `refresh.toml stats[${i}]`)),
+    stats: refresh.stats.map((s, i) => deriveStat(s, data, `refresh.toml stats[${i}]`, modules)),
     chart,
     homeCards: refresh.homeCards,
     // The browser chrome matches the page background of each scheme.

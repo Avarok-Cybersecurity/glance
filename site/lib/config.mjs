@@ -29,6 +29,14 @@ const link = { label: string, href: string };
 
 // One selection of benchmark records (lib/bench.mjs): file, grouping key, filter and metric.
 const selection = { file: repoFile, key: string, where: scalars, metric: string };
+// One whole-run speed-up (lib/bench.mjs deriveWhole): the charts file whose inputs are read, the
+// module whose cells() counts them, a workload, two (configuration, engine) cells, a dotted
+// metric path, and the text shown while the `ours` cell has no line.
+const cell = { table: { config: string, engine: string } };
+const wholeSelection = {
+  charts: repoFile, module: repoFile, workload: string, ours: cell, theirs: cell, metric: string,
+  better: oneOf('higher', 'lower'), unmeasured: optional(string),
+};
 
 const SCHEMA = {
   manifest: optional(string),
@@ -44,7 +52,8 @@ const SCHEMA = {
   stats: list({
     label: string, sub: string, value: optional(string),
     from: { optional: true, table: { ...selection, ours: string, theirs: string, better: oneOf('higher', 'lower') } },
-  }, 3, 3, (s) => ((s.value === undefined) === (s.from === undefined) ? 'needs exactly one of value and from' : undefined)),
+    whole: { optional: true, table: wholeSelection },
+  }, 3, 3, (s) => ([s.value, s.from, s.whole].filter((x) => x !== undefined).length === 1 ? undefined : 'needs exactly one of value, from and whole')),
   bench: table({ ...selection, title: string, caption: string, unit: string, rows: list({ match: string, label: string, ours: boolean }, 2, 12) }),
   homeCards: strings,
   nav: list(link, 1, Infinity),

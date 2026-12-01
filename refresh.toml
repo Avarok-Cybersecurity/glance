@@ -47,32 +47,48 @@ migration = [
   "const results = await page.evaluate(() => axe.run());",
 ]
 
-# Facts only. The speed-up cards come with the phase 5 benchmarks:
-# <!-- BENCH: filled in phase 5 -->
+# The speed-up cards read the whole-run results through bench/charts.json and the repository's own
+# bench/whole/chart.mjs cells(), so they count the same lines as the README and the charts. The
+# headline is exact mode under `common` (the same rules in both engines); fast mode has its own card.
+[[stats]]
+label = "faster axe.run than axe-core, same rules"
+sub = "{ours} vs {theirs} ms on the Wikipedia page, exact mode"
+[stats.whole]
+charts = "bench/charts.json"
+module = "bench/whole/chart.mjs"
+workload = "wiki-ww2"
+ours = { config = "common", engine = "glance" }
+theirs = { config = "common", engine = "axe-core" }
+metric = "run_ms.median"
+better = "lower"
+
+[[stats]]
+label = "faster in fast mode (may report incomplete)"
+sub = "{ours} vs {theirs} ms on the Wikipedia page, fast mode"
+[stats.whole]
+charts = "bench/charts.json"
+module = "bench/whole/chart.mjs"
+workload = "wiki-ww2"
+ours = { config = "common-fast", engine = "glance" }
+theirs = { config = "common", engine = "axe-core" }
+metric = "run_ms.median"
+better = "lower"
+unmeasured = "fast mode is measured with the launch benchmarks"
+
 [[stats]]
 label = "axe-core interface"
 sub = "window.axe, same options, same results object"
 value = "4.14.1"
 
-[[stats]]
-label = "of the page per run"
-sub = "DOM, styles and layout read into one snapshot"
-value = "1 walk"
-
-[[stats]]
-label = "rule engine"
-sub = "a no_std core, embedded in one script"
-value = "Rust"
-
-# The in-browser measurement the live comparison is gated on (bench/browser/run.mjs, the same
-# harness the site's demo runs). <!-- BENCH: filled in phase 5 --> for the README's own table.
+# A separate measurement, not the headline: warm axe.run with each engine in its own iframe under
+# the site's CSP (bench/browser/run.mjs, the harness the live demo runs).
 [bench]
 file = "bench/browser/results/chromium.jsonl"
 key = "engine"
 where = { page = "large", phase = "warm" }
 metric = "ms"
-title = "Warm axe.run, large documentation page, Chromium"
-caption = "Median of {runs} warm runs per engine on an {cpu} in Chromium {chromium}, same rules, each engine in its own iframe, one at a time. Raw data is committed; the chart is generated from it."
+title = "A separate measurement: warm axe.run in an iframe, large documentation page, Chromium"
+caption = "Not the headline numbers above: median of {runs} warm runs per engine on an {cpu} in Chromium {chromium}, same rules, each engine in its own iframe, one at a time, as the live demo runs them. Raw data is committed; the chart is generated from it."
 unit = "milliseconds per run, lower is better"
 rows = [
   { match = "glance", label = "glance 0.1.0", ours = true },

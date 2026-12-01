@@ -52,7 +52,8 @@ const recordsOf = (files, sel, where) => {
  * lower is better), shown as "5.2×", and fills `{ours}`/`{theirs}` in the sub-line; without
  * `from`, `value` is shown as written (for facts no data file holds).
  */
-export function deriveStat(spec, files, where) {
+export function deriveStat(spec, files, where, modules) {
+  if (spec.whole !== undefined) return deriveWhole(spec, files, where, modules);
   if (spec.from === undefined) return { value: spec.value, label: spec.label, sub: spec.sub };
   const sel = spec.from;
   const records = recordsOf(files, sel, where);
@@ -92,7 +93,50 @@ export function deriveChart(spec, files, where) {
   return { title: spec.title, caption, unit: spec.unit, file: spec.file, rows };
 }
 
-/** Every data file refresh.toml names, for build.mjs to read. */
+/** Every data file refresh.toml names, for build.mjs to read; a `whole` stat's charts file
+ * lists more (wholeInputs). */
 export function benchFiles(refresh) {
-  return [...new Set([refresh.bench.file, ...refresh.stats.flatMap((s) => (s.from === undefined ? [] : [s.from.file]))])];
+  return [...new Set([refresh.bench.file, ...refresh.stats.flatMap((s) => (s.from !== undefined ? [s.from.file] : s.whole !== undefined ? [s.whole.charts] : []))])];
+}
+
+const chartInputs = (files, charts) => {
+  const inputs = JSON.parse(files[charts] ?? 'null')?.inputs;
+  if (!Array.isArray(inputs) || inputs.length === 0 || !inputs.every((f) => typeof f === 'string')) throw new Error(`${charts}: inputs must list files`);
+  return inputs;
+};
+
+/** The result files every `whole` stat's charts file lists, once charts files are read. */
+export function wholeInputs(refresh, files) {
+  return [...new Set(refresh.stats.flatMap((s) => (s.whole === undefined ? [] : chartInputs(files, s.whole.charts))))];
+}
+
+const pick = (record, path) => path.split('.').reduce((v, k) => (v === undefined || v === null ? undefined : v[k]), record);
+
+/**
+ * A stat card from the whole-run results: the charts file's inputs, counted by the repository's
+ * own `cells()` (`modules[whole.module]`, which build.mjs imports), so a card uses exactly the
+ * lines the README and the charts use. The value is the ratio of `metric` (a dotted path into one
+ * line) between the `theirs` and `ours` cells; a missing `ours` cell shows `unmeasured`.
+ */
+function deriveWhole(spec, files, where, modules) {
+  const w = spec.whole;
+  const mod = modules?.[w.module];
+  if (mod === undefined) throw new Error(`${where}: ${w.module} was not loaded`);
+  const c = mod.cells(chartInputs(files, w.charts).flatMap((f) => parseJsonl(files[f] ?? '', f)));
+  const value = (side, required) => {
+    const line = c.get(w.workload, side.config, side.engine);
+    if (line === undefined) {
+      if (required) throw new Error(`${where}: no valid line for ${w.workload} ${side.config} ${side.engine}`);
+      return undefined;
+    }
+    const v = pick(line, w.metric);
+    if (typeof v !== 'number') throw new Error(`${where}: ${w.metric} is not a number in ${w.workload} ${side.config} ${side.engine}`);
+    return v;
+  };
+  const theirs = value(w.theirs, true);
+  const ours = value(w.ours, w.unmeasured === undefined);
+  if (ours === undefined) return { value: '—', label: spec.label, sub: w.unmeasured };
+  const times = w.better === 'higher' ? ours / theirs : theirs / ours;
+  const sub = spec.sub.replace(/\{(ours|theirs)\}/g, (_, k) => formatValue(k === 'ours' ? ours : theirs));
+  return { value: `${times.toFixed(1)}×`, label: spec.label, sub };
 }
