@@ -2,7 +2,7 @@
 <title>Whole axe.run, milliseconds (lower is better)</title>
 <rect width="960" height="1282" rx="12" fill="#120f17"/>
 <text x="24" y="34" font-size="18" font-weight="600" fill="#ede9f3">Whole axe.run, milliseconds (lower is better)</text>
-<text x="24" y="56" font-size="13" fill="#b3abc0">Solid: run (performance.now() around axe.run). Light: inject (page.evaluate of the source). glance 0.1.0+c9074a0 vs axe-core 4.14.1, same Chromium.</text>
+<text x="24" y="56" font-size="13" fill="#b3abc0">Solid: run (performance.now() around axe.run). Light: inject (page.evaluate of the source). glance 0.1.0+1b553a2 vs axe-core 4.14.1, same Chromium.</text>
 <rect x="24" y="68" width="12" height="12" rx="3" fill="#c4b5fd"/>
 <text x="42" y="79" font-size="13" fill="#ede9f3">glance</text>
 <rect x="124" y="68" width="12" height="12" rx="3" fill="#fbbf24"/>
@@ -10,172 +10,172 @@
 <text x="24" y="110" font-size="14" font-weight="600" fill="#ede9f3">wiki-ww2 (16918 elements)</text>
 <line x1="134" y1="118" x2="134" y2="302" stroke="#2a2433" stroke-width="1"/>
 <text x="24" y="140" font-size="12" fill="#b3abc0">common</text>
-<rect x="134" y="122" width="146.4" height="13" fill="#c4b5fd"><title>glance, common: run 566 + inject 42.8 ms, 78 rules</title></rect>
-<rect x="280.4" y="122" width="11.1" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="297.5" y="133" font-size="11" fill="#ede9f3">566 + 42.8 ms · 78 rules</text>
-<rect x="134" y="137" width="445.9" height="13" fill="#fbbf24"><title>axe-core, common: run 1723 + inject 93.8 ms, 80 rules</title></rect>
-<rect x="579.9" y="137" width="24.3" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="610.1" y="148" font-size="11" fill="#ede9f3">1723 + 93.8 ms · 80 rules</text>
+<rect x="134" y="122" width="148.1" height="13" fill="#c4b5fd"><title>glance, common: run 581 + inject 38.3 ms, 71 rules</title></rect>
+<rect x="282.1" y="122" width="9.8" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="297.8" y="133" font-size="11" fill="#ede9f3">581 + 38.3 ms · 71 rules</text>
+<rect x="134" y="137" width="448.5" height="13" fill="#fbbf24"><title>axe-core, common: run 1761 + inject 90.9 ms, 71 rules</title></rect>
+<rect x="582.5" y="137" width="23.1" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="611.7" y="148" font-size="11" fill="#ede9f3">1761 + 90.9 ms · 71 rules</text>
 <text x="24" y="178" font-size="12" fill="#b3abc0">common, fast mode</text>
-<rect x="134" y="160" width="142.5" height="13" fill="#c4b5fd"><title>glance, common-fast: run 551 + inject 42.0 ms, 79 rules</title></rect>
-<rect x="276.5" y="160" width="10.9" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="293.4" y="171" font-size="11" fill="#ede9f3">551 + 42.0 ms · 79 rules</text>
+<rect x="134" y="160" width="136.0" height="13" fill="#c4b5fd"><title>glance, common-fast: run 534 + inject 38.0 ms, 71 rules</title></rect>
+<rect x="270.0" y="160" width="9.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="285.7" y="171" font-size="11" fill="#ede9f3">534 + 38.0 ms · 71 rules</text>
 <text x="24" y="216" font-size="12" fill="#b3abc0">citadel-tags</text>
-<rect x="134" y="198" width="141.9" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 549 + inject 41.2 ms, 70 rules</title></rect>
-<rect x="275.9" y="198" width="10.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="292.6" y="209" font-size="11" fill="#ede9f3">549 + 41.2 ms · 70 rules</text>
-<rect x="134" y="213" width="444.2" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 1717 + inject 92.7 ms, 72 rules</title></rect>
-<rect x="578.2" y="213" width="24.0" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="608.2" y="224" font-size="11" fill="#ede9f3">1717 + 92.7 ms · 72 rules</text>
+<rect x="134" y="198" width="140.5" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 551 + inject 37.0 ms, 64 rules</title></rect>
+<rect x="274.5" y="198" width="9.4" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="289.9" y="209" font-size="11" fill="#ede9f3">551 + 37.0 ms · 64 rules</text>
+<rect x="134" y="213" width="442.3" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 1736 + inject 85.6 ms, 64 rules</title></rect>
+<rect x="576.3" y="213" width="21.8" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="604.1" y="224" font-size="11" fill="#ede9f3">1736 + 85.6 ms · 64 rules</text>
 <text x="24" y="254" font-size="12" fill="#b3abc0">default</text>
-<rect x="134" y="236" width="139.0" height="13" fill="#c4b5fd"><title>glance, default: run 537 + inject 42.7 ms, 69 rules</title></rect>
-<rect x="273.0" y="236" width="11.0" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="290.0" y="247" font-size="11" fill="#ede9f3">537 + 42.7 ms · 69 rules</text>
-<rect x="134" y="251" width="446.3" height="13" fill="#fbbf24"><title>axe-core, default: run 1725 + inject 93.9 ms, 99 rules</title></rect>
-<rect x="580.3" y="251" width="24.3" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="610.5" y="262" font-size="11" fill="#ede9f3">1725 + 93.9 ms · 99 rules</text>
+<rect x="134" y="236" width="137.6" height="13" fill="#c4b5fd"><title>glance, default: run 540 + inject 36.3 ms, 64 rules</title></rect>
+<rect x="271.6" y="236" width="9.2" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="286.8" y="247" font-size="11" fill="#ede9f3">540 + 36.3 ms · 64 rules</text>
+<rect x="134" y="251" width="445.4" height="13" fill="#fbbf24"><title>axe-core, default: run 1749 + inject 84.5 ms, 90 rules</title></rect>
+<rect x="579.4" y="251" width="21.5" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="607.0" y="262" font-size="11" fill="#ede9f3">1749 + 84.5 ms · 90 rules</text>
 <text x="24" y="292" font-size="12" fill="#b3abc0">full</text>
-<rect x="134" y="274" width="148.5" height="13" fill="#c4b5fd"><title>glance, full: run 574 + inject 43.4 ms, 78 rules</title></rect>
-<rect x="282.5" y="274" width="11.2" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="299.8" y="285" font-size="11" fill="#ede9f3">574 + 43.4 ms · 78 rules</text>
-<rect x="134" y="289" width="628.6" height="13" fill="#fbbf24"><title>axe-core, full: run 2430 + inject 93.0 ms, 121 rules</title></rect>
-<rect x="762.6" y="289" width="24.1" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="792.7" y="300" font-size="11" fill="#ede9f3">2430 + 93.0 ms · 121 rules</text>
+<rect x="134" y="274" width="143.5" height="13" fill="#c4b5fd"><title>glance, full: run 563 + inject 37.3 ms, 71 rules</title></rect>
+<rect x="277.5" y="274" width="9.5" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="293.0" y="285" font-size="11" fill="#ede9f3">563 + 37.3 ms · 71 rules</text>
+<rect x="134" y="289" width="629.9" height="13" fill="#fbbf24"><title>axe-core, full: run 2473 + inject 89.0 ms, 105 rules</title></rect>
+<rect x="763.9" y="289" width="22.7" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="792.6" y="300" font-size="11" fill="#ede9f3">2473 + 89.0 ms · 105 rules</text>
 <text x="24" y="342" font-size="14" font-weight="600" fill="#ede9f3">whatwg-parsing (15024 elements)</text>
 <line x1="134" y1="350" x2="134" y2="534" stroke="#2a2433" stroke-width="1"/>
 <text x="24" y="372" font-size="12" fill="#b3abc0">common</text>
-<rect x="134" y="354" width="160.3" height="13" fill="#c4b5fd"><title>glance, common: run 579 + inject 40.3 ms, 75 rules</title></rect>
-<rect x="294.3" y="354" width="11.2" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="311.4" y="365" font-size="11" fill="#ede9f3">579 + 40.3 ms · 75 rules</text>
-<rect x="134" y="369" width="436.5" height="13" fill="#fbbf24"><title>axe-core, common: run 1576 + inject 93.5 ms, 76 rules</title></rect>
-<rect x="570.5" y="369" width="25.9" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="602.4" y="380" font-size="11" fill="#ede9f3">1576 + 93.5 ms · 76 rules</text>
+<rect x="134" y="354" width="164.9" height="13" fill="#c4b5fd"><title>glance, common: run 578 + inject 38.4 ms, 71 rules</title></rect>
+<rect x="298.9" y="354" width="10.9" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="315.8" y="365" font-size="11" fill="#ede9f3">578 + 38.4 ms · 71 rules</text>
+<rect x="134" y="369" width="434.8" height="13" fill="#fbbf24"><title>axe-core, common: run 1525 + inject 89.4 ms, 71 rules</title></rect>
+<rect x="568.8" y="369" width="25.5" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="600.3" y="380" font-size="11" fill="#ede9f3">1525 + 89.4 ms · 71 rules</text>
 <text x="24" y="410" font-size="12" fill="#b3abc0">common, fast mode</text>
-<rect x="134" y="392" width="150.2" height="13" fill="#c4b5fd"><title>glance, common-fast: run 542 + inject 39.5 ms, 75 rules</title></rect>
-<rect x="284.2" y="392" width="10.9" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="301.2" y="403" font-size="11" fill="#ede9f3">542 + 39.5 ms · 75 rules</text>
+<rect x="134" y="392" width="149.6" height="13" fill="#c4b5fd"><title>glance, common-fast: run 525 + inject 38.0 ms, 71 rules</title></rect>
+<rect x="283.6" y="392" width="10.8" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="300.4" y="403" font-size="11" fill="#ede9f3">525 + 38.0 ms · 71 rules</text>
 <text x="24" y="448" font-size="12" fill="#b3abc0">citadel-tags</text>
-<rect x="134" y="430" width="151.0" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 545 + inject 41.5 ms, 68 rules</title></rect>
-<rect x="285.0" y="430" width="11.5" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="302.5" y="441" font-size="11" fill="#ede9f3">545 + 41.5 ms · 68 rules</text>
-<rect x="134" y="445" width="409.9" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 1480 + inject 94.3 ms, 69 rules</title></rect>
-<rect x="543.9" y="445" width="26.1" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="576.0" y="456" font-size="11" fill="#ede9f3">1480 + 94.3 ms · 69 rules</text>
+<rect x="134" y="430" width="158.1" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 554 + inject 36.9 ms, 64 rules</title></rect>
+<rect x="292.1" y="430" width="10.5" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="308.6" y="441" font-size="11" fill="#ede9f3">554 + 36.9 ms · 64 rules</text>
+<rect x="134" y="445" width="425.2" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 1491 + inject 88.9 ms, 64 rules</title></rect>
+<rect x="559.2" y="445" width="25.4" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="590.5" y="456" font-size="11" fill="#ede9f3">1491 + 88.9 ms · 64 rules</text>
 <text x="24" y="486" font-size="12" fill="#b3abc0">default</text>
-<rect x="134" y="468" width="142.0" height="13" fill="#c4b5fd"><title>glance, default: run 513 + inject 42.7 ms, 67 rules</title></rect>
-<rect x="276.0" y="468" width="11.8" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="293.9" y="479" font-size="11" fill="#ede9f3">513 + 42.7 ms · 67 rules</text>
-<rect x="134" y="483" width="431.7" height="13" fill="#fbbf24"><title>axe-core, default: run 1559 + inject 94.2 ms, 96 rules</title></rect>
-<rect x="565.7" y="483" width="26.1" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="597.8" y="494" font-size="11" fill="#ede9f3">1559 + 94.2 ms · 96 rules</text>
+<rect x="134" y="468" width="149.0" height="13" fill="#c4b5fd"><title>glance, default: run 522 + inject 38.4 ms, 64 rules</title></rect>
+<rect x="283.0" y="468" width="11.0" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="299.9" y="479" font-size="11" fill="#ede9f3">522 + 38.4 ms · 64 rules</text>
+<rect x="134" y="483" width="447.1" height="13" fill="#fbbf24"><title>axe-core, default: run 1568 + inject 89.5 ms, 90 rules</title></rect>
+<rect x="581.1" y="483" width="25.5" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="612.7" y="494" font-size="11" fill="#ede9f3">1568 + 89.5 ms · 90 rules</text>
 <text x="24" y="524" font-size="12" fill="#b3abc0">full</text>
-<rect x="134" y="506" width="158.1" height="13" fill="#c4b5fd"><title>glance, full: run 571 + inject 34.9 ms, 75 rules</title></rect>
-<rect x="292.1" y="506" width="9.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="307.8" y="517" font-size="11" fill="#ede9f3">571 + 34.9 ms · 75 rules</text>
-<rect x="134" y="521" width="628.9" height="13" fill="#fbbf24"><title>axe-core, full: run 2270 + inject 85.6 ms, 117 rules</title></rect>
-<rect x="762.9" y="521" width="23.7" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="792.6" y="532" font-size="11" fill="#ede9f3">2270 + 85.6 ms · 117 rules</text>
+<rect x="134" y="506" width="159.6" height="13" fill="#c4b5fd"><title>glance, full: run 560 + inject 37.7 ms, 71 rules</title></rect>
+<rect x="293.6" y="506" width="10.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="310.3" y="517" font-size="11" fill="#ede9f3">560 + 37.7 ms · 71 rules</text>
+<rect x="134" y="521" width="628.2" height="13" fill="#fbbf24"><title>axe-core, full: run 2203 + inject 87.2 ms, 105 rules</title></rect>
+<rect x="762.2" y="521" width="24.9" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="793.0" y="532" font-size="11" fill="#ede9f3">2203 + 87.2 ms · 105 rules</text>
 <text x="24" y="574" font-size="14" font-weight="600" fill="#ede9f3">mdn-elements (2481 elements)</text>
 <line x1="134" y1="582" x2="134" y2="766" stroke="#2a2433" stroke-width="1"/>
 <text x="24" y="604" font-size="12" fill="#b3abc0">common</text>
-<rect x="134" y="586" width="175.9" height="13" fill="#c4b5fd"><title>glance, common: run 119 + inject 42.4 ms, 74 rules</title></rect>
-<rect x="309.9" y="586" width="62.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="378.5" y="597" font-size="11" fill="#ede9f3">119 + 42.4 ms · 74 rules</text>
-<rect x="134" y="601" width="402.4" height="13" fill="#fbbf24"><title>axe-core, common: run 273 + inject 89.2 ms, 73 rules</title></rect>
-<rect x="536.4" y="601" width="131.7" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="674.1" y="612" font-size="11" fill="#ede9f3">273 + 89.2 ms · 73 rules</text>
+<rect x="134" y="586" width="177.2" height="13" fill="#c4b5fd"><title>glance, common: run 122 + inject 35.9 ms, 71 rules</title></rect>
+<rect x="311.2" y="586" width="51.9" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="369.1" y="597" font-size="11" fill="#ede9f3">122 + 35.9 ms · 71 rules</text>
+<rect x="134" y="601" width="406.1" height="13" fill="#fbbf24"><title>axe-core, common: run 281 + inject 84.4 ms, 71 rules</title></rect>
+<rect x="540.1" y="601" width="122.1" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="668.2" y="612" font-size="11" fill="#ede9f3">281 + 84.4 ms · 71 rules</text>
 <text x="24" y="642" font-size="12" fill="#b3abc0">common, fast mode</text>
-<rect x="134" y="624" width="161.2" height="13" fill="#c4b5fd"><title>glance, common-fast: run 109 + inject 42.0 ms, 74 rules</title></rect>
-<rect x="295.2" y="624" width="62.0" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="363.3" y="635" font-size="11" fill="#ede9f3">109 + 42.0 ms · 74 rules</text>
+<rect x="134" y="624" width="158.2" height="13" fill="#c4b5fd"><title>glance, common-fast: run 109 + inject 38.8 ms, 71 rules</title></rect>
+<rect x="292.2" y="624" width="56.2" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="354.4" y="635" font-size="11" fill="#ede9f3">109 + 38.8 ms · 71 rules</text>
 <text x="24" y="680" font-size="12" fill="#b3abc0">citadel-tags</text>
-<rect x="134" y="662" width="171.7" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 116 + inject 41.9 ms, 67 rules</title></rect>
-<rect x="305.7" y="662" width="61.8" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="373.6" y="673" font-size="11" fill="#ede9f3">116 + 41.9 ms · 67 rules</text>
-<rect x="134" y="677" width="387.5" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 262 + inject 91.0 ms, 66 rules</title></rect>
-<rect x="521.5" y="677" width="134.4" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="661.8" y="688" font-size="11" fill="#ede9f3">262 + 91.0 ms · 66 rules</text>
+<rect x="134" y="662" width="176.9" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 122 + inject 39.9 ms, 64 rules</title></rect>
+<rect x="310.9" y="662" width="57.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="374.6" y="673" font-size="11" fill="#ede9f3">122 + 39.9 ms · 64 rules</text>
+<rect x="134" y="677" width="412.8" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 285 + inject 84.7 ms, 64 rules</title></rect>
+<rect x="546.8" y="677" width="122.6" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="675.4" y="688" font-size="11" fill="#ede9f3">285 + 84.7 ms · 64 rules</text>
 <text x="24" y="718" font-size="12" fill="#b3abc0">default</text>
-<rect x="134" y="700" width="149.7" height="13" fill="#c4b5fd"><title>glance, default: run 101 + inject 42.1 ms, 66 rules</title></rect>
-<rect x="283.7" y="700" width="62.1" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="351.9" y="711" font-size="11" fill="#ede9f3">101 + 42.1 ms · 66 rules</text>
-<rect x="134" y="715" width="383.9" height="13" fill="#fbbf24"><title>axe-core, default: run 260 + inject 91.0 ms, 94 rules</title></rect>
-<rect x="517.9" y="715" width="134.4" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="658.3" y="726" font-size="11" fill="#ede9f3">260 + 91.0 ms · 94 rules</text>
+<rect x="134" y="700" width="148.9" height="13" fill="#c4b5fd"><title>glance, default: run 103 + inject 34.7 ms, 64 rules</title></rect>
+<rect x="282.9" y="700" width="50.2" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="339.1" y="711" font-size="11" fill="#ede9f3">103 + 34.7 ms · 64 rules</text>
+<rect x="134" y="715" width="397.6" height="13" fill="#fbbf24"><title>axe-core, default: run 275 + inject 86.3 ms, 90 rules</title></rect>
+<rect x="531.6" y="715" width="125.0" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="662.5" y="726" font-size="11" fill="#ede9f3">275 + 86.3 ms · 90 rules</text>
 <text x="24" y="756" font-size="12" fill="#b3abc0">full</text>
-<rect x="134" y="738" width="176.8" height="13" fill="#c4b5fd"><title>glance, full: run 120 + inject 42.8 ms, 74 rules</title></rect>
-<rect x="310.8" y="738" width="63.2" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="380.0" y="749" font-size="11" fill="#ede9f3">120 + 42.8 ms · 74 rules</text>
-<rect x="134" y="753" width="518.0" height="13" fill="#fbbf24"><title>axe-core, full: run 351 + inject 91.3 ms, 113 rules</title></rect>
-<rect x="652.0" y="753" width="134.9" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="792.9" y="764" font-size="11" fill="#ede9f3">351 + 91.3 ms · 113 rules</text>
+<rect x="134" y="738" width="179.0" height="13" fill="#c4b5fd"><title>glance, full: run 124 + inject 37.7 ms, 71 rules</title></rect>
+<rect x="313.0" y="738" width="54.6" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="373.6" y="749" font-size="11" fill="#ede9f3">124 + 37.7 ms · 71 rules</text>
+<rect x="134" y="753" width="529.9" height="13" fill="#fbbf24"><title>axe-core, full: run 366 + inject 84.4 ms, 105 rules</title></rect>
+<rect x="663.9" y="753" width="122.1" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="792.0" y="764" font-size="11" fill="#ede9f3">366 + 84.4 ms · 105 rules</text>
 <text x="24" y="806" font-size="14" font-weight="600" fill="#ede9f3">app-small (293 elements)</text>
 <line x1="134" y1="814" x2="134" y2="998" stroke="#2a2433" stroke-width="1"/>
 <text x="24" y="836" font-size="12" fill="#b3abc0">common</text>
-<rect x="134" y="818" width="180.3" height="13" fill="#c4b5fd"><title>glance, common: run 39.8 + inject 26.1 ms, 72 rules</title></rect>
-<rect x="314.3" y="818" width="118.3" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="438.6" y="829" font-size="11" fill="#ede9f3">39.8 + 26.1 ms · 72 rules</text>
-<rect x="134" y="833" width="256.8" height="13" fill="#fbbf24"><title>axe-core, common: run 56.7 + inject 74.0 ms, 72 rules</title></rect>
-<rect x="390.8" y="833" width="335.2" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="732.1" y="844" font-size="11" fill="#ede9f3">56.7 + 74.0 ms · 72 rules</text>
+<rect x="134" y="818" width="189.7" height="13" fill="#c4b5fd"><title>glance, common: run 40.3 + inject 26.4 ms, 71 rules</title></rect>
+<rect x="323.7" y="818" width="124.2" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="454.0" y="829" font-size="11" fill="#ede9f3">40.3 + 26.4 ms · 71 rules</text>
+<rect x="134" y="833" width="269.3" height="13" fill="#fbbf24"><title>axe-core, common: run 57.2 + inject 74.0 ms, 71 rules</title></rect>
+<rect x="403.3" y="833" width="348.4" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="757.7" y="844" font-size="11" fill="#ede9f3">57.2 + 74.0 ms · 71 rules</text>
 <text x="24" y="874" font-size="12" fill="#b3abc0">common, fast mode</text>
-<rect x="134" y="856" width="178.0" height="13" fill="#c4b5fd"><title>glance, common-fast: run 39.3 + inject 26.1 ms, 72 rules</title></rect>
-<rect x="312.0" y="856" width="118.1" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="436.1" y="867" font-size="11" fill="#ede9f3">39.3 + 26.1 ms · 72 rules</text>
+<rect x="134" y="856" width="184.1" height="13" fill="#c4b5fd"><title>glance, common-fast: run 39.1 + inject 25.6 ms, 71 rules</title></rect>
+<rect x="318.1" y="856" width="120.5" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="444.6" y="867" font-size="11" fill="#ede9f3">39.1 + 25.6 ms · 71 rules</text>
 <text x="24" y="912" font-size="12" fill="#b3abc0">citadel-tags</text>
-<rect x="134" y="894" width="177.6" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 39.2 + inject 26.1 ms, 65 rules</title></rect>
-<rect x="311.6" y="894" width="118.2" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="435.7" y="905" font-size="11" fill="#ede9f3">39.2 + 26.1 ms · 65 rules</text>
-<rect x="134" y="909" width="251.4" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 55.5 + inject 74.4 ms, 65 rules</title></rect>
-<rect x="385.4" y="909" width="337.1" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="728.5" y="920" font-size="11" fill="#ede9f3">55.5 + 74.4 ms · 65 rules</text>
+<rect x="134" y="894" width="180.3" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 38.3 + inject 25.5 ms, 64 rules</title></rect>
+<rect x="314.3" y="894" width="120.1" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="440.4" y="905" font-size="11" fill="#ede9f3">38.3 + 25.5 ms · 64 rules</text>
+<rect x="134" y="909" width="253.8" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 53.9 + inject 73.4 ms, 64 rules</title></rect>
+<rect x="387.8" y="909" width="345.4" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="739.2" y="920" font-size="11" fill="#ede9f3">53.9 + 73.4 ms · 64 rules</text>
 <text x="24" y="950" font-size="12" fill="#b3abc0">default</text>
-<rect x="134" y="932" width="173.0" height="13" fill="#c4b5fd"><title>glance, default: run 38.2 + inject 26.1 ms, 65 rules</title></rect>
-<rect x="307.0" y="932" width="118.0" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="431.0" y="943" font-size="11" fill="#ede9f3">38.2 + 26.1 ms · 65 rules</text>
-<rect x="134" y="947" width="265.4" height="13" fill="#fbbf24"><title>axe-core, default: run 58.6 + inject 74.0 ms, 91 rules</title></rect>
-<rect x="399.4" y="947" width="335.2" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="740.6" y="958" font-size="11" fill="#ede9f3">58.6 + 74.0 ms · 91 rules</text>
+<rect x="134" y="932" width="173.3" height="13" fill="#c4b5fd"><title>glance, default: run 36.8 + inject 25.7 ms, 64 rules</title></rect>
+<rect x="307.3" y="932" width="121.0" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="434.2" y="943" font-size="11" fill="#ede9f3">36.8 + 25.7 ms · 64 rules</text>
+<rect x="134" y="947" width="262.2" height="13" fill="#fbbf24"><title>axe-core, default: run 55.7 + inject 71.5 ms, 90 rules</title></rect>
+<rect x="396.2" y="947" width="336.8" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="739.0" y="958" font-size="11" fill="#ede9f3">55.7 + 71.5 ms · 90 rules</text>
 <text x="24" y="988" font-size="12" fill="#b3abc0">full</text>
-<rect x="134" y="970" width="181.2" height="13" fill="#c4b5fd"><title>glance, full: run 40.0 + inject 26.0 ms, 72 rules</title></rect>
-<rect x="315.2" y="970" width="117.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="438.9" y="981" font-size="11" fill="#ede9f3">40.0 + 26.0 ms · 72 rules</text>
-<rect x="134" y="985" width="318.4" height="13" fill="#fbbf24"><title>axe-core, full: run 70.3 + inject 73.9 ms, 106 rules</title></rect>
-<rect x="452.4" y="985" width="334.7" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="793.1" y="996" font-size="11" fill="#ede9f3">70.3 + 73.9 ms · 106 rules</text>
+<rect x="134" y="970" width="183.1" height="13" fill="#c4b5fd"><title>glance, full: run 38.9 + inject 25.7 ms, 71 rules</title></rect>
+<rect x="317.1" y="970" width="120.9" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="444.0" y="981" font-size="11" fill="#ede9f3">38.9 + 25.7 ms · 71 rules</text>
+<rect x="134" y="985" width="311.7" height="13" fill="#fbbf24"><title>axe-core, full: run 66.2 + inject 71.8 ms, 105 rules</title></rect>
+<rect x="445.7" y="985" width="338.0" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="789.6" y="996" font-size="11" fill="#ede9f3">66.2 + 71.8 ms · 105 rules</text>
 <text x="24" y="1038" font-size="14" font-weight="600" fill="#ede9f3">stress (15263 elements)</text>
 <line x1="134" y1="1046" x2="134" y2="1230" stroke="#2a2433" stroke-width="1"/>
 <text x="24" y="1068" font-size="12" fill="#b3abc0">common</text>
-<rect x="134" y="1050" width="172.8" height="13" fill="#c4b5fd"><title>glance, common: run 589 + inject 67.1 ms, 73 rules</title></rect>
-<rect x="306.8" y="1050" width="19.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="332.5" y="1061" font-size="11" fill="#ede9f3">589 + 67.1 ms · 73 rules</text>
-<rect x="134" y="1065" width="450.6" height="13" fill="#fbbf24"><title>axe-core, common: run 1535 + inject 114 ms, 73 rules</title></rect>
-<rect x="584.6" y="1065" width="33.5" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="624.1" y="1076" font-size="11" fill="#ede9f3">1535 + 114 ms · 73 rules</text>
+<rect x="134" y="1050" width="178.4" height="13" fill="#c4b5fd"><title>glance, common: run 581 + inject 64.3 ms, 71 rules</title></rect>
+<rect x="312.4" y="1050" width="19.8" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="338.2" y="1061" font-size="11" fill="#ede9f3">581 + 64.3 ms · 71 rules</text>
+<rect x="134" y="1065" width="447.5" height="13" fill="#fbbf24"><title>axe-core, common: run 1457 + inject 114 ms, 71 rules</title></rect>
+<rect x="581.5" y="1065" width="35.2" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="622.7" y="1076" font-size="11" fill="#ede9f3">1457 + 114 ms · 71 rules</text>
 <text x="24" y="1106" font-size="12" fill="#b3abc0">common, fast mode</text>
-<rect x="134" y="1088" width="164.7" height="13" fill="#c4b5fd"><title>glance, common-fast: run 561 + inject 67.0 ms, 73 rules</title></rect>
-<rect x="298.7" y="1088" width="19.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="324.4" y="1099" font-size="11" fill="#ede9f3">561 + 67.0 ms · 73 rules</text>
+<rect x="134" y="1088" width="164.7" height="13" fill="#c4b5fd"><title>glance, common-fast: run 536 + inject 64.9 ms, 71 rules</title></rect>
+<rect x="298.7" y="1088" width="19.9" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="324.7" y="1099" font-size="11" fill="#ede9f3">536 + 64.9 ms · 71 rules</text>
 <text x="24" y="1144" font-size="12" fill="#b3abc0">citadel-tags</text>
-<rect x="134" y="1126" width="171.5" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 584 + inject 66.5 ms, 66 rules</title></rect>
-<rect x="305.5" y="1126" width="19.5" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="331.1" y="1137" font-size="11" fill="#ede9f3">584 + 66.5 ms · 66 rules</text>
-<rect x="134" y="1141" width="448.8" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 1529 + inject 114 ms, 66 rules</title></rect>
-<rect x="582.8" y="1141" width="33.6" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="622.4" y="1152" font-size="11" fill="#ede9f3">1529 + 114 ms · 66 rules</text>
+<rect x="134" y="1126" width="173.8" height="13" fill="#c4b5fd"><title>glance, citadel-tags: run 566 + inject 66.2 ms, 64 rules</title></rect>
+<rect x="307.8" y="1126" width="20.3" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="334.1" y="1137" font-size="11" fill="#ede9f3">566 + 66.2 ms · 64 rules</text>
+<rect x="134" y="1141" width="449.5" height="13" fill="#fbbf24"><title>axe-core, citadel-tags: run 1463 + inject 112 ms, 64 rules</title></rect>
+<rect x="583.5" y="1141" width="34.3" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="623.8" y="1152" font-size="11" fill="#ede9f3">1463 + 112 ms · 64 rules</text>
 <text x="24" y="1182" font-size="12" fill="#b3abc0">default</text>
-<rect x="134" y="1164" width="173.1" height="13" fill="#c4b5fd"><title>glance, default: run 590 + inject 27.2 ms, 66 rules</title></rect>
-<rect x="307.1" y="1164" width="8.0" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="321.1" y="1175" font-size="11" fill="#ede9f3">590 + 27.2 ms · 66 rules</text>
-<rect x="134" y="1179" width="491.1" height="13" fill="#fbbf24"><title>axe-core, default: run 1673 + inject 77.8 ms, 92 rules</title></rect>
-<rect x="625.1" y="1179" width="22.8" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="654.0" y="1190" font-size="11" fill="#ede9f3">1673 + 77.8 ms · 92 rules</text>
+<rect x="134" y="1164" width="166.7" height="13" fill="#c4b5fd"><title>glance, default: run 543 + inject 64.9 ms, 64 rules</title></rect>
+<rect x="300.7" y="1164" width="19.9" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="326.6" y="1175" font-size="11" fill="#ede9f3">543 + 64.9 ms · 64 rules</text>
+<rect x="134" y="1179" width="478.3" height="13" fill="#fbbf24"><title>axe-core, default: run 1557 + inject 110 ms, 90 rules</title></rect>
+<rect x="612.3" y="1179" width="33.9" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="652.1" y="1190" font-size="11" fill="#ede9f3">1557 + 110 ms · 90 rules</text>
 <text x="24" y="1220" font-size="12" fill="#b3abc0">full</text>
-<rect x="134" y="1202" width="176.8" height="13" fill="#c4b5fd"><title>glance, full: run 602 + inject 28.0 ms, 73 rules</title></rect>
-<rect x="310.8" y="1202" width="8.2" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
-<text x="325.1" y="1213" font-size="11" fill="#ede9f3">602 + 28.0 ms · 73 rules</text>
-<rect x="134" y="1217" width="620.0" height="13" fill="#fbbf24"><title>axe-core, full: run 2112 + inject 78.9 ms, 109 rules</title></rect>
-<rect x="754.0" y="1217" width="23.2" height="13" fill="#fbbf24" fill-opacity="0.4"/>
-<text x="783.2" y="1228" font-size="11" fill="#ede9f3">2112 + 78.9 ms · 109 rules</text>
+<rect x="134" y="1202" width="178.9" height="13" fill="#c4b5fd"><title>glance, full: run 583 + inject 67.4 ms, 71 rules</title></rect>
+<rect x="312.9" y="1202" width="20.7" height="13" fill="#c4b5fd" fill-opacity="0.4"/>
+<text x="339.6" y="1213" font-size="11" fill="#ede9f3">583 + 67.4 ms · 71 rules</text>
+<rect x="134" y="1217" width="617.8" height="13" fill="#fbbf24"><title>axe-core, full: run 2011 + inject 111 ms, 105 rules</title></rect>
+<rect x="751.8" y="1217" width="34.0" height="13" fill="#fbbf24" fill-opacity="0.4"/>
+<text x="791.8" y="1228" font-size="11" fill="#ede9f3">2011 + 111 ms · 105 rules</text>
 <text x="24" y="1268" font-size="12" fill="#b3abc0">Apple M3 Max (Mac15,8, 16 cores), Chromium 159.0.8154.6, Node v22.23.2. Median of 5 after a warm-up, fresh page per sample. Only common runs the same rules under both engines. Regenerate: node scripts/bench-charts.mjs</text>
 </svg>

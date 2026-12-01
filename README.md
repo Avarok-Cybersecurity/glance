@@ -121,15 +121,15 @@ headline. Fast mode (`{ fast: true }`, [docs/COMPAT-FAST.md](docs/COMPAT-FAST.md
 findings as incomplete instead, so it is its own column. Every configuration is in
 [bench/results/whole.md](bench/results/whole.md).
 
-Apple M3 Max (Mac15,8, 16 cores), Chromium 159.0.8154.6, Node v22.23.2; glance 0.1.0+c9074a0, axe-core 4.14.1.
+Apple M3 Max (Mac15,8, 16 cores), Chromium 159.0.8154.6, Node v22.23.2; glance 0.1.0+1b553a2, axe-core 4.14.1.
 
 | page | elements | axe-core | glance | speed-up | glance fast mode | fast speed-up |
 |---|---:|---:|---:|---:|---:|---:|
-| wiki-ww2 | 16918 | 1723 | 566 | 3.04× | 551 | 3.13× |
-| whatwg-parsing | 15024 | 1576 | 579 | 2.72× | 542 | 2.91× |
-| mdn-elements | 2481 | 273 | 119 | 2.29× | 109 | 2.50× |
-| app-small | 293 | 56.7 | 39.8 | 1.42× | 39.3 | 1.44× |
-| stress | 15263 | 1535 | 589 | 2.61× | 561 | 2.74× |
+| wiki-ww2 | 16918 | 1761 | 581 | 3.03× | 534 | 3.30× |
+| whatwg-parsing | 15024 | 1525 | 578 | 2.64× | 525 | 2.91× |
+| mdn-elements | 2481 | 281 | 122 | 2.29× | 109 | 2.57× |
+| app-small | 293 | 57.2 | 40.3 | 1.42× | 39.1 | 1.46× |
+| stress | 15263 | 1457 | 581 | 2.51× | 536 | 2.72× |
 <!-- bench-summary:end -->
 
 The method is in [docs/design/07-bench.md](docs/design/07-bench.md). The black-box profile
