@@ -20,6 +20,7 @@ import { chromium } from 'playwright';
 import { CONTENT_TYPES } from '../content-types.mjs';
 import { calibrationProblems, judge } from './calibrate.mjs';
 import { compareGroups } from './compare.mjs';
+import { glanceDiagnostics } from './diagnose.mjs';
 import { SOURCE, checkout, discard, fixturePairs, servedFile, workDir } from './fetch.mjs';
 import { readFixture } from './fixture.mjs';
 import { pageErrorLine, runRule } from './inpage.mjs';
@@ -97,15 +98,17 @@ try {
   await Promise.all(Array.from({ length: WORKERS }, async () => {
     while (queue.length > 0) {
       const x = queue.shift();
-      const own = implemented.has(x.f.rule) ? verdict(await runIn(x, 'glance'), x) : null;
+      const ownRun = implemented.has(x.f.rule) ? await runIn(x, 'glance') : null;
+      const own = ownRun === null ? null : verdict(ownRun, x);
       const reference = verdict(await runIn(x, 'reference'), x);
       const glance = own === null ? null : judge(own, reference);
-      done.push({ x, glance, reference });
+      const diagnostics = ownRun?.ok !== undefined && glance !== null && !glance.ok ? glanceDiagnostics(x.f.groups, ownRun.ok, x.f.rule) : [];
+      done.push({ x, glance, reference, diagnostics });
     }
   }));
   await browser.close();
   done.sort((a, b) => a.x.id.localeCompare(b.x.id));
-  for (const { x, glance, reference } of done) {
+  for (const { x, glance, reference, diagnostics } of done) {
     const known = KNOWN.has(x.id);
     const s = perRule.get(x.f.rule) ?? { total: 0, glance: 0, ran: 0, reference: 0 };
     s.total++;
@@ -127,6 +130,7 @@ try {
     const tag = glance.matchesReference ? ' (reference fails here; glance matches it)' : reference.ok ? '' : ' (reference fails here)';
     lines.push(`${glance.ok ? 'PASS' : known ? 'FAIL (known)' : 'FAIL'} ${x.id} [${x.f.rule}]${tag}`);
     for (const p of glance.problems) lines.push(`  glance ${p}`);
+    for (const d of diagnostics) lines.push(`  glance diag ${d}`);
     lines.push(...refLines);
     for (const n of glance.notes) lines.push(`  note ${n}`);
   }

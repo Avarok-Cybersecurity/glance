@@ -17,8 +17,22 @@ test names (`button-name`, `link-name`, `label`, `image-alt`, `aria-*-name`, `fr
    element's own `aria-labelledby` is ignored (spec step 2B). If no reference resolves, fall
    through (to `aria-label` in the example `aria-labelledby="nope" aria-label="fallback"` →
    `fallback`).
+   Observed (black-box: conformance/cases/label/71-labelledby-self-and-raw-text.html,
+   button-name/72-noscript.html): a form control that lists its own id gets no text from
+   itself (`<input id=a aria-labelledby=a value=x>` has no name; a `<button>` naming itself
+   still gives its content), and `script`, `style` and `noscript` give no text, as a reference
+   target or as content.
+   An `<input type=hidden>` gives no value, as a reference target or embedded in content,
+   though its `title` still names it (black-box:
+   conformance/cases/label/72-labelledby-hidden-input.html).
 2. **aria-label** — when its trimmed value is non-empty (`" "` is ignored and content is used;
-   `"  pad  "` → `pad`).
+   `"  pad  "` → `pad`). That holds only for the element being named. On any other element —
+   a descendant, a label, an `aria-labelledby` target — a white-space-only `aria-label`
+   still replaces that element's content and contributes no text: `<button><span
+   aria-label=" ">Name</span></button>` has no name, and `<label for=i aria-label="
+   ">Name</label>` gives `i` no label text. An empty `aria-label=""` is ignored everywhere
+   (observed, black-box: conformance/cases/label/70-blank-aria-label.html,
+   button-name/70-blank-aria-label.html).
 3. **Native host-language label** (HTML-AAM), per element:
    - `input` (text-like), `select`, `textarea`: `<label for>` elements and wrapping `<label>`,
      multiple labels joined with a space (`A B`); a hidden (`display:none`) label contributes
@@ -29,7 +43,9 @@ test names (`button-name`, `link-name`, `label`, `image-alt`, `aria-*-name`, `fr
      without value → `''`; `type=image`: `alt`, else `Submit` (HTML-AAM default);
    - `img`, `area`, `input type=image`: `alt` (an `alt` of only whitespace counts as empty);
    - `fieldset` → its `legend`; `figure` → `figcaption`; `table` → `caption`; `svg` → child
-     `<title>`; `details`/`summary` → summary content;
+     `<title>`; `details`/`summary` → summary content; a MathML `<math>` root contributes no
+     text from its content, only from `aria-label`/`aria-labelledby` (`<button><math><mi>x</mi>
+     </math></button>` has no name; black-box: conformance/cases/button-name/71-math-content.html);
    - `button`: its **content** is used even when a `<label for>` points at it (**DEV** against
      HTML-AAM's order: `<label for=b>LBtn</label><button id=b>Content</button>` → `Content`).
 4. **Name from content** — for the content-named roles of WAI-ARIA 1.2 (button, link, heading,

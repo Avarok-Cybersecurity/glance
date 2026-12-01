@@ -5,7 +5,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{Walk, element_text};
+use super::{Skip, Walk, element_text};
 use crate::aria::is_presentational_role;
 use crate::facts::at::is_hidden_for_at;
 use crate::facts::labels::labels_of;
@@ -67,7 +67,10 @@ pub(crate) fn labels_text(
             continue;
         }
         let w = Walk {
-            skip: Some(n),
+            skip: Some(Skip {
+                node: n,
+                own_label: false,
+            }),
             ..walk.child()
         };
         parts.push(element_text(page, label, w)?);

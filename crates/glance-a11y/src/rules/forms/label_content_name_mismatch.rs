@@ -12,11 +12,11 @@
 use serde_json::json;
 
 use super::mismatch_text::{contains_words, half_width, without_parentheses, words};
-use crate::aria::{RoleType, is_name_from_content};
+use crate::aria::{RoleType, is_name_from_content, role_type};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, Tri};
 use crate::facts::at::is_hidden_for_at;
 use crate::facts::name::{accessible_name, aria_label, labelledby_text};
-use crate::facts::roles::{get_role_type, role};
+use crate::facts::roles::{own_role, role};
 use crate::facts::visible_text::visible_text;
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -31,10 +31,12 @@ const VALUE_TEXT_ROLES: [&str; 5] = [
 ];
 
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
-    let Some(r) = role(page, n)? else {
+    // The role is read from the whole `role` value: several tokens give the native role
+    // (case 41).
+    let Some(r) = own_role(page, n)? else {
         return Ok(false);
     };
-    if get_role_type(page, n)? != Some(RoleType::Widget) || !is_name_from_content(r) {
+    if role_type(r) != Some(RoleType::Widget) || !is_name_from_content(r) {
         return Ok(false);
     }
     let labelled = aria_label(page, n).is_some() || !labelledby_text(page, n)?.is_empty();

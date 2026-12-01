@@ -223,25 +223,7 @@ the differential suite.
 | `element-reference properties` | none | not observed | `ariaControlsElements`, `ariaActiveDescendantElement` and the other element-reference properties are not read, from the page or from `externalAPIs` |
 | `heading-order`, `target-size` | none | internals `ariaLevel` sets a heading's level; an internals widget role makes a target | not built in glance, so no case; the snapshot carries `aria-level` and the role for them |
 
-## Reference fixtures that depend on the reference's own test harness
+## Reference fixtures
 
-Fixtures from the reference's integration suite (conformance/fixtures/) that the reference itself
-fails under our runner. Nothing public explains them (gap G1, docs/spec/integration-fixtures.md
-§6). Ruled out for all ten: loading the engine in the head or after load, viewport 800x600 or
-1280x900, a 1.5 s wait, fragment by `innerHTML` or parsed, Chromium 131/140/159, the whole
-document as context; no page error and no missing script in any of them. Every one is
-consistent with the reference running without access to custom elements' internals that its own
-harness would provide, but that is not shown.
-
-| Rule | Fixture | Status | Reference under our runner; also ruled out |
-|---|---|---|---|
-| `aria-allowed-attr` | `failures` | inherent: depends on the reference's own test harness | `#fail11` not a violation; matches a custom element whose internals role is hidden (then `incomplete`) |
-| `aria-allowed-attr` | `passes` | inherent: depends on the reference's own test harness | `#pass105` not a pass; same mechanism |
-| `aria-required-attr` | `required-attr` | inherent: depends on the reference's own test harness | `#pass15` a violation; matches a required state set only on hidden internals |
-| `aria-required-children` | `aria-required-children` | inherent: depends on the reference's own test harness | `#pass20` a violation, `#pass21` incomplete; matches owned children whose internals roles are hidden |
-| `aria-required-parent` | `aria-required-parent` | inherent: depends on the reference's own test harness | `#pass15` a violation; matches a parent whose internals role is hidden |
-| `aria-valid-attr-value` | `aria-valid-attr-value` | inherent: depends on the reference's own test harness | `#internals-pass` a violation; matches internals properties that are hidden |
-| `list` | `list` | inherent: depends on the reference's own test harness | `#internalul`, `#internalol` violations; matches list items whose internals roles are hidden |
-| `listitem` | `listitem` | inherent: depends on the reference's own test harness | `#internal` a violation; matches a list parent whose internals role is hidden |
-| `heading-order` | `heading-order` | inherent: depends on the reference's own test harness | `#heading9` a pass, not a violation; candidates: a hidden internals `ariaLevel`, or headings outside the fixture container (the rule reads them; our page has none) |
-| `target-size` | `target-size` | inherent: depends on the reference's own test harness | `#incomplete7`, `#incomplete8` violations, not incomplete; candidates: a hidden internals widget role, or targets outside the container (the rule reads them; our page has none) |
+The reference integration fixtures glance or the reference still fails under our runner are
+listed in [COMPAT-FIXTURES.md](COMPAT-FIXTURES.md).

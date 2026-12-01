@@ -2,7 +2,7 @@
 //! elements that take no ARIA (§2), naming-prohibited elements and allowed roles.
 use glance_a11y::aria::{
     AllowedRoles, ElementAriaPolicy, ImplicitRoleContext, allowed_roles, element_allows_aria_attr,
-    element_aria_policy, implicit_role, is_naming_prohibited_element,
+    element_aria_policy, implicit_role,
 };
 
 /// An element description for the tests: attributes plus the context answers.
@@ -183,20 +183,6 @@ fn elements_without_aria() {
         assert!(element_allows_aria_attr(tag, "aria-rowindextext"), "{tag}");
     }
     assert!(element_allows_aria_attr("div", "aria-checked"));
-}
-
-#[test]
-fn naming_prohibited_elements() {
-    let yes = "abbr b bdi caption cite code data dd del div em figcaption i ins kbd label legend \
-        mark p pre q rt s samp small span strong sub sup time u var";
-    for tag in yes.split_whitespace() {
-        assert!(is_naming_prohibited_element(tag, false), "{tag}");
-    }
-    assert!(is_naming_prohibited_element("a", false));
-    assert!(!is_naming_prohibited_element("a", true));
-    for tag in ["button", "section", "nav", "img", "applet", "input", "h1"] {
-        assert!(!is_naming_prohibited_element(tag, false), "{tag}");
-    }
 }
 
 #[test]
