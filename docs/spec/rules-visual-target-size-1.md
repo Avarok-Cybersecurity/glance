@@ -85,6 +85,15 @@ page, not only the context (a 10x10 in-context target 2 px from an out-of-contex
    - `closestOffset` = min over neighbours, **capped at `minOffset`** (a lone target reports 24,
      #03; with minOffset 30 it reports 30, #26). Distances are rounded to one decimal before
      doubling. `target-offset` passes when closestOffset ≥ minOffset (#05 exactly 24 passes).
+   - **Covers for the offset check** (black-box, 2026-12-01; cases 103 to 105). The offset
+     check splits a target, for its centres c, its edge pieces and c_n alike, around
+     everything painted over it, not only targets: an empty or transparent box, the wrapper
+     of another target, a focusable descendant, a target nested inside. A descendant that
+     cannot take focus does not count, nor does an ancestor. The covers are taken in document
+     order (the unpruned splitting depends on it: 12.8, not 11.6, in case 104). The size check
+     still splits around targets only. glance asks the hit test at the centre of each overlap
+     whether the element is above the target, and leaves out one the hit test does not find
+     (off screen): document order would put a block that floats sit over above them.
 4. Reported numbers are rounded to one decimal (`width:18.9`, `closestOffset:21.2`, `20.8`);
    integers print without a decimal.
 

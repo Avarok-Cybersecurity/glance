@@ -10,7 +10,7 @@ in [COMPAT.md](COMPAT.md) counts these nodes per rule.
 
 | Row | Where | Reference | glance |
 |---|---|---|---|
-| non-target covers | mdn-elements, the `placement-note` target and its neighbours (7 nodes) | elements painted over a target that are not targets (a sibling, an ancestor's wrapper, a transparent box) still split its free pieces for the offset check | only targets split them, so offsets and the checks listed differ; size is unaffected |
+| painting order | mdn-elements, 6 nodes: three sidebar links under the sticky header, the skip link, the top banner's link, and the sidebar filter | which target is painted over which, from its own ordering: no cover over the sidebar links, the two skip links stacked 320px above the page do not cover each other, the banner's link is not wholly covered | the browser's hit tests: the header's logo and breadcrumb links are over the sidebar links (so the filter's nearest neighbour is further away: 24 against 23.8), the skip links off screen fall back to document order, and the banner's `.top-placement` covers its link |
 | related-node order | wiki-ww2, 1 violation | lists the neighbours in its own order | lists them in document order |
 
 ## link-in-text-block
