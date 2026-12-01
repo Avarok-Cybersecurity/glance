@@ -99,8 +99,20 @@ page, not only the context (a 10x10 in-context target 2 px from an out-of-contex
 | fail, too small | `{"minSize":24,"width":W,"height":H}` with W×H of the **whole border box** (an already-undersized target that is also partly covered still reports its full box, #50: 10×10; its offset centre is nevertheless taken from the unobscured part) | none |
 | fail, reduced below minSize by targets on top | `{"messageKey":"partiallyObscured","minSize":24,"width":W,"height":H}` | the obscuring targets (#08, #22, #54) |
 | incomplete, reduced by a non-tabbable target | `{"messageKey":"partiallyObscuredNonTabbable","minSize":24,"width":W,"height":H}` | the tabindex -1 target (#52, #55) |
+| incomplete, content overflows a target that does not pass outright | `{"minSize":24,"messageKey":"contentOverflow"}` (this key order) | the overflowing descendants, in document order (cases 97 to 100; below) |
 
 Key order: `messageKey` (when present), `minSize`, `width`, `height`.
+
+Content overflow (black-box, 2026-12-01; cases 97 to 100) is decided before every other
+outcome except a pass with a large-enough free rectangle: it also replaces `obscured` and
+`partiallyObscured`. An element descendant overflows when its border box reaches outside the
+target's by any amount, it has an area, is visible on screen (not `visibility:hidden`,
+`opacity:0`, clipped to nothing or cut off), is not itself focusable, and shares a 200px cell
+of the viewport with the target. A box spans the cells from `floor(start/200)` to
+`floor((end-1)/200)` on each axis (a child ending at 200.5 is still in the first cell, one
+ending at 201 is not). A descendant under `position:fixed` counts only for a target under it
+too, and the other way round. Text, `display:contents` boxes and zero-area boxes never count;
+content clipped by the target's own `overflow:hidden` still does.
 
 ### target-offset
 
@@ -116,8 +128,8 @@ Key order: `messageKey` (when present), `minSize`, `width`, `height`.
   only target-offset).
 - Violation if both fail. Impact `serious` on the node.
 - **Incomplete** instead of violation when (a) either check is incomplete
-  (`partiallyObscuredNonTabbable`, `nonTabbableNeighbor`), or (b) the target itself has
-  `tabindex="-1"` and both checks fail (#51, #33's `#y`, #60's second tab: no messageKey, plain
+  (`partiallyObscuredNonTabbable`, `nonTabbableNeighbor`, `contentOverflow`), or (b) the target
+  itself has `tabindex="-1"` and neither check passes (then both are listed; case 99's `#p6a`) (#51, #33's `#y`, #60's second tab: no messageKey, plain
   fail data, outcome incomplete).
 - A fully obscured target passes (`obscured`), and its offset check passes too.
 

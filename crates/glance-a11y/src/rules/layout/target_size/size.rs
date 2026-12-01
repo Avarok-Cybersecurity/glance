@@ -4,10 +4,13 @@
 //! `partiallyObscured` (targets above made it too small: fails, related = them) or
 //! `partiallyObscuredNonTabbable` (only because of targets outside the tab order: cannot tell,
 //! related = those). A target already too small reports its whole box and no related nodes.
+//! A target that does not pass outright and has content overflowing it (overflow.rs) cannot be
+//! told: data `{minSize, messageKey: contentOverflow}`, related = that content.
 
 use alloc::vec::Vec;
 use serde_json::{Value, json};
 
+use super::overflow::overflowing;
 use super::round1;
 use crate::engine::rule::{CheckError, CheckOptions, CheckOutcome, Tri};
 use crate::facts::target_paint::uncovered;
@@ -45,6 +48,15 @@ pub(super) fn size_data(key: Option<&str>, min: Option<f64>, r: &Rect) -> Value 
     Value::Object(d)
 }
 
+fn overflow_data(min: Option<f64>) -> Value {
+    let mut d = serde_json::Map::new();
+    if let Some(m) = min {
+        d.insert("minSize".into(), json!(m));
+    }
+    d.insert("messageKey".into(), json!("contentOverflow"));
+    Value::Object(d)
+}
+
 pub(super) fn target_size(
     page: &Page<'_>,
     n: NodeId,
@@ -63,6 +75,26 @@ pub(super) fn target_size(
     let nodes = |items: &[u32]| -> Vec<NodeId> {
         items.iter().map(|&j| idx.items[j as usize].node).collect()
     };
+    let open = if u.covered_by.is_empty() {
+        best(&u.pieces, min)
+    } else {
+        None
+    };
+    if let Some(free) = open.filter(|f| big_enough(&me.rect, min) && big_enough(f, min)) {
+        return Ok(CheckOutcome {
+            result: Tri::True,
+            data: size_data(None, min, &free),
+            related: nodes(&u.above),
+        });
+    }
+    let spilled = overflowing(page, n, &me.rect)?;
+    if !spilled.is_empty() {
+        return Ok(CheckOutcome {
+            result: Tri::Undefined,
+            data: overflow_data(min),
+            related: spilled,
+        });
+    }
     let obscured = json!({ "messageKey": "obscured" });
     if !u.covered_by.is_empty() {
         return Ok(CheckOutcome {
@@ -83,13 +115,6 @@ pub(super) fn target_size(
             Tri::False,
             size_data(None, min, &me.rect),
         ));
-    }
-    if big_enough(&free, min) {
-        return Ok(CheckOutcome {
-            result: Tri::True,
-            data: size_data(None, min, &free),
-            related: nodes(&u.above),
-        });
     }
     let (tab, untab): (Vec<u32>, Vec<u32>) = u
         .above
