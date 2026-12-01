@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><title>white space alone in an element separates the words around a link</title></head>
+<body>
+<p>abc<span> </span>def <a id="w1" href="#x" style="color:#333;text-decoration:none">abcdef</a></p>
+<p>abc<span>&nbsp;</span>def <a id="w2" href="#x" style="color:#333;text-decoration:none">abcdef</a></p>
+<p>abc<span aria-hidden="true"> </span>def <a id="w3" href="#x" style="color:#333;text-decoration:none">abcdef</a></p>
+<p>abcdef <a id="w4" href="#x" style="color:#333;text-decoration:none">abcdef</a></p>
+</body></html>

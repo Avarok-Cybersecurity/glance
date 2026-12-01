@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareResults, index } from './nodes.mjs';
+import { compareResults, index, kinds } from './nodes.mjs';
 
 const node = (target, extra = {}) => ({ target: [target], html: `<p id="${target}">`, any: [], all: [], none: [], impact: null, ...extra });
 const rule = (id, nodes) => ({ id, impact: null, tags: [], nodes });
@@ -38,5 +38,32 @@ describe('compareResults', () => {
   it('keeps only the rules asked for', () => {
     const ours = results({ passes: [rule('x', [node('#a')])], inapplicable: [rule('y', [])] });
     expect(compareResults(ref, ours, new Set(['y']))).toEqual([]);
+  });
+});
+
+describe('kinds', () => {
+  const check = (id, data = null) => ({ id, data, relatedNodes: [] });
+  const ref = results({
+    passes: [rule('x', [node('#a', { any: [check('style')] }), node('#b'), node('#d')])],
+    incomplete: [rule('x', [node('#c', { any: [check('colour', { messageKey: 'bgOverlap' }), check('style', { messageKey: 'pseudo' })] })])],
+  });
+
+  it('names each differing node by its two outcomes, counted per rule', () => {
+    const ours = results({ passes: [rule('x', [node('#a', { any: [check('colour'), check('style')] }), node('#b'), node('#c'), node('#d', { html: '<i>' })])] });
+    expect(kinds(ref, ours)).toEqual([
+      { rule: 'x', kind: 'incomplete bgOverlap / passes', count: 1 },
+      { rule: 'x', kind: 'passes, checks style / colour,style', count: 1 },
+      { rule: 'x', kind: 'passes, node fields', count: 1 },
+    ]);
+  });
+
+  it('counts nodes one engine does not report as none', () => {
+    const ours = results({ passes: [rule('x', [node('#a', { any: [check('style')] }), node('#b'), node('#d')])] });
+    expect(kinds(ref, ours)).toEqual([{ rule: 'x', kind: 'incomplete bgOverlap / none', count: 1 }]);
+  });
+
+  it('reports nothing when the engines agree, and only the rules asked for', () => {
+    expect(kinds(ref, structuredClone(ref))).toEqual([]);
+    expect(kinds(ref, results({}), new Set(['y']))).toEqual([]);
   });
 });

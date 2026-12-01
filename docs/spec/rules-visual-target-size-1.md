@@ -85,6 +85,15 @@ page, not only the context (a 10x10 in-context target 2 px from an out-of-contex
    - `closestOffset` = min over neighbours, **capped at `minOffset`** (a lone target reports 24,
      #03; with minOffset 30 it reports 30, #26). Distances are rounded to one decimal before
      doubling. `target-offset` passes when closestOffset ≥ minOffset (#05 exactly 24 passes).
+   - **Covers for the offset check** (black-box, 2026-12-01; cases 103 to 105). The offset
+     check splits a target, for its centres c, its edge pieces and c_n alike, around
+     everything painted over it, not only targets: an empty or transparent box, the wrapper
+     of another target, a focusable descendant, a target nested inside. A descendant that
+     cannot take focus does not count, nor does an ancestor. The covers are taken in document
+     order (the unpruned splitting depends on it: 12.8, not 11.6, in case 104). The size check
+     still splits around targets only. glance asks the hit test at the centre of each overlap
+     whether the element is above the target, and leaves out one the hit test does not find
+     (off screen): document order would put a block that floats sit over above them.
 4. Reported numbers are rounded to one decimal (`width:18.9`, `closestOffset:21.2`, `20.8`);
    integers print without a decimal.
 
@@ -94,13 +103,26 @@ page, not only the context (a 10x10 in-context target 2 px from an out-of-contex
 
 | Result | data | relatedNodes |
 |---|---|---|
+| pass, large | `{"messageKey":"large","minSize":24}` when the target's border box, each side rounded to one decimal, is at least 10 × `minSize` both ways (240×240 at the default; 239.5×300 is not; 300×300 at `minSize` 30). Decided first, before covers, overflow and neighbours, and in fast mode too. target-offset does the same with `{"messageKey":"large","minOffset":24}` and 10 × `minOffset` (cases 101, 102) | none |
 | pass, large enough | `{"minSize":24,"width":W,"height":H}` (W×H of the unobscured rectangle; #09b reports 40×25 even when passing) | the targets on top that reduced it, if any |
 | pass, fully obscured | `{"messageKey":"obscured"}` | every element above it whose box holds it (target or not), in document order (#09, #31, #32, case 96) |
 | fail, too small | `{"minSize":24,"width":W,"height":H}` with W×H of the **whole border box** (an already-undersized target that is also partly covered still reports its full box, #50: 10×10; its offset centre is nevertheless taken from the unobscured part) | none |
 | fail, reduced below minSize by targets on top | `{"messageKey":"partiallyObscured","minSize":24,"width":W,"height":H}` | the obscuring targets (#08, #22, #54) |
 | incomplete, reduced by a non-tabbable target | `{"messageKey":"partiallyObscuredNonTabbable","minSize":24,"width":W,"height":H}` | the tabindex -1 target (#52, #55) |
+| incomplete, content overflows a target that does not pass outright | `{"minSize":24,"messageKey":"contentOverflow"}` (this key order) | the overflowing descendants, in document order (cases 97 to 100; below) |
 
 Key order: `messageKey` (when present), `minSize`, `width`, `height`.
+
+Content overflow (black-box, 2026-12-01; cases 97 to 100) is decided before every other
+outcome except a pass with a large-enough free rectangle: it also replaces `obscured` and
+`partiallyObscured`. An element descendant overflows when its border box reaches outside the
+target's by any amount, it has an area, is visible on screen (not `visibility:hidden`,
+`opacity:0`, clipped to nothing or cut off), is not itself focusable, and shares a 200px cell
+of the viewport with the target. A box spans the cells from `floor(start/200)` to
+`floor((end-1)/200)` on each axis (a child ending at 200.5 is still in the first cell, one
+ending at 201 is not). A descendant under `position:fixed` counts only for a target under it
+too, and the other way round. Text, `display:contents` boxes and zero-area boxes never count;
+content clipped by the target's own `overflow:hidden` still does.
 
 ### target-offset
 
@@ -116,8 +138,8 @@ Key order: `messageKey` (when present), `minSize`, `width`, `height`.
   only target-offset).
 - Violation if both fail. Impact `serious` on the node.
 - **Incomplete** instead of violation when (a) either check is incomplete
-  (`partiallyObscuredNonTabbable`, `nonTabbableNeighbor`), or (b) the target itself has
-  `tabindex="-1"` and both checks fail (#51, #33's `#y`, #60's second tab: no messageKey, plain
+  (`partiallyObscuredNonTabbable`, `nonTabbableNeighbor`, `contentOverflow`), or (b) the target
+  itself has `tabindex="-1"` and neither check passes (then both are listed; case 99's `#p6a`) (#51, #33's `#y`, #60's second tab: no messageKey, plain
   fail data, outcome incomplete).
 - A fully obscured target passes (`obscured`), and its offset check passes too.
 
