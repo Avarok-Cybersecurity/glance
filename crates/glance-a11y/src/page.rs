@@ -37,6 +37,7 @@ pub struct Page<'a> {
     initiator: bool,
     in_focus_order: bool,
     host_shown: bool,
+    fast: bool,
 }
 
 impl<'a> Page<'a> {
@@ -58,6 +59,7 @@ impl<'a> Page<'a> {
             initiator: true,
             in_focus_order: true,
             host_shown: true,
+            fast: false,
         }
     }
 
@@ -71,6 +73,19 @@ impl<'a> Page<'a> {
         self.in_focus_order = in_focus_order;
         self.host_shown = host_shown;
         self
+    }
+
+    /// Fast mode (RunOptions::fast): rules and facts may make the trades listed in
+    /// conformance/fast/trades.json, and only those. A page made with [`Page::new`] is exact.
+    #[must_use]
+    pub fn fast_mode(mut self, fast: bool) -> Self {
+        self.fast = fast;
+        self
+    }
+
+    /// Whether this run is in fast mode.
+    pub fn fast(&self) -> bool {
+        self.fast
     }
 
     /// Whether this document is the one the run started in (not a frame's).
