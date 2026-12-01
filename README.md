@@ -102,7 +102,7 @@ Fast mode (`axe.run(context, { fast: true })`, a glance option axe-core does not
 trade exactness for speed: it may miss findings or report them as incomplete, and it never
 reports a violation that exact mode would not. Without `fast`, or with `fast: false`, a run
 is in exact mode, the one compared with axe-core 4.14.1.
-It currently makes no trades, so its results are those of exact mode.
+It currently makes 2 trades, listed in [docs/COMPAT-FAST.md](docs/COMPAT-FAST.md).
 <!-- fast:end -->
 
 ## Benchmarks

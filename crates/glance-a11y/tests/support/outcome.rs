@@ -15,7 +15,19 @@ pub fn run_rule(
     host: &mut ReplayHost,
     checks: &[(&str, Value)],
 ) -> Value {
+    run_rule_in(false, rule, snap, host, checks)
+}
+
+/// `run_rule` in fast mode (`fast`) or exact mode.
+pub fn run_rule_in(
+    fast: bool,
+    rule: &str,
+    snap: &Snapshot,
+    host: &mut ReplayHost,
+    checks: &[(&str, Value)],
+) -> Value {
     let mut opts = RunOptions::for_rules(&[rule]).unwrap();
+    opts.fast = fast;
     for (id, o) in checks {
         opts.checks.get_mut(*id).unwrap().options = o.clone();
     }
