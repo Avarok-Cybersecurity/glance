@@ -226,7 +226,7 @@ document holds `<h4>`, `<h2>`; `<x-h role=heading>` whose internals set `ariaLev
 element whose internals role is `button`, exposed (violation) or private (pass).
 
 Conclusion. All ten fixtures stay unexplained by anything public, so they are recorded as
-depending on the reference's own harness (`docs/COMPAT.md`). Three of them expect ids
+depending on the reference's own harness (`docs/COMPAT-FIXTURES.md`). Three of them expect ids
 containing `internal`, and every one of the ten moves in the direction the rows above move when internals
 are not exposed (an expected pass or incomplete node lands in another group; an expected violation
 is not reported). That fits a harness that defines the elements or supplies their internals before
