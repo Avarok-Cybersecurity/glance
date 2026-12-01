@@ -7,7 +7,7 @@
 use alloc::vec::Vec;
 
 use super::visibility::is_hidden_for_everyone;
-use crate::geometry::Grid;
+use crate::geometry::{Grid, intersection};
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -53,6 +53,19 @@ impl BoxIndex {
             .map(|(n, _)| *n)
             .collect();
         out.sort_unstable();
+        out
+    }
+
+    /// The indexed elements whose border box overlaps `area` with some area, in tree order.
+    pub fn overlapping(&self, area: &Rect) -> Vec<(NodeId, Rect)> {
+        let mut out: Vec<(NodeId, Rect)> = self
+            .grid
+            .query(area)
+            .into_iter()
+            .map(|i| self.rects[i as usize])
+            .filter(|(_, r)| intersection(r, area).is_some())
+            .collect();
+        out.sort_unstable_by_key(|&(n, _)| n);
         out
     }
 }

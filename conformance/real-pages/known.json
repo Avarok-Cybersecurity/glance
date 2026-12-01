@@ -6,11 +6,9 @@
     {"page": "wiki-ww2", "rule": "link-in-text-block", "kind": "incomplete bgImage / passes", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, link-in-text-block, row `bgOverlap`"},
     {"page": "wiki-ww2", "rule": "link-in-text-block", "kind": "passes, checks link-in-text-block-style / link-in-text-block,link-in-text-block-style", "count": 506, "reason": "docs/COMPAT-REAL-PAGES.md, link-in-text-block, row colour check undecided, style passes"},
     {"page": "whatwg-parsing", "rule": "link-in-text-block", "kind": "passes, checks link-in-text-block-style / link-in-text-block,link-in-text-block-style", "count": 3, "reason": "docs/COMPAT-REAL-PAGES.md, link-in-text-block, row colour check undecided, style passes"},
-    {"page": "mdn-elements", "rule": "target-size", "kind": "passes / violations", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
-    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-offset / target-size,target-offset", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
-    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-size / target-size,target-offset", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
-    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-size,target-offset / target-size", "count": 2, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
-    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, node fields", "count": 2, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
+    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-offset / target-size,target-offset", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row painting order"},
+    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-size / target-size,target-offset", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row painting order"},
+    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, node fields", "count": 4, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row painting order"},
     {"page": "wiki-ww2", "rule": "target-size", "kind": "violations, node fields", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row related-node order"}
   ]
 }

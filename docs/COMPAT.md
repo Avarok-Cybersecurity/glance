@@ -137,7 +137,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `summary-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `svg-img-alt` | serious | yes | **same** | differential suite: every case agrees; ACT 7d6734: departures in COMPAT-ACT.md |
 | `table-fake-caption` | serious | no | **same** | differential suite: every case agrees; no ACT rule |
-| `target-size` | serious | no | **differs** | differential suite: every case agrees; real pages: 8 nodes on mdn-elements, wiki-ww2 (conformance/real-pages/known.json, see COMPAT-REAL-PAGES.md); no ACT rule |
+| `target-size` | serious | no | **differs** | differential suite: every case agrees; real pages: 7 nodes on mdn-elements, wiki-ww2 (conformance/real-pages/known.json, see COMPAT-REAL-PAGES.md); no ACT rule |
 | `td-has-header` | critical | no | **same** | differential suite: every case agrees; no ACT rule |
 | `td-headers-attr` | serious | yes | **same** | differential suite: every case agrees; ACT a25f45: departures in COMPAT-ACT.md |
 | `th-has-data-cells` | serious | yes | **same** | differential suite: every case agrees; ACT d0f69e: departures in COMPAT-ACT.md |

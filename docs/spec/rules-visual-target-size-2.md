@@ -93,3 +93,5 @@ button at left x, top y, size w×h (px). Shorthand: `ts{W×H}` = target-size dat
 | 100-content-overflow-cells | the 200px cells, the one-pixel end rule, and the fixed layer |
 | 101-large | ten times the minimum both ways passes as `large` before covers, neighbours, overflow and the tab order; one-decimal rounding; partly off screen still counts |
 | 102-large-options | the `large` threshold follows `minSize` and `minOffset` separately |
+| 103-covers, 104-covers-measured | non-target boxes over a target split it for the offset check: a box between two targets, another target's wrapper (light and shadow), a box under the target (does not), a strip left beside a neighbour; 104 measures with `minSize` 1000 |
+| 105-covers-wrappers-and-children | a wrapper with margins in a positioned container; a focusable child and a nested target split their parent, a plain child does not |

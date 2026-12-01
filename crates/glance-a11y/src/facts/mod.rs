@@ -17,6 +17,7 @@ mod role_context;
 pub mod roles;
 pub mod table_cells;
 pub mod tables;
+pub mod target_covers;
 pub mod target_inline;
 pub mod target_paint;
 pub mod target_pairs;
