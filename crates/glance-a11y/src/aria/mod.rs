@@ -10,6 +10,7 @@ mod autocomplete;
 mod case_fallback;
 mod elements;
 mod implicit;
+mod naming;
 mod relations;
 mod role_attr;
 mod role_info;
@@ -34,6 +35,7 @@ pub use elements::{
     element_aria_policy, is_custom_element_name, is_naming_prohibited_element,
 };
 pub use implicit::{ImplicitRoleContext, implicit_role};
+pub use naming::{is_naming_prohibited_foreign, is_naming_prohibited_html};
 pub use relations::{RequiredAttr, RequiredWhen, required_attrs, required_context, required_owned};
 pub use role_attr::{
     DEFAULT_ROLEDESCRIPTION_SUPPORTED_ROLES, RoleDescriptionSupport, RoleToken,

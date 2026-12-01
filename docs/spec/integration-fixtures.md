@@ -226,7 +226,7 @@ document holds `<h4>`, `<h2>`; `<x-h role=heading>` whose internals set `ariaLev
 element whose internals role is `button`, exposed (violation) or private (pass).
 
 Conclusion. All ten fixtures stay unexplained by anything public, so they are recorded as
-depending on the reference's own harness (`docs/COMPAT.md`). Three of them expect ids
+depending on the reference's own harness (`docs/COMPAT-FIXTURES.md`). Three of them expect ids
 containing `internal`, and every one of the ten moves in the direction the rows above move when internals
 are not exposed (an expected pass or incomplete node lands in another group; an expected violation
 is not reported). That fits a harness that defines the elements or supplies their internals before
@@ -234,3 +234,12 @@ the run, but it is not shown. Ruled out under our runner: no fixture page raised
 requested a missing script (CI 404 log), and the probes listed in §4.3.
 PR prose says the reference's tests gained shared helpers for element internals (#5080, #5099);
 what they do is not public, and glance's runner must not imitate an unpublished harness.
+
+## Diagnostics
+
+For each fixture glance fails, the runner prints one `glance diag` line per mismatched target
+(conformance/fixtures/diagnose.mjs): glance's group for the node and, per `any`/`all`/`none`
+check, its id, its outcome (pass, fail, cantTell) and a `messageKey` when it is a bare
+identifier, or that glance did not report the node. The printer is a whitelist: it never emits
+node markup, `failureSummary`, messages, related nodes or any other data value, and it is never
+given the reference's results (unit test with negative controls: diagnose.test.mjs).

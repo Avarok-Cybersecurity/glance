@@ -11,11 +11,23 @@ Notation: rules-aria-00-conventions.md. Token tables: rules-aria-tables-values.m
 Rendered, non-aria-hidden `<input>`, `<select>` and `<textarea>` elements that have an
 `autocomplete` attribute whose value is non-empty after trimming, and that are not `disabled`,
 not `readonly`, not `aria-disabled="true"`. Inputs of type `hidden`, `button`, `submit`, `reset`
-are N/A; `type=image` and `type=checkbox` are selected. `tabindex=-1` and `role=none` do not
-exclude. Other elements (`div`, `form`) are N/A.
+are N/A; `type=image` and `type=checkbox` are selected. `tabindex=-1` and `role=none` each
+alone do not exclude. Other elements (`div`, `form`) are N/A. Also N/A (observed, black-box:
+conformance/cases/autocomplete-valid/26-aria-readonly.html to
+28-role-without-widget-not-focusable.html):
+- `aria-readonly` equal to `true`, ASCII case ignored, not trimmed (`" true "` stays selected);
+- a negative `tabindex` (HTML integer parsing: `" -1"` and `-1x` count, `-0` does not) together
+  with a `role` attribute, even an empty one, whose whole value (trimmed, ASCII case ignored)
+  is not one of `button checkbox combobox gridcell link listbox menuitem menuitemcheckbox
+  menuitemradio option progressbar radio scrollbar searchbox slider spinbutton switch tab
+  textbox treeitem`. So `role=none`, `role=""`, `role=generic`, `role=tabpanel`,
+  `role=separator`, `role=grid`, `role=doc-backlink` and `role="textbox none"` exclude a field
+  with `tabindex=-1`; `role=" TEXTBOX "` and no role attribute do not.
 
 ### Check `autocomplete-valid` (all)
-The value is lower-cased (ASCII), trimmed and split on whitespace. It is valid when it is:
+The value is lower-cased (ASCII), trimmed and split on white space, Unicode white space
+included (`&nbsp;`, U+3000: `"email&nbsp;webauthn"` is two tokens and passes; black-box:
+conformance/cases/autocomplete-valid/29-unicode-white-space.html). It is valid when it is:
 - a single state term: `on`, `off`, or one from option `stateTerms` (default per the public
   check-options doc and confirmed black box: `none`, `false`, `true`, `disabled`, `enabled`,
   `undefined`, `null`); state terms combined with anything else fail (`on email`,
@@ -79,7 +91,10 @@ V (serious) for an invalid value, I for an ignored value, P otherwise.
   (visible label is part of accessible name).
 
 ### Applicability
-Rendered, non-aria-hidden elements that (a) have a widget role that supports name from content
+Rendered, non-aria-hidden elements that (a) have a widget role, read from the whole `role`
+value (several tokens give the native role, so `<div role="foo button">` is N/A and
+`<button role="heading button">` applies; black-box:
+conformance/cases/label-content-name-mismatch/41-role-tokens.html), that supports name from content
 (observed: button, link, menuitem, menuitemcheckbox, menuitemradio, checkbox, radio, switch, tab,
 option), (b) have a non-empty `aria-label` or an `aria-labelledby`, and (c) have non-empty visible
 text content. Non-widget roles (`region`), icon-only content and `<input type=button value>`
@@ -87,8 +102,12 @@ text content. Non-widget roles (`region`), icon-only content and `<input type=bu
 
 ### Check `label-content-name-mismatch` (any)
 Compare the visible text content (hidden descendants dropped; text in parentheses ignored) with
-the accessible name, both normalised: case folded, punctuation removed, whitespace collapsed,
-diacritics folded (`Café` matches `Cafe`), CJK/full-width normalised (CHANGELOG).
+the accessible name, both normalised: case folded, whitespace collapsed, precomposed
+diacritics folded (`Café` matches `Cafe`), CJK/full-width normalised (CHANGELOG). Every other
+character that is not a letter or digit (punctuation, symbols, emoji, soft hyphen, zero-width
+and bidi format characters, combining marks) separates words rather than vanishing: `Save-file`
+matches "Save file" but not "Savefile" (black-box:
+conformance/cases/label-content-name-mismatch/40-separators.html).
 - Pass when the visible text, as a contiguous run of whole words in the same order, occurs in
   the name (`report` in "Download the report"; `save` in "SAVE, file"; `Save  file` in
   "save   file").

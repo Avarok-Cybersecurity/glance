@@ -22,6 +22,12 @@ fn in_fallback_list(page: &Page<'_>, n: NodeId) -> bool {
         .is_some_and(|v| role_tokens(v).nth(1).is_some())
 }
 
+/// The effective role is presentational and not named in a fallback list: what
+/// `presentational-role` passes on (an `<iframe title>` aside).
+pub(crate) fn presentational(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
+    Ok(!in_fallback_list(page, n) && role(page, n)?.is_some_and(is_presentational_role))
+}
+
 fn evaluate(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOutcome, CheckError> {
     if in_fallback_list(page, n) {
         return Ok(CheckOutcome::bare(Tri::False));

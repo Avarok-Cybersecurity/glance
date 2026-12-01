@@ -103,14 +103,15 @@ fn is_section(token: &str) -> bool {
     b.len() > 8 && b[..8].eq_ignore_ascii_case(b"section-")
 }
 
-/// Judges an `autocomplete` value: lower-cased (ASCII), trimmed, split on whitespace.
+/// Judges an `autocomplete` value: lower-cased (ASCII), split on Unicode white space (`&nbsp;`
+/// and the ideographic space separate tokens too).
 /// Grammar: one state term alone; or `[section-*] [shipping|billing]` then a field name, or
 /// a contact token and a contact field name, then an optional trailing `webauthn`. A field
 /// position holding an ignored value makes the outcome review when the rest is well formed.
 pub fn autocomplete_outcome(value: &str, opts: &AutocompleteOptions<'_>) -> AutocompleteOutcome {
     let mut tokens = [""; 6];
     let mut n = 0;
-    for t in value.split_ascii_whitespace() {
+    for t in value.split(char::is_whitespace).filter(|t| !t.is_empty()) {
         if n == tokens.len() {
             return AutocompleteOutcome::Invalid;
         }

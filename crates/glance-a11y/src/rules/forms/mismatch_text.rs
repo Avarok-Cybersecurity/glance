@@ -1,6 +1,7 @@
 //! Text normalisation for label-content-name-mismatch: text in parentheses is dropped, letters
-//! are case-folded with Latin diacritics folded to their base letters, punctuation and symbols
-//! are removed, and the rest is split into words. Full-width folding is a separate step: the
+//! are case-folded with precomposed Latin letters folded to their base letters, and every other
+//! character that is not a letter or digit (punctuation, symbols, format and combining marks)
+//! separates words (black-box: conformance/cases/label-content-name-mismatch/40-separators.html). Full-width folding is a separate step: the
 //! rule treats a match that needs it as one to review.
 
 use alloc::string::String;
@@ -39,10 +40,6 @@ pub(crate) fn half_width(s: &str) -> String {
     s.chars().map(half_width_char).collect()
 }
 
-fn is_combining_mark(c: char) -> bool {
-    matches!(c as u32, 0x0300..=0x036F)
-}
-
 /// `s` without the text inside parentheses (nesting followed), parentheses included.
 pub(crate) fn without_parentheses(s: &str) -> String {
     let mut depth = 0usize;
@@ -58,15 +55,14 @@ pub(crate) fn without_parentheses(s: &str) -> String {
     out
 }
 
-/// The words of `s` after folding and removing punctuation and symbols.
+/// The words of `s` after folding, split at every character that is not a letter or digit.
 pub(crate) fn words(s: &str) -> Vec<String> {
     let mut folded = String::with_capacity(s.len());
-    for c in s.chars().filter(|&c| !is_combining_mark(c)) {
-        let c = base_letter(c);
-        if c.is_whitespace() {
-            folded.push(' ');
-        } else if c.is_alphanumeric() {
+    for c in s.chars().map(base_letter) {
+        if c.is_alphanumeric() {
             folded.extend(c.to_lowercase());
+        } else {
+            folded.push(' ');
         }
     }
     folded
@@ -99,6 +95,7 @@ mod tests {
         assert!(!contains_words(&words("file save"), &words("save file")));
         assert!(!contains_words(&words("Saved"), &words("Save")));
         assert!(words("\u{2192}").is_empty());
+        assert_eq!(words("ab-cd\u{ad}ef\u{300}gh"), ["ab", "cd", "ef", "gh"]);
         assert!(words("\u{e001}").is_empty());
         assert_eq!(base_letter('\u{17d}'), 'Z');
         assert_eq!(base_letter('\u{142}'), '\u{142}');

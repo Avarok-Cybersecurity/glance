@@ -6,7 +6,7 @@ use super::cache::memo;
 use super::focus::is_focusable;
 use super::role_context::PageRoleContext;
 use crate::aria::{self, RoleType, is_presentational_role, role_tokens};
-use crate::generated::snapshot_columns::NS_HTML;
+use crate::generated::snapshot_columns::{NS_HTML, NS_MATHML};
 use crate::host::HostError;
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -27,12 +27,17 @@ pub fn internal_role(page: &Page<'_>, n: NodeId) -> Option<&'static str> {
         .and_then(aria::explicit_role)
 }
 
-/// The implicit role: the native role of an HTML element, else the role its exposed internals
-/// give it (concepts-roles.md, effective role step 3); `None` when neither gives one.
+/// The implicit role: the native role of an HTML element, `math` for a MathML `<math>` root
+/// (observed: conformance/cases/aria-prohibited-attr/91-svg-mathml.html, nested-interactive),
+/// else the role its exposed internals give it (concepts-roles.md, effective role step 3);
+/// `None` when neither gives one.
 pub fn implicit_role(page: &Page<'_>, n: NodeId) -> Result<Option<&'static str>, HostError> {
     let snap = page.snapshot();
     if !snap.is_element(n) {
         return Ok(None);
+    }
+    if snap.namespace(n) == NS_MATHML && snap.tag(n) == "math" {
+        return Ok(Some("math"));
     }
     let native = if snap.namespace(n) == NS_HTML {
         aria::implicit_role(snap.tag(n), &PageRoleContext::new(page, n)?)

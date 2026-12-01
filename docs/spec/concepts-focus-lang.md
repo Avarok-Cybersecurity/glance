@@ -9,9 +9,15 @@ an `inert` subtree, not disabled, and either natively focusable or given a valid
 
 Natively focusable:
 
-- `a[href]`, `area[href]` (an `area` of an image map in use), `svg a` with `href`/`xlink:href`;
+- `a[href]`, `area[href]` (in a `map` whether or not an image uses it), `svg a` with
+  `href`/`xlink:href`;
 - `button`, `select`, `textarea`, `input` of every type except `hidden`;
-- `summary` — only the first `summary` child of a `details`.
+- `summary`, wherever it is: a lone `summary`, a second `summary` of an open `details` and one
+  nested in another `summary` are focusable; one in the closed part of a `details` is hidden
+  instead (black-box: conformance/cases/aria-hidden-focus/45-summary-area.html, where the
+  reference also reports these through nested-interactive and frame-focusable-content).
+  Open: an `area` outside any `map` is reported by the reference although it renders no box;
+  glance treats it as hidden.
 
 Any element with a `tabindex` attribute whose value parses as an integer (after trimming
 whitespace: `" 0 "` is valid) is focusable, including negative values (`-1`) and positive values

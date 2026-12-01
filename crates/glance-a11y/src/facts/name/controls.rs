@@ -5,6 +5,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::{Walk, content, element_text};
+use crate::facts::focus::input_type_is;
 use crate::facts::roles::role;
 use crate::host::HostError;
 use crate::page::Page;
@@ -30,6 +31,11 @@ pub(crate) fn embedded_value(
     walk: Walk,
 ) -> Result<Option<String>, HostError> {
     let snap = page.snapshot();
+    // A hidden field carries data, not text: its value is never part of a name, though its
+    // `title` still is (observed: conformance/cases/label/72-labelledby-hidden-input.html).
+    if snap.is_html(n, "input") && input_type_is(page, n, "hidden") {
+        return Ok(None);
+    }
     let Some(r) = role(page, n)?.filter(|r| is_embedded_role(r)) else {
         return Ok(None);
     };

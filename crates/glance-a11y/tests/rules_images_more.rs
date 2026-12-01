@@ -101,9 +101,10 @@ fn object_alt_cases() {
         "failed",
         "a loaded object does not show its fallback"
     );
-    let (r, _) = check_page("object-alt", |b, body, _| {
+    let (r, _) = check_page("object-alt", |b, body, host| {
         let o = obj(b, body);
-        b.text(o, "   ");
+        let t = b.text(o, "   ");
+        host.rects.insert(t.0, vec![]);
     });
     assert_eq!(r, "failed", "white space is not fallback content");
     let (r, _) = check_page("object-alt", |b, body, host| {

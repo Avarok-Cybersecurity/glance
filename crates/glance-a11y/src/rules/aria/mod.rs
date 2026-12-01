@@ -29,9 +29,11 @@ pub fn aria_attrs<'a>(page: &Page<'a>, n: NodeId) -> impl Iterator<Item = (&'a s
 }
 
 /// The shared selection of the attribute rules: an element with at least one `aria-*`
-/// attribute that assistive technology can reach (rules-aria-00-conventions.md).
+/// attribute that assistive technology can reach (rules-aria-00-conventions.md), never a
+/// `<slot>` (observed: conformance/cases/aria-prohibited-attr/92-area-slot.html).
 pub fn has_aria_attr_and_visible(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     Ok(page.snapshot().is_element(n)
+        && !page.snapshot().is_html(n, "slot")
         && aria_attrs(page, n).next().is_some()
         && !is_hidden_for_at(page, n)?)
 }

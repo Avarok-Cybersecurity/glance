@@ -37,11 +37,12 @@ pub fn element_allows_aria_attr(tag: &str, attr: &str) -> bool {
 }
 
 /// Elements without a `role` attribute on which `aria-label`/`aria-labelledby` are
-/// prohibited (`a` only without `href`), sorted.
+/// prohibited (`a` and `area` only without `href`), sorted.
 const NAMING_PROHIBITED_ELEMENTS: &[&str] = &[
     "abbr",
     "b",
     "bdi",
+    "bdo",
     "caption",
     "cite",
     "code",
@@ -77,7 +78,7 @@ const NAMING_PROHIBITED_ELEMENTS: &[&str] = &[
 pub const DEFAULT_ELEMENTS_ALLOWED_ARIA_LABEL: &[&str] = &["applet"];
 
 pub fn is_naming_prohibited_element(tag: &str, has_href: bool) -> bool {
-    if tag.eq_ignore_ascii_case("a") {
+    if tag.eq_ignore_ascii_case("a") || tag.eq_ignore_ascii_case("area") {
         return !has_href;
     }
     NAMING_PROHIBITED_ELEMENTS

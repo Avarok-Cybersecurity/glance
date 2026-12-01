@@ -40,7 +40,13 @@ fn natively_focusable_elements() {
         b.el(Some(d), "summary", &[]);
         b.el(Some(d), "summary", &[])
     });
-    assert_eq!(summaries, (false, false), "only the first summary");
+    assert_eq!(
+        summaries,
+        (true, true),
+        "any rendered summary (aria-hidden-focus case 45)"
+    );
+    let lone = focus(|b, body, _| b.el(Some(body), "summary", &[]));
+    assert_eq!(lone, (true, true), "a summary outside details");
     let svg_a = focus(|b, body, _| {
         let a = b.el(Some(body), "a", &[("xlink:href", "#")]);
         b.ns(a, NS_SVG);
@@ -124,7 +130,10 @@ fn image_map_areas() {
     with_page(&snap, &mut ReplayHost::new().with_default_style(), |p| {
         assert!(is_natively_focusable(p, a1));
         assert!(!is_natively_focusable(p, a2));
-        assert!(!is_natively_focusable(p, a3));
+        assert!(
+            is_natively_focusable(p, a3),
+            "a map no image uses (case 45)"
+        );
         assert!(is_disabled(p, opt));
     });
 }
