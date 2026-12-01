@@ -94,6 +94,7 @@ page, not only the context (a 10x10 in-context target 2 px from an out-of-contex
 
 | Result | data | relatedNodes |
 |---|---|---|
+| pass, large | `{"messageKey":"large","minSize":24}` when the target's border box, each side rounded to one decimal, is at least 10 × `minSize` both ways (240×240 at the default; 239.5×300 is not; 300×300 at `minSize` 30). Decided first, before covers, overflow and neighbours, and in fast mode too. target-offset does the same with `{"messageKey":"large","minOffset":24}` and 10 × `minOffset` (cases 101, 102) | none |
 | pass, large enough | `{"minSize":24,"width":W,"height":H}` (W×H of the unobscured rectangle; #09b reports 40×25 even when passing) | the targets on top that reduced it, if any |
 | pass, fully obscured | `{"messageKey":"obscured"}` | every element above it whose box holds it (target or not), in document order (#09, #31, #32, case 96) |
 | fail, too small | `{"minSize":24,"width":W,"height":H}` with W×H of the **whole border box** (an already-undersized target that is also partly covered still reports its full box, #50: 10×10; its offset centre is nevertheless taken from the unobscured part) | none |

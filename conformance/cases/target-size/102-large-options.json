@@ -1,0 +1,8 @@
+{
+  "configure": {
+    "checks": [
+      { "id": "target-size", "options": { "minSize": 30 } },
+      { "id": "target-offset", "options": { "minOffset": 24 } }
+    ]
+  }
+}

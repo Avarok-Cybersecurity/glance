@@ -11,7 +11,6 @@
     {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-size / target-size,target-offset", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
     {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-size,target-offset / target-size", "count": 2, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
     {"page": "mdn-elements", "rule": "target-size", "kind": "passes, node fields", "count": 2, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
-    {"page": "wiki-ww2", "rule": "target-size", "kind": "passes, node fields", "count": 5, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row `large`"},
     {"page": "wiki-ww2", "rule": "target-size", "kind": "violations, node fields", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row related-node order"}
   ]
 }
