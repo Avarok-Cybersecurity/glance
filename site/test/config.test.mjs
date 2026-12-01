@@ -33,11 +33,11 @@ test('manifest and installCommand are the optional keys', () => {
   assert.doesNotThrow(() => validateRefresh({ ...refresh(), installCommand: 'make install' }));
 });
 
-test('a stat needs exactly one of value, from and whole', () => {
+test('a stat needs exactly one of value, from, whole and range', () => {
   const both = refresh();
   both.stats[2].from = refresh().stats[0].from;
-  fails(both, /stats\[2\]: needs exactly one of value, from and whole/);
-  fails(without('stats[2].value'), /stats\[2\]: needs exactly one of value, from and whole/);
+  fails(both, /stats\[2\]: needs exactly one of value, from, whole and range/);
+  fails(without('stats[2].value'), /stats\[2\]: needs exactly one of value, from, whole and range/);
 });
 
 const wholeStat = () => ({
@@ -57,7 +57,7 @@ test('a whole stat validates, with unmeasured optional, and is checked key by ke
   fails(r, /stats\[2\]\.whole\.module: required\n  stats\[2\]\.whole\.ours\.mode: unknown key/);
   const two = refresh();
   two.stats[2] = { ...wholeStat(), value: '1' };
-  fails(two, /stats\[2\]: needs exactly one of value, from and whole/);
+  fails(two, /stats\[2\]: needs exactly one of value, from, whole and range/);
 });
 
 test('every failure is reported, each with its path', () => {
@@ -102,4 +102,13 @@ test('placeholders fill from the values this project has, and an absent one is a
   assert.throws(() => fillTemplate('{apiDocs}', { repo: 'r', apiDocs: undefined }, 'nav[2].href'),
     /refresh\.toml nav\[2\]\.href: \{apiDocs\} has no value here \(known: \{repo\}\)/);
   assert.equal(fillWith('a {stat1} b', { stat1: '5×' }, 'hero', (k, v) => `[${k}=${v}]`), 'a [stat1=5×] b');
+});
+
+test('a range stat validates and is checked key by key', () => {
+  const r = refresh();
+  r.stats[2] = { label: 'faster', sub: 'across {pages}', range: { charts: 'bench/charts.json', module: 'bench/whole/readme.mjs', ours: 'common' } };
+  assert.doesNotThrow(() => validateRefresh(r));
+  delete r.stats[2].range.ours;
+  r.stats[2].range.workload = 'x';
+  fails(r, /stats\[2\]\.range\.workload: unknown key\n  stats\[2\]\.range\.ours: required/);
 });

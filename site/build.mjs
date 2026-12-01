@@ -16,7 +16,7 @@ import { docPage, docsIndex, docsPages, homePage, makeRender, notFoundPage } fro
 import { renderPage } from './lib/page.mjs';
 import { headersFile } from './lib/headers.mjs';
 import { FONTS, FONT_DIR, latinFace, licenceFile } from './lib/fonts.mjs';
-import { benchFiles, wholeInputs } from './lib/bench.mjs';
+import { benchFiles, statModules, wholeInputs } from './lib/bench.mjs';
 import { servedAssets } from './lib/assets.mjs';
 import { NO_ADDON, validateAddon } from './lib/addon.mjs';
 import { pathToFileURL } from 'node:url';
@@ -104,8 +104,8 @@ const layout = readFileSync(join(import.meta.dirname, 'theme.css'), 'utf8');
 const faces = loadFaces();
 const data = Object.fromEntries(benchFiles(refresh).map((f) => [f, read(f)]));
 for (const f of wholeInputs(refresh, data)) data[f] = read(f);
-// Each whole-run stat's cells() module (refresh.toml stats.whole.module), from the repository.
-const modules = Object.fromEntries(await Promise.all([...new Set(refresh.stats.flatMap((s) => (s.whole === undefined ? [] : [s.whole.module])))]
+// Each whole-run or range stat's module (refresh.toml stats.whole.module, stats.range.module).
+const modules = Object.fromEntries(await Promise.all(statModules(refresh)
   .map(async (m) => [m, await import(pathToFileURL(join(root, m)).href)])));
 const pkg = loadPackage(refresh.manifest);
 // The project's add-on (refresh.toml addon): its own module, run with the repository root.

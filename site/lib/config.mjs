@@ -37,6 +37,9 @@ const wholeSelection = {
   charts: repoFile, module: repoFile, workload: string, ours: cell, theirs: cell, metric: string,
   better: oneOf('higher', 'lower'), unmeasured: optional(string),
 };
+// A speed-up range across every page (lib/bench.mjs deriveRange): the charts file, the module whose
+// speedRange() gives it, and the configuration glance runs under (axe-core under `common`).
+const rangeSelection = { charts: repoFile, module: repoFile, ours: string };
 
 const SCHEMA = {
   manifest: optional(string),
@@ -53,7 +56,9 @@ const SCHEMA = {
     label: string, sub: string, value: optional(string),
     from: { optional: true, table: { ...selection, ours: string, theirs: string, better: oneOf('higher', 'lower') } },
     whole: { optional: true, table: wholeSelection },
-  }, 3, 3, (s) => ([s.value, s.from, s.whole].filter((x) => x !== undefined).length === 1 ? undefined : 'needs exactly one of value, from and whole')),
+    range: { optional: true, table: rangeSelection },
+  }, 3, 3, (s) => ([s.value, s.from, s.whole, s.range].filter((x) => x !== undefined).length === 1
+    ? undefined : 'needs exactly one of value, from, whole and range')),
   bench: table({ ...selection, title: string, caption: string, unit: string, rows: list({ match: string, label: string, ours: boolean }, 2, 12) }),
   homeCards: strings,
   nav: list(link, 1, Infinity),

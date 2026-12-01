@@ -54,6 +54,7 @@ const recordsOf = (files, sel, where) => {
  */
 export function deriveStat(spec, files, where, modules) {
   if (spec.whole !== undefined) return deriveWhole(spec, files, where, modules);
+  if (spec.range !== undefined) return deriveRange(spec, files, where, modules);
   if (spec.from === undefined) return { value: spec.value, label: spec.label, sub: spec.sub };
   const sel = spec.from;
   const records = recordsOf(files, sel, where);
@@ -93,10 +94,17 @@ export function deriveChart(spec, files, where) {
   return { title: spec.title, caption, unit: spec.unit, file: spec.file, rows };
 }
 
+// A whole-run card's charts file and the repository module it reads them with, if it is one.
+const wholeOf = (s) => s.whole ?? s.range;
+const chartsOf = (s) => (wholeOf(s) === undefined ? [] : [wholeOf(s).charts]);
+
+/** The repository modules build.mjs imports for the whole-run and range cards. */
+export const statModules = (refresh) => [...new Set(refresh.stats.flatMap((s) => (wholeOf(s) === undefined ? [] : [wholeOf(s).module])))];
+
 /** Every data file refresh.toml names, for build.mjs to read; a `whole` stat's charts file
  * lists more (wholeInputs). */
 export function benchFiles(refresh) {
-  return [...new Set([refresh.bench.file, ...refresh.stats.flatMap((s) => (s.from !== undefined ? [s.from.file] : s.whole !== undefined ? [s.whole.charts] : []))])];
+  return [...new Set([refresh.bench.file, ...refresh.stats.flatMap((s) => (s.from !== undefined ? [s.from.file] : chartsOf(s)))])];
 }
 
 const chartInputs = (files, charts) => {
@@ -107,7 +115,7 @@ const chartInputs = (files, charts) => {
 
 /** The result files every `whole` stat's charts file lists, once charts files are read. */
 export function wholeInputs(refresh, files) {
-  return [...new Set(refresh.stats.flatMap((s) => (s.whole === undefined ? [] : chartInputs(files, s.whole.charts))))];
+  return [...new Set(refresh.stats.flatMap((s) => chartsOf(s).flatMap((c) => chartInputs(files, c))))];
 }
 
 const pick = (record, path) => path.split('.').reduce((v, k) => (v === undefined || v === null ? undefined : v[k]), record);
@@ -139,4 +147,26 @@ function deriveWhole(spec, files, where, modules) {
   const times = w.better === 'higher' ? ours / theirs : theirs / ours;
   const sub = spec.sub.replace(/\{(ours|theirs)\}/g, (_, k) => formatValue(k === 'ours' ? ours : theirs));
   return { value: `${times.toFixed(1)}×`, label: spec.label, sub };
+}
+
+/**
+ * A stat card stating the speed-up range across every recorded page: the charts file's inputs
+ * through the repository's own `speedRange()` (`modules[range.module]`), the function the README's
+ * range comes from. `{pages}` in the sub-line is the number of pages it covers.
+ */
+function deriveRange(spec, files, where, modules) {
+  const r = spec.range;
+  const mod = modules?.[r.module];
+  if (mod === undefined) throw new Error(`${where}: ${r.module} was not loaded`);
+  if (typeof mod.speedRange !== 'function') throw new Error(`${where}: ${r.module} has no speedRange()`);
+  const records = chartInputs(files, r.charts).flatMap((f) => parseJsonl(files[f] ?? '', f));
+  let measured;
+  try {
+    measured = mod.speedRange(records, r.ours);
+  } catch (e) {
+    throw new Error(`${where}: ${e.message}`, { cause: e });
+  }
+  const { range, pages } = measured;
+  const sub = spec.sub.replace(/\{pages\}/g, `${pages} recorded page${pages === 1 ? '' : 's'}`);
+  return { value: range, label: spec.label, sub };
 }

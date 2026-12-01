@@ -47,33 +47,25 @@ migration = [
   "const results = await page.evaluate(() => axe.run());",
 ]
 
-# The speed-up cards read the whole-run results through bench/charts.json and the repository's own
-# bench/whole/chart.mjs cells(), so they count the same lines as the README and the charts. The
-# headline is exact mode under `common` (the same rules in both engines); fast mode has its own card.
+# The speed-up cards state the range across every recorded page, read through bench/charts.json
+# and bench/whole/readme.mjs speedRange(), the function the README's range comes from (site test
+# test/readme-range.test.mjs holds them equal). Exact mode under `common` (the same rules in both
+# engines) is the headline; fast mode, glance's alone, has its own card and its own range.
 [[stats]]
-label = "faster axe.run than axe-core, same rules"
-sub = "{ours} vs {theirs} ms on the Wikipedia page, exact mode"
-[stats.whole]
+label = "faster than axe-core, same rules (exact mode)"
+sub = "across {pages}, from a small app to Wikipedia"
+[stats.range]
 charts = "bench/charts.json"
-module = "bench/whole/chart.mjs"
-workload = "wiki-ww2"
-ours = { config = "common", engine = "glance" }
-theirs = { config = "common", engine = "axe-core" }
-metric = "run_ms.median"
-better = "lower"
+module = "bench/whole/readme.mjs"
+ours = "common"
 
 [[stats]]
 label = "faster in fast mode (may report incomplete)"
-sub = "{ours} vs {theirs} ms on the Wikipedia page, fast mode"
-[stats.whole]
+sub = "across {pages}, fast mode against axe-core"
+[stats.range]
 charts = "bench/charts.json"
-module = "bench/whole/chart.mjs"
-workload = "wiki-ww2"
-ours = { config = "common-fast", engine = "glance" }
-theirs = { config = "common", engine = "axe-core" }
-metric = "run_ms.median"
-better = "lower"
-unmeasured = "fast mode is measured with the launch benchmarks"
+module = "bench/whole/readme.mjs"
+ours = "common-fast"
 
 [[stats]]
 label = "axe-core interface"
