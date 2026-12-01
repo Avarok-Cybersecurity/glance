@@ -11,8 +11,10 @@ use crate::facts::cache::memo;
 use crate::host::{
     Host, HostError, InlineDeclaration, MediaState, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
 };
+pub use crate::page_style::Style;
+use crate::page_style::StyleCache;
 use crate::snapshot::{NodeId, Snapshot};
-use crate::style::StyleRow;
+use crate::style::{GroupStyle, StyleGroup};
 
 type Slots<T> = Vec<OnceCell<T>>;
 
@@ -24,8 +26,7 @@ fn slots<T>(n: usize) -> Slots<T> {
 pub struct Page<'a> {
     snap: &'a Snapshot,
     host: RefCell<&'a mut dyn Host>,
-    styles: [Slots<Box<StyleRow>>; 3],
-    pseudo_contents: [Slots<Box<str>>; 2],
+    styles: StyleCache,
     border_boxes: Slots<Rect>,
     client_rects: Slots<Box<[Rect]>>,
     text_rects: Slots<Box<[Rect]>>,
@@ -33,10 +34,12 @@ pub struct Page<'a> {
     inline_styles: Slots<Box<[InlineDeclaration]>>,
     viewport: OnceCell<Viewport>,
     style_sheets: OnceCell<StyleSheets>,
+    pseudo_owners: OnceCell<Option<Box<[bool]>>>,
     facts: FactCache<'a>,
     initiator: bool,
     in_focus_order: bool,
     host_shown: bool,
+    fast: bool,
 }
 
 impl<'a> Page<'a> {
@@ -45,8 +48,7 @@ impl<'a> Page<'a> {
         Self {
             snap,
             host: RefCell::new(host),
-            styles: [slots(n), slots(n), slots(n)],
-            pseudo_contents: [slots(n), slots(n)],
+            styles: StyleCache::new(n),
             border_boxes: slots(n),
             client_rects: slots(n),
             text_rects: slots(n),
@@ -54,10 +56,12 @@ impl<'a> Page<'a> {
             inline_styles: slots(n),
             viewport: OnceCell::new(),
             style_sheets: OnceCell::new(),
+            pseudo_owners: OnceCell::new(),
             facts: FactCache::new(n),
             initiator: true,
             in_focus_order: true,
             host_shown: true,
+            fast: false,
         }
     }
 
@@ -71,6 +75,19 @@ impl<'a> Page<'a> {
         self.in_focus_order = in_focus_order;
         self.host_shown = host_shown;
         self
+    }
+
+    /// Fast mode (RunOptions::fast): rules and facts may make the trades listed in
+    /// conformance/fast/trades.json, and only those. A page made with [`Page::new`] is exact.
+    #[must_use]
+    pub fn fast_mode(mut self, fast: bool) -> Self {
+        self.fast = fast;
+        self
+    }
+
+    /// Whether this run is in fast mode.
+    pub fn fast(&self) -> bool {
+        self.fast
     }
 
     /// Whether this document is the one the run started in (not a frame's).
@@ -96,13 +113,20 @@ impl<'a> Page<'a> {
         &self.facts
     }
 
-    /// Computed style of an element (or its pseudo-element).
-    pub fn style(&self, n: NodeId, pseudo: Pseudo) -> Result<&StyleRow, HostError> {
-        let cell = &self.styles[pseudo.code() as usize][n.idx()];
-        memo(cell, || {
-            self.host.borrow_mut().styles(n, pseudo).map(Box::new)
+    /// Computed style of an element (or its pseudo-element), read one group at a time.
+    pub fn style(&self, n: NodeId, pseudo: Pseudo) -> Style<'_, 'a> {
+        Style::new(self, n, pseudo)
+    }
+
+    pub(crate) fn style_group(
+        &self,
+        n: NodeId,
+        pseudo: Pseudo,
+        group: StyleGroup,
+    ) -> Result<&GroupStyle, HostError> {
+        self.styles.get(n, pseudo, group, || {
+            self.host.borrow_mut().styles(n, pseudo, group)
         })
-        .map(|b| &**b)
     }
 
     /// The element's `::before` / `::after` generates content: its computed `content` is
@@ -112,22 +136,13 @@ impl<'a> Page<'a> {
         Ok(!matches!(c, "none" | "normal" | ""))
     }
 
-    /// Computed `content` of an element's `::before` / `::after`.
+    /// Computed `content` of an element's `::before` / `::after` (its content style group,
+    /// a single property, so asking costs one read).
     pub fn pseudo_content(&self, n: NodeId, pseudo: Pseudo) -> Result<&str, HostError> {
-        let slot = match pseudo {
-            Pseudo::Before => 0,
-            Pseudo::After => 1,
-            Pseudo::None => {
-                return Err(HostError::new("pseudoContent", "not a pseudo-element"));
-            }
-        };
-        memo(&self.pseudo_contents[slot][n.idx()], || {
-            self.host
-                .borrow_mut()
-                .pseudo_content(n, pseudo)
-                .map(String::into_boxed_str)
-        })
-        .map(|b| &**b)
+        if pseudo == Pseudo::None {
+            return Err(HostError::new("pseudoContent", "not a pseudo-element"));
+        }
+        self.style(n, pseudo).content().map(String::as_str)
     }
 
     pub fn border_box(&self, n: NodeId) -> Result<Rect, HostError> {
@@ -176,6 +191,22 @@ impl<'a> Page<'a> {
     /// The document's style sheets.
     pub fn style_sheets(&self) -> Result<&StyleSheets, HostError> {
         memo(&self.style_sheets, || self.host.borrow_mut().style_sheets())
+    }
+
+    /// Whether `n` may own an absolutely positioned `::before`/`::after` (Host::pseudo_owners):
+    /// false proves it owns none, so its pseudo-elements need not be read.
+    pub fn may_own_positioned_pseudo(&self, n: NodeId) -> Result<bool, HostError> {
+        let owners = memo(&self.pseudo_owners, || {
+            let v = self.host.borrow_mut().pseudo_owners()?;
+            match v {
+                Some(v) if v.len() != self.snap.len() => Err(HostError::new(
+                    "pseudoOwners",
+                    "one answer per row expected",
+                )),
+                v => Ok(v.map(Vec::into_boxed_slice)),
+            }
+        })?;
+        Ok(owners.as_ref().is_none_or(|o| o[n.idx()]))
     }
 
     /// The elements a selector matches. Not memoised: rules ask for few, distinct selectors.

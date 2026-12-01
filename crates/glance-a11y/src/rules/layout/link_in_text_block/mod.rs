@@ -17,9 +17,9 @@ use crate::facts::roles::{explicit_role, role};
 use crate::facts::text_boxes::{descendants, rendered_text_nodes};
 use crate::facts::visibility::is_hidden_for_everyone;
 use crate::host::{HostError, Pseudo};
-use crate::page::Page;
+use crate::page::{Page, Style};
 use crate::snapshot::NodeId;
-use crate::style::{Display, StyleRow};
+use crate::style::Display;
 
 fn is_link(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     Ok(page.snapshot().is_element(n) && role(page, n)? == Some("link"))
@@ -39,7 +39,7 @@ fn in_presentational_children(page: &Page<'_>, n: NodeId) -> Result<bool, HostEr
 /// The nearest flattened ancestor that is not inline (nor `display: contents`).
 pub(super) fn block_of(page: &Page<'_>, n: NodeId) -> Result<Option<NodeId>, HostError> {
     for a in page.snapshot().ancestors(n) {
-        let d = page.style(a, Pseudo::None)?.display;
+        let d = page.style(a, Pseudo::None).display()?;
         if !matches!(d, Display::Inline | Display::Contents) {
             return Ok(Some(a));
         }
@@ -54,7 +54,7 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
         || explicit_role(page, n).is_some_and(|r| r != "link")
         || in_presentational_children(page, n)?
         || is_hidden_for_everyone(page, n)?
-        || page.style(n, Pseudo::None)?.display != Display::Inline
+        || page.style(n, Pseudo::None).display()? != Display::Inline
     {
         return Ok(false);
     }
@@ -63,7 +63,7 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     };
     if rendered_text_nodes(page, n)?.is_empty()
         || matches!(
-            page.style(block, Pseudo::None)?.display,
+            page.style(block, Pseudo::None).display()?,
             Display::Flex | Display::Grid
         )
     {
@@ -85,25 +85,22 @@ fn drawn(width: &str, colour: &str) -> bool {
 
 /// A cue other than colour in the link's own computed style, against its block's. Of the
 /// borders only the top and bottom count (observed: a left or right border does not).
-fn distinct(link: &StyleRow, block: &StyleRow) -> bool {
-    link.text_decoration_line != "none"
-        || drawn(&link.border_top_width, &link.border_top_color)
-        || drawn(&link.border_bottom_width, &link.border_bottom_color)
-        || (link.outline_style != "none" && drawn(&link.outline_width, &link.outline_color))
-        || link.font_weight != block.font_weight
-        || link.font_style != block.font_style
-        || link.font_size != block.font_size
-        || link.font_family != block.font_family
-        || link.background_image != "none"
+fn distinct(link: Style<'_, '_>, block: Style<'_, '_>) -> Result<bool, HostError> {
+    Ok(link.text_decoration_line()? != "none"
+        || drawn(link.border_top_width()?, link.border_top_color()?)
+        || drawn(link.border_bottom_width()?, link.border_bottom_color()?)
+        || (link.outline_style()? != "none" && drawn(link.outline_width()?, link.outline_color()?))
+        || link.font_weight()? != block.font_weight()?
+        || link.font_style()? != block.font_style()?
+        || link.font_size()? != block.font_size()?
+        || link.font_family()? != block.font_family()?
+        || link.background_image()? != "none")
 }
 
 fn style_check(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOutcome, CheckError> {
     let block = block_of(page, n)?
         .ok_or_else(|| CheckError::new("Error", "link-in-text-block: no block"))?;
-    let pass = distinct(
-        page.style(n, Pseudo::None)?,
-        page.style(block, Pseudo::None)?,
-    );
+    let pass = distinct(page.style(n, Pseudo::None), page.style(block, Pseudo::None))?;
     // A generated `::before` or `::after` (even `""`, even `display: none`) may be the cue:
     // the style cannot be told (observed: #pseudo-content).
     let pseudo =

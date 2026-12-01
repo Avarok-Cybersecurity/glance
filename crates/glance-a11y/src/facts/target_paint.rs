@@ -99,7 +99,7 @@ fn compute(page: &Page<'_>, idx: &TargetIndex, i: u32) -> Result<Uncovered, Host
     let rects: Vec<Rect> = above.iter().map(|&j| idx.items[j as usize].rect).collect();
     let pieces = free_pieces(&me.rect, &rects);
     let neighbour_centre = bounds(&pieces).map(|r| centre(&r));
-    let lines: Vec<Rect> = if page.style(me.node, Pseudo::None)?.display == Display::Inline {
+    let lines: Vec<Rect> = if page.style(me.node, Pseudo::None).display()? == Display::Inline {
         let all = page.client_rects(me.node)?.iter();
         all.filter(|r| r.width > 0.0 && r.height > 0.0)
             .copied()

@@ -5,15 +5,15 @@ use glance_a11y::host::{
     Viewport,
 };
 use glance_a11y::snapshot::NodeId;
-use glance_a11y::style::StyleRow;
+use glance_a11y::style::{GroupStyle, StyleGroup};
 use serde::Deserialize;
 
-/// Style values arrive joined by U+001F, in STYLE_PROPERTIES order.
+/// Style values arrive joined by U+001F, in the order of their group's properties.
 pub const STYLE_SEPARATOR: char = '\u{1f}';
 
-pub fn style_row(joined: &str) -> Result<StyleRow, HostError> {
+pub fn style_group(group: StyleGroup, joined: &str) -> Result<GroupStyle, HostError> {
     let values: Vec<&str> = joined.split(STYLE_SEPARATOR).collect();
-    StyleRow::parse(&values).map_err(|e| HostError::new("styles", e.to_string()))
+    GroupStyle::parse(group, &values).map_err(|e| HostError::new("styles", e.to_string()))
 }
 
 /// `duration`, `paused` (0 or 1) and `currentSrc`, joined by U+001F (`duration` may be `NaN`

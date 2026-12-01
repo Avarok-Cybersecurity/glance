@@ -82,10 +82,10 @@ pub fn is_box_reachable(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     // The element itself counts: with no width or height its own `overflow: hidden` clips
     // its text away.
     for a in core::iter::once(n).chain(page.snapshot().ancestors(n)) {
-        let s = page.style(a, Pseudo::None)?;
+        let s = page.style(a, Pseudo::None);
         let (hx, hy) = (
-            s.overflow_x == Overflow::Hidden,
-            s.overflow_y == Overflow::Hidden,
+            s.overflow_x()? == Overflow::Hidden,
+            s.overflow_y()? == Overflow::Hidden,
         );
         if !(hx || hy) {
             continue;

@@ -19,7 +19,7 @@ fn push_content(page: &Page<'_>, n: NodeId, out: &mut String) -> Result<(), Host
         } else if snap.is_html(c, "br") {
             out.push(' ');
         } else if is_visible_on_screen(page, c)? {
-            let block = !is_inline_level(page.style(c, Pseudo::None)?.display);
+            let block = !is_inline_level(page.style(c, Pseudo::None).display()?);
             if block {
                 out.push(' ');
             }

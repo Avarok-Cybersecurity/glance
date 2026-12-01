@@ -22,22 +22,25 @@ pub fn has_large_pseudo(
     n: NodeId,
     threshold: f64,
 ) -> Result<bool, CheckError> {
+    if !page.may_own_positioned_pseudo(owner)? {
+        return Ok(false);
+    }
     let own = page.border_box(n)?;
     let area = own.width * own.height;
     for which in [Pseudo::Before, Pseudo::After] {
         if !page.generates_content(owner, which)? {
             continue;
         }
-        let s = page.style(owner, which)?;
-        if !matches!(s.position, Position::Absolute | Position::Fixed) {
+        let s = page.style(owner, which);
+        if !matches!(s.position()?, Position::Absolute | Position::Fixed) {
             continue;
         }
-        let painted =
-            !color_of(&s.background_color)?.is_transparent() || s.background_image.trim() != "none";
+        let painted = !color_of(s.background_color()?)?.is_transparent()
+            || s.background_image()?.trim() != "none";
         if !painted {
             continue;
         }
-        let (Some(w), Some(h)) = (px(&s.width), px(&s.height)) else {
+        let (Some(w), Some(h)) = (px(s.width()?), px(s.height()?)) else {
             continue;
         };
         if area > 0.0 && w * h / area >= threshold {

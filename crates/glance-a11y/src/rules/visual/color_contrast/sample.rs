@@ -25,16 +25,16 @@ pub struct Sample {
 fn visible_part(page: &Page<'_>, n: NodeId, r: Rect) -> Result<Option<Rect>, CheckError> {
     let (mut x0, mut y0, mut x1, mut y1) = (r.x, r.y, r.right(), r.bottom());
     for a in page.snapshot().ancestors(n) {
-        let s = page.style(a, Pseudo::None)?;
+        let s = page.style(a, Pseudo::None);
         let clips = hides_overflow;
-        if !(clips(s.overflow_x) || clips(s.overflow_y)) {
+        if !(clips(s.overflow_x()?) || clips(s.overflow_y()?)) {
             continue;
         }
         let b = page.border_box(a)?;
-        if clips(s.overflow_x) {
+        if clips(s.overflow_x()?) {
             (x0, x1) = (x0.max(b.x), x1.min(b.right()));
         }
-        if clips(s.overflow_y) {
+        if clips(s.overflow_y()?) {
             (y0, y1) = (y0.max(b.y), y1.min(b.bottom()));
         }
     }

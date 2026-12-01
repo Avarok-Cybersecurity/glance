@@ -1,6 +1,7 @@
 // Generates the Rust and TypeScript views of schema/snapshot.json and schema/styles.json.
 // Usage: node scripts/gen-schema.mjs [--check]
 import { Outputs, banner, pascal, readJson, rustStr, snake } from './lib/gen-util.mjs';
+import { rustStyleGroups } from './lib/gen-style-groups.mjs';
 import { rustStyles } from './lib/gen-styles.mjs';
 
 const snap = readJson('schema/snapshot.json');
@@ -158,10 +159,16 @@ ${docRead.join('\n')}
 
 function tsStyles() {
   const names = styles.properties.map((p) => `  ${JSON.stringify(p.name)},`);
+  const groups = styles.groups.map((g) => `  /** ${g.doc} */\n  ${JSON.stringify(styles.properties.filter((p) => p.group === g.name).map((p) => p.name))},`);
   return `${tsBanner}
 /** Computed-style properties the core reads, in transfer order. */
 export const STYLE_PROPERTIES: readonly string[] = [
 ${names.join('\n')}
+];
+
+/** The groups the host reads them in, by group code (StyleGroup in the core). */
+export const STYLE_GROUPS: readonly (readonly string[])[] = [
+${groups.join('\n')}
 ];
 `;
 }
@@ -178,6 +185,11 @@ ${rustTableStructs().join('\n\n')}
 const rs = rustStyles(styles, rsBanner);
 out.add(`${RS}/style_keywords.rs`, rs.keywords);
 out.add(`${RS}/style_row.rs`, rs.row);
+const groups = rustStyleGroups(styles, rsBanner);
+out.add(`${RS}/style_groups/mod.rs`, groups.main);
+out.add(`${RS}/style_groups/access.rs`, groups.access);
+out.add(`${RS}/style_groups/read.rs`, groups.read);
+for (const g of groups.structs) out.add(`${RS}/style_groups/${g.name}.rs`, g.src);
 out.add(`${TS}/snapshot.ts`, tsSnapshot());
 out.add(`${TS}/styles.ts`, tsStyles());
 out.finish();

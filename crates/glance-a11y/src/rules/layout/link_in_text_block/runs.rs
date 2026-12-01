@@ -34,7 +34,7 @@ fn collapsed_len(s: &str) -> usize {
 /// (a `display:block` button does not, nor one hidden, transparent or moved off screen,
 /// observed).
 fn weighs(page: &Page<'_>, w: NodeId, block: NodeId) -> Result<bool, HostError> {
-    Ok(inline_level(page.style(w, Pseudo::None)?.display)
+    Ok(inline_level(page.style(w, Pseudo::None).display()?)
         && is_visible_on_screen(page, w)?
         && block_of(page, w)? == Some(block))
 }
@@ -45,7 +45,7 @@ fn breaks_run(page: &Page<'_>, e: NodeId, block: NodeId) -> Result<bool, HostErr
     if page.snapshot().is_html(e, "br") {
         return Ok(true);
     }
-    let d = page.style(e, Pseudo::None)?.display;
+    let d = page.style(e, Pseudo::None).display()?;
     Ok(!inline_level(d)
         && !matches!(d, Display::Contents | Display::None)
         && block_of(page, e)? == Some(block))
