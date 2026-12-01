@@ -4,7 +4,6 @@
 
 use super::at::is_inert;
 use super::cache::memo;
-use super::images::{image_using_map, map_of};
 use super::visibility::is_hidden_for_everyone;
 use crate::generated::snapshot_columns::NS_SVG;
 use crate::host::HostError;
@@ -46,9 +45,7 @@ pub fn is_natively_focusable(page: &Page<'_>, n: NodeId) -> bool {
     let has_href = snap.attr(n, "href").is_some();
     match () {
         _ if snap.is_html(n, "a") => has_href,
-        _ if snap.is_html(n, "area") => {
-            has_href && map_of(page, n).is_some_and(|m| image_using_map(page, m).is_some())
-        }
+        _ if snap.is_html(n, "area") => has_href,
         _ if snap.is_html(n, "input") => !input_type_is(page, n, "hidden"),
         _ if ["button", "select", "textarea"]
             .iter()
@@ -56,7 +53,7 @@ pub fn is_natively_focusable(page: &Page<'_>, n: NodeId) -> bool {
         {
             true
         }
-        _ if snap.is_html(n, "summary") => is_first_summary(page, n),
+        _ if snap.is_html(n, "summary") => true,
         _ => false,
     }
 }

@@ -5,6 +5,7 @@
 //! least the ratio pass, as do backgrounds with that contrast; identical colours pass when
 //! allowed and the backgrounds are the same. A failure reports the text colours
 //! (`fgContrast`) unless they are identical and allowed (`bgContrast`).
+//! Fast mode (conformance/fast/trades.json) does not compute it: "cannot tell", with no data.
 
 use alloc::vec::Vec;
 use serde_json::{Value, json};
@@ -94,6 +95,13 @@ pub(super) fn colour_check(
 ) -> Result<CheckOutcome, CheckError> {
     let block = block_of(page, n)?
         .ok_or_else(|| CheckError::new("Error", "link-in-text-block: no block"))?;
+    if page.fast() {
+        return Ok(CheckOutcome {
+            result: Tri::Undefined,
+            data: Value::Null,
+            related: alloc::vec![block],
+        });
+    }
     let required = o
         .get("requiredContrastRatio")
         .cloned()

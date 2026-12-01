@@ -1,6 +1,8 @@
 //! th-has-data-cells: every header cell of a data table describes something (WCAG 1.3.1).
 //! Applies to HTML data tables (facts::data_table) that assistive technology can reach. all:
-//! th-has-data-cells. A non-empty `th` describes something when another cell (empty ones and
+//! th-has-data-cells. Headers are `th` cells and cells whose role is columnheader or rowheader
+//! (facts::table_cells; such a `td` acts as `scope=col` or `scope=row`). A header whose
+//! `textContent` is not blank (hidden text included, labels and images not) describes something when another cell (empty ones and
 //! headers included) whose `headers` name no element lies after it in its row (unless
 //! `scope=col`) or below it in its column (unless `scope=row`), or when a cell names it in
 //! `headers` (observed: a cell whose `headers` resolve elsewhere is not described by
@@ -14,7 +16,7 @@ use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Rule, T
 use crate::facts::at::is_hidden_for_at;
 use crate::facts::data_table::is_data_table;
 use crate::facts::ids::element_by_id;
-use crate::facts::name::subtree_text;
+use crate::facts::table_cells::{has_text, header_role};
 use crate::facts::tables::{grid, row_cells, rows};
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -27,9 +29,8 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
 
 /// Whether `th` heads a cell of the grid: one after it in its row (unless `scope=col`) or below
 /// it in its column (unless `scope=row`), whose own `headers` name no element.
-fn describes(page: &Page<'_>, g: &[Vec<Option<NodeId>>], th: NodeId) -> bool {
+fn describes(page: &Page<'_>, g: &[Vec<Option<NodeId>>], th: NodeId, scope: Option<&str>) -> bool {
     let snap = page.snapshot();
-    let scope = snap.attr(th, "scope");
     let free = |s: &Option<NodeId>| {
         s.is_some_and(|o| {
             o != th
@@ -68,8 +69,17 @@ fn th_has_data_cells(
         })
     };
     let mut idle = Vec::new();
-    for &th in cells.iter().filter(|&&c| snap.is_html(c, "th")) {
-        if !subtree_text(page, th)?.is_empty() && !describes(page, &g, th) && !named(th) {
+    for &th in &cells {
+        let scope = if snap.is_html(th, "th") {
+            snap.attr(th, "scope")
+        } else {
+            match header_role(page, th)? {
+                Some("rowheader") => Some("row"),
+                Some(_) => Some("col"),
+                None => continue,
+            }
+        };
+        if has_text(page, th) && !describes(page, &g, th, scope) && !named(th) {
             idle.push(th);
         }
     }

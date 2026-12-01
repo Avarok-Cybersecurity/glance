@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use super::cache::LabelIndex;
 use super::ids::element_by_id;
-use super::name::label_text_for;
+use super::name::{Skip, is_embedded_control, label_text_for};
 use crate::host::HostError;
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -68,7 +68,30 @@ pub fn labels_of(page: &Page<'_>, n: NodeId) -> Vec<NodeId> {
     all
 }
 
-/// A label's text as the label checks read it: the labelled control is skipped.
+/// A label's text as the label checks read it: the labelled control is skipped when it is an
+/// embedded value control (a labelled button keeps its name).
 pub fn label_text(page: &Page<'_>, label: NodeId, control: NodeId) -> Result<String, HostError> {
-    label_text_for(page, label, control)
+    let skip = Skip {
+        node: control,
+        own_label: false,
+    };
+    label_text_for(
+        page,
+        label,
+        is_embedded_control(page, control)?.then_some(skip),
+    )
+}
+
+/// A label's text as `no-implicit-explicit-label` compares it with the control's name: the
+/// control contributes only its own `aria-label`, or else its `title`, in its place.
+pub fn label_text_own_label(
+    page: &Page<'_>,
+    label: NodeId,
+    control: NodeId,
+) -> Result<String, HostError> {
+    let skip = Skip {
+        node: control,
+        own_label: true,
+    };
+    label_text_for(page, label, Some(skip))
 }

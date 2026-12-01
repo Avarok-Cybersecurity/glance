@@ -92,6 +92,52 @@ with any `th` or a `caption` is treated as data).
 | 7 | `th colspan=3` / h h h / d d d | V |
 | 8 | caption + `th colspan=2` row / d d | V |
 
+## Cell content and header cells
+
+Observed (black-box: conformance/cases/td-has-header/30-header-roles.html, 31-header-content.html,
+32-data-content.html, th-has-data-cells/21-header-text.html, 22-header-roles.html,
+td-headers-attr/21-whole-role-and-spaces.html):
+
+- A cell's role comes from its **whole** `role` value: `role=" COLUMNHEADER "` makes a `td` a
+  column header, `role="columnheader foo"` or `"foo rowheader"` leaves it a data cell, and a `th`
+  with a multi-token or unknown value keeps its native header role. A `td` whose role is
+  columnheader or rowheader is a header cell for all three rules, and makes the table a data
+  table even when it is small (a 2×2 table with one such cell, or a 1×1 one).
+- **Content of a data cell** (td-has-header): `textContent` that is not blank (`&nbsp;` is
+  blank; text hidden with `aria-hidden` or `display:none` counts), or an `img` (any `alt`,
+  rendered or not), `input` other than `type=hidden`, `select`, `button`, `textarea`, `video`,
+  `audio`, `canvas`, `svg`, `object`, `iframe`, `math`, `meter`, `progress` or `role=img`
+  element in it. `title` and `aria-label` do not count; nor do `picture`, `embed`, `hr`, `br`,
+  an empty link or label, or a comment.
+- **A header that counts** (td-has-header): a `th` (whatever its role) or a header-role `td`
+  with content as above, or a non-blank `aria-label` or resolving `aria-labelledby` on it or
+  on an element inside it. A header with only `title`, only white space or only empty
+  elements heads nothing. `scope=row` and `role=rowheader` head their row only, `scope=col`
+  and `role=columnheader` their column only.
+- **Non-empty header** (th-has-data-cells): `textContent` not blank, hidden text included;
+  `aria-label`, `aria-labelledby`, `title`, images and `svg` do not make a header non-empty. A
+  header-role `td` is checked like a `th` with the matching `scope`.
+- `headers` ids (td-headers-attr) are looked up among the cells of the same table only, and
+  when several of its cells share the id the last one in row order is the one named: an id
+  duplicated in another table, or on an element outside the table, does not count; `<th id=z>`
+  then `<td id=z>` makes `headers=z` name a data cell (black-box:
+  conformance/cases/td-headers-attr/22-ids-within-table.html).
+- `headers` (td-headers-attr) is split on U+0020 only: `headers="h<TAB>h"` names one id that
+  does not exist (`cell-header-not-in-table`).
+
+Open question: which header cells a header counts as describing in th-has-data-cells. Observed:
+a later header in the row or column describes it whatever its own `scope` (`<th scope=col>A</th>
+<th scope=col>B</th>` reports only B; two `scope=row` headers in a column report only the
+second), but a `<td role=rowheader>` followed in its row by unscoped `th` cells that head
+columns of data is reported, while one followed by `<th scope=col>` is not. glance counts a
+later header only in the header's own scope direction.
+Further observations (black-box probes, not yet a case): with data rows present, an unscoped
+`th` followed in its row only by `th` cells that head data below them is reported (`<tr><th>B
+<th id=c>C</tr><tr><td headers=c>1<td>2`), as is one whose only cell below is a `th` heading
+the data to its right; an empty `td` after it in the row describes it, and with `scope=row`
+the later `th` does. In an all-`th` table every header but the last is described. glance still
+counts every later header in an unscoped header's row and column.
+
 ## td-has-header
 
 critical; `cat.tables, experimental, wcag2a, wcag131, section508, section508.22.g, TTv5,

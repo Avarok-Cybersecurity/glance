@@ -1,14 +1,15 @@
 //! Form-field checks: `non-empty-placeholder` (any), `hidden-explicit-label` (none),
 //! `no-implicit-explicit-label` (none) and `focusable-no-name` (none).
 
+use alloc::vec::Vec;
 use serde_json::{Value, json};
 
 use super::{attr_message_key, tri};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Tri};
 use crate::facts::at::is_hidden_for_at;
 use crate::facts::focus::is_tabbable;
-use crate::facts::labels::{explicit_labels, label_text, labels_of};
-use crate::facts::name::accessible_name;
+use crate::facts::labels::{explicit_labels, label_text_own_label, labels_of};
+use crate::facts::name::{accessible_name, collapse_whitespace};
 use crate::facts::roles::role;
 use crate::page::Page;
 use crate::snapshot::NodeId;
@@ -58,17 +59,21 @@ fn no_implicit_explicit_label(
     _: &CheckOptions,
 ) -> Result<CheckOutcome, CheckError> {
     let data = role(page, n)?.map_or(Value::Null, |r| json!(r));
-    let mut labelled = false;
+    let mut parts = Vec::new();
     for label in labels_of(page, n) {
-        labelled |= !is_hidden_for_at(page, label)? && !label_text(page, label, n)?.is_empty();
+        if !is_hidden_for_at(page, label)? {
+            parts.push(label_text_own_label(page, label, n)?);
+        }
     }
-    let result = if labelled { Tri::Undefined } else { Tri::False };
+    let text = collapse_whitespace(&parts.join(" ")).to_lowercase();
+    let differs = !text.is_empty() && !accessible_name(page, n)?.to_lowercase().contains(&text);
+    let result = if differs { Tri::Undefined } else { Tri::False };
     Ok(CheckOutcome::with_data(result, data))
 }
 
-/// Cannot tell (review) when an HTML `<label>` that assistive technology can reach and that gives
-/// text wraps or names (`for`) a non-native field: a label does not name it, so its name and
-/// the label may differ. Data: the field's role.
+/// Cannot tell (review) when the text of the HTML `<label>`s that wrap or name (`for`) a
+/// non-native field, joined, is not part of the field's accessible name (case ignored):
+/// a label does not name such a field, so the two may differ. Data: the field's role.
 pub const NO_IMPLICIT_EXPLICIT_LABEL: Check = Check {
     id: "no-implicit-explicit-label",
     evaluate: no_implicit_explicit_label,
