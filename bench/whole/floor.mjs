@@ -2,8 +2,10 @@
 // flattened-tree walk, the computed-style and layout reads a run makes, and one copy of the
 // snapshot into wasm memory, with no rule logic. A traced glance run under `common` records its
 // reads (js/dev/floor-trace.ts); the floor replays each read once on a fresh page
-// (js/dev/floor-entry.ts). Each cell alternates axe-core, glance and the floor on fresh pages:
-// one warm-up each, then REPS samples, re-measured when the 1-minute load passes LOAD_MAX.
+// (js/dev/floor-entry.ts). Every load is seeded (open.mjs), so the replay builds the rows the trace
+// saw; unseeded, wiki-ww2 never matched its plan. Each cell alternates axe-core, glance and the
+// floor on fresh pages: one warm-up each, then REPS samples, re-measured when the 1-minute load
+// passes LOAD_MAX.
 //   GLANCE_HAR_DIR=<phase-0 HARs> GLANCE_MACHINE="<model>" node bench/whole/floor.mjs [workload]...
 // Appends kind "engine" (axe-core, glance) and kind "floor" lines to bench/results/floor-<date>.jsonl.
 import { build } from 'esbuild';
@@ -13,7 +15,7 @@ import { chromium } from 'playwright';
 import { WORKLOADS } from '../pages.mjs';
 import { ATTEMPTS, LOAD_MAX, REPS, ROOT, SOURCES, load1, machineFields, outFile, quiet, requiredEnv } from './env.mjs';
 import { CITADEL_TAGS, ENGINES, commonRules, median, runInPage, runOptions, sample, summarise } from './measure.mjs';
-import { openWorkload } from './open.mjs';
+import { openSeededWorkload } from './open.mjs';
 
 const { harDir, model } = requiredEnv();
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(WORKLOADS);
@@ -31,7 +33,7 @@ const OUT = outFile('floor');
 
 /** The reads a glance `common` run makes on `id`, as snapshot rows. */
 async function tracePlan(id) {
-  const { context, page } = await openWorkload(browser, id, harDir);
+  const { context, page } = await openSeededWorkload(browser, id, harDir);
   await page.evaluate(FLOOR);
   await page.evaluate(() => window.__glanceFloor.trace());
   await page.evaluate(SOURCES.glance);
@@ -44,7 +46,7 @@ async function tracePlan(id) {
 /** One floor sample on a fresh page; a recorded page whose row count differs is reloaded. */
 async function floorSample(id, plan) {
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-    const { context, page } = await openWorkload(browser, id, harDir);
+    const { context, page } = await openSeededWorkload(browser, id, harDir);
     await page.evaluate(FLOOR);
     const t = await page.evaluate((p) => {
       try { return window.__glanceFloor.replay(p); } catch (e) { return { error: String(e) }; }
@@ -66,7 +68,7 @@ async function cell(id, plan) {
       if (who === 'floor') {
         s = await floorSample(id, plan);
       } else {
-        const { context, page } = await openWorkload(browser, id, harDir);
+        const { context, page } = await openSeededWorkload(browser, id, harDir);
         s = await sample(page, SOURCES[who], 'common', COMMON);
         await context.close();
       }
