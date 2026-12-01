@@ -49,3 +49,13 @@ test('README sections become panels; homeCards are set side by side at the end; 
   assert.match(out, /<div class="cards">\n<section class="glass panel prose card" aria-labelledby="how-it-works">/);
   assert.throws(() => readmePanels(html, heads, ['FAQ']), /homeCards: no README\.md section named "FAQ"/);
 });
+
+test("a table straight under a section's heading is not named by that heading, so no two landmarks share a name", () => {
+  const region = (name) => `<div class="table" role="region" ${name} tabindex="0"><table></table></div>`;
+  const html = `<p>intro</p>\n<h2 id="b">Bench &amp; more</h2>\n${region('aria-labelledby="b"')}\n${region('aria-label="Bench &amp; more, table 2"')}\n`;
+  const out = readmePanels(html, [{ depth: 2, text: 'Bench & more', id: 'b' }], []);
+  assert.match(out, /<section class="glass panel prose" aria-labelledby="b">/);
+  assert.equal((out.match(/aria-labelledby="b"/g) ?? []).length, 1);
+  assert.ok(out.includes(region('aria-label="Bench &amp; more, table 1"')));
+  assert.ok(out.includes(region('aria-label="Bench &amp; more, table 2"')));
+});

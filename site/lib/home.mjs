@@ -106,7 +106,10 @@ export function readmePanels(html, headings, cardNames) {
   });
   const missing = cardNames.filter((n) => !sections.some((s) => s.text === n));
   if (missing.length > 0) throw new Error(`refresh.toml homeCards: no README.md section named ${missing.map((m) => JSON.stringify(m)).join(', ')}`);
-  const panel = (s, cls) => `<section class="glass panel ${cls}" aria-labelledby="${s.id}">\n${s.chunk.trim()}\n</section>`;
+  // The panel is a region named by its heading, so a table region the heading named too
+  // (lib/markdown.mjs, the first table under it) takes "Heading, table 1", as the second has "…, table 2".
+  const panel = (s, cls) => `<section class="glass panel ${cls}" aria-labelledby="${s.id}">\n${s.chunk.trim()
+    .replaceAll(`role="region" aria-labelledby="${s.id}"`, `role="region" aria-label="${escapeHtml(s.text)}, table 1"`)}\n</section>`;
   const out = intro.trim() === '' ? [] : [`<section class="glass panel prose" aria-label="Overview">\n${intro.trim()}\n</section>`];
   out.push(...sections.filter((s) => !cardNames.includes(s.text)).map((s) => panel(s, 'prose')));
   const cards = cardNames.map((n) => panel(sections.find((s) => s.text === n), 'prose card'));
