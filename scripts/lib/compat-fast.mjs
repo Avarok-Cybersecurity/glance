@@ -1,5 +1,5 @@
 // The generated fast-mode text: the disclaimer README.md and docs/spec/options-run.md carry and the
-// "Fast mode" section of docs/COMPAT.md. Pure: conformance/fast/trades.json (the only list of
+// docs/COMPAT-FAST.md. Pure: conformance/fast/trades.json (the only list of
 // trades) in, Markdown out. No measured rate is committed: conformance/fast/run.mjs fails any
 // rule that differs from exact mode unless a trade lists it, so the trades say where fast mode
 // differs, and the run prints the measured rates in its log.
@@ -27,7 +27,7 @@ export function tradesTable(trades) {
   return ['| Trade | Rules | What it gives up |', '|---|---|---|', ...rows].join('\n');
 }
 
-/** The COMPAT.md section body: disclaimer, how it is checked, and the trades. */
+/** The COMPAT-FAST.md body: disclaimer, how it is checked, and the trades. */
 export function compatSection(trades) {
   return [
     disclaimer(trades, 'the table below'),

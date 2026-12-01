@@ -53,7 +53,7 @@ export function normalizeRunOptions(options: RunOptions, ruleIds: ReadonlySet<st
 }
 
 /** The glance-only `fast` option (options-run.md): `true` lets rules make the trades listed in
- * docs/COMPAT.md (Fast mode); absent or `undefined` is exact mode; anything else throws. */
+ * docs/COMPAT-FAST.md; absent or `undefined` is exact mode; anything else throws. */
 export function fastMode(o: RunOptions): boolean {
   if (o.fast === undefined) return false;
   if (typeof o.fast !== 'boolean') throw new Error('options.fast must be a boolean');
