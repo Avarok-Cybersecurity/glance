@@ -2,9 +2,12 @@
 //! around them do not overlap (WCAG 2.5.8). docs/spec/rules-visual-target-size-1.md and -2.md.
 //! Applies to the targets of facts::targets that assistive technology can reach.
 //! any: `target-size` (size.rs), `target-offset` (offset.rs). A node whose own `tabindex` is
-//! negative and that fails both checks is reported for review rather than as a violation.
+//! negative and that passes neither check is reported for review rather than as a violation.
+//! Fast mode skips the painting analysis (fast.rs).
 
+mod fast;
 mod offset;
+mod overflow;
 mod size;
 
 use alloc::vec::Vec;
@@ -29,8 +32,9 @@ fn round1(x: f64) -> f64 {
     crate::css::js_round(x * 10.0) / 10.0
 }
 
-/// Both checks failed on a target outside the tab order: both become "cannot tell", which
-/// makes the node incomplete with its data unchanged.
+/// Neither check passed on a target outside the tab order: both become "cannot tell", which
+/// makes the node incomplete with its data unchanged (observed: a failed offset is listed
+/// beside an undecided size, case 99).
 #[expect(
     clippy::ptr_arg,
     reason = "the signature is Rule::after's, which may drop nodes"
@@ -43,8 +47,8 @@ fn review_untabbable(page: &Page<'_>, nodes: &mut Vec<NodeEval>) {
         let untabbable = idx
             .item(ev.node)
             .is_some_and(|i| !idx.items[i as usize].tabbable);
-        let all_fail = ev.checks.iter().all(|c| c.outcome.result == Tri::False);
-        if untabbable && all_fail && !ev.checks.is_empty() {
+        let none_pass = ev.checks.iter().all(|c| c.outcome.result != Tri::True);
+        if untabbable && none_pass && !ev.checks.is_empty() {
             for c in ev.checks.iter_mut() {
                 c.outcome.result = Tri::Undefined;
             }

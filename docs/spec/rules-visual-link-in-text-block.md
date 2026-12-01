@@ -37,13 +37,20 @@ A node is tested when all hold:
    agree node for node; see runs.rs). The block's own inline content is first cut into runs at
    each in-flow block-level child (`<div>x</div>` between the text and the link leaves the
    link alone, c0; a hidden one does not cut, c2); so does any `<br>`, even inside a span or
-   with `display:none` (#lt-br); only the link's run counts. It is split in
+   with `display:none` (#lt-br); only the link's run counts. Nothing inside a widget cuts the
+   run, whether the widget weighs or not: a `display:block` or absolutely positioned span, or a
+   `<br>`, inside a link or a `role=button` leaves the run whole (case d4, 2026-12-01; a
+   `role=tooltip` is not a widget and its block child still cuts). It is split in
    two. Widget side: all text
    (hidden text too) inside any widget, composite or link role element that is inline-level,
    visible on screen (not transparent, hidden or moved off screen) and whose block is this
    block; a button's or checkbox's text weighs with the links, a tooltip's does not. Other
    side: rendered text outside such widgets and outside block-level descendants, and not
-   transparent (`opacity:0` text does not count, `0.5` does; #lt-opacity). Each side is
+   transparent (`opacity:0` text does not count, `0.5` does; #lt-opacity). Only the text's
+   element must be on screen: white space alone in an element counts (`abc<span> </span>def`
+   is seven characters, also with `&nbsp;` or `aria-hidden`; not when the span is
+   `display:none`, `visibility:hidden` or `opacity:0`), and so does the text of an element with
+   `content-visibility:hidden` (cases d0 to d3). Each side is
    concatenated, white space collapsed and trimmed, and counted in characters; the link is
    tested when the other side is strictly longer (9 against 8 is tested, 8 against 8 is not).
    A link carrying another explicit role (`role="none"`, even where ignored) is NA (case 90).
@@ -94,10 +101,16 @@ Compares the link with its block ancestor (the related node):
    centre of the link's box, even a transparent one or one with `pointer-events:none`
    (cases 77, 81, 85, 86); a box over a corner only, or elsewhere, does not count (78, 79).
    Implemented without z-index: when the link is inside a positioned box only later boxes count.
-   A link below or cut by the viewport passes (80, 82). Gap: on wiki-ww2 the reference reports
-   about 370 links in the references and first paragraphs as bgOverlap / elmPartiallyObscuring
-   where glance passes; scrolled into view they are topmost, so the reference probably scrolls
-   them under the page's sticky header. glance does not scroll the page.
+   A link below or cut by the viewport passes (80, 82). Gap: on wiki-ww2 (fresh load,
+   2026-12-01) the reference reports 406 links in the references and first paragraphs as
+   bgOverlap, 51 as elmPartiallyObscuring and 1 as bgImage where glance passes. Scrolled into
+   view each is topmost at its centre (1016 of the reference's 1102 undecided links; none is
+   under a positioned box at the initial scroll), so the reference probably scrolls them under
+   the page's sticky header. glance does not scroll the page, since that would change the
+   user's page; the nodes are listed in conformance/real-pages/known.json.
+   A related gap: when the reference's colour check is undecided and the style check passes,
+   it lists only `link-in-text-block-style`; glance decides the colour check and lists both
+   (506 links on wiki-ww2, 3 on whatwg-parsing).
 6. `contrastRatio` uses the same two-decimal truncation as color-contrast (1.66 for #333/#000,
    true 1.665). Translucent parent colour is composited first (#lt-rgba passes).
 

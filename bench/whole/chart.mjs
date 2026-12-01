@@ -5,7 +5,11 @@
 // harness's limit), and of those the last one per (workload, configuration, engine).
 
 export const WORKLOAD_ORDER = ['wiki-ww2', 'whatwg-parsing', 'mdn-elements', 'app-small', 'stress'];
-export const CONFIG_ORDER = ['common', 'citadel-tags', 'default', 'full'];
+export const CONFIG_ORDER = ['common', 'common-fast', 'citadel-tags', 'default', 'full'];
+/** Fast mode is glance's alone: its speed-up is against axe-core under the same rules, `common`. */
+const REFERENCE = { 'common-fast': 'common' };
+const SVG_LABEL = { 'common-fast': 'common, fast mode' };
+const TABLE_LABEL = { 'common-fast': 'common-fast (glance fast mode)' };
 const ENGINE_ORDER = ['glance', 'axe-core'];
 
 export function cells(records) {
@@ -17,17 +21,18 @@ export function cells(records) {
   for (const r of valid) latest.set(`${r.workload}|${r.config}|${r.engine}`, r);
   const get = (w, c, e) => latest.get(`${w}|${c}|${e}`);
   const workloads = WORKLOAD_ORDER.filter((w) => valid.some((r) => r.workload === w));
-  return { machine: [...machines][0], versions: valid[valid.length - 1].versions, workloads, get };
+  const configs = CONFIG_ORDER.filter((cfg) => valid.some((r) => r.config === cfg));
+  return { machine: [...machines][0], versions: valid[valid.length - 1].versions, workloads, configs, get };
 }
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const ms = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
+export const ms = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
 const W = 960, PAD = 24, LABEL_W = 110, BAR = 13, GAP = 2, GROUP_GAP = 10, PANEL_HEAD = 30, PANEL_GAP = 22, TOP = 92;
 
 export function svg(c, theme) {
   const colors = { glance: theme.g1, 'axe-core': theme.g2 };
   const groupH = ENGINE_ORDER.length * (BAR + GAP) - GAP;
-  const panelH = PANEL_HEAD + CONFIG_ORDER.length * groupH + (CONFIG_ORDER.length - 1) * GROUP_GAP;
+  const panelH = PANEL_HEAD + c.configs.length * groupH + (c.configs.length - 1) * GROUP_GAP;
   const height = TOP + c.workloads.length * (panelH + PANEL_GAP) + 30;
   const title = 'Whole axe.run, milliseconds (lower is better)';
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" width="${W}" height="${height}" role="img" aria-label="${esc(title)}" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">`,
@@ -41,15 +46,15 @@ export function svg(c, theme) {
   }
   c.workloads.forEach((w, p) => {
     const y0 = TOP + p * (panelH + PANEL_GAP);
-    const cellsHere = CONFIG_ORDER.flatMap((cfg) => ENGINE_ORDER.map((e) => c.get(w, cfg, e))).filter(Boolean);
+    const cellsHere = c.configs.flatMap((cfg) => ENGINE_ORDER.map((e) => c.get(w, cfg, e))).filter(Boolean);
     const max = Math.max(...cellsHere.map((r) => r.end_to_end_ms.median));
     const elements = cellsHere[0]?.elements;
     out.push(`<text x="${PAD}" y="${y0 + 18}" font-size="14" font-weight="600" fill="${theme.fg}">${esc(`${w} (${elements} elements)`)}</text>`);
     const barX = PAD + LABEL_W, barW = W - barX - PAD - 150;
     out.push(`<line x1="${barX}" y1="${y0 + PANEL_HEAD - 4}" x2="${barX}" y2="${y0 + panelH}" stroke="${theme.line}" stroke-width="1"/>`);
-    CONFIG_ORDER.forEach((cfg, g) => {
+    c.configs.forEach((cfg, g) => {
       const gy = y0 + PANEL_HEAD + g * (groupH + GROUP_GAP);
-      out.push(`<text x="${PAD}" y="${gy + groupH / 2 + 4}" font-size="12" fill="${theme.muted}">${esc(cfg)}</text>`);
+      out.push(`<text x="${PAD}" y="${gy + groupH / 2 + 4}" font-size="12" fill="${theme.muted}">${esc(SVG_LABEL[cfg] ?? cfg)}</text>`);
       ENGINE_ORDER.forEach((e, i) => {
         const r = c.get(w, cfg, e);
         if (r === undefined) return;
@@ -69,15 +74,15 @@ export function svg(c, theme) {
 
 export function table(c) {
   const rows = ['| workload | configuration | engine | rules | run ms | inject ms | end-to-end ms | run speed-up | counts match | load (max) |', '|---|---|---|---:|---:|---:|---:|---:|---|---:|'];
-  const same = (a, b) => a.rules === b.rules && ['violations', 'passes', 'incomplete'].every((k) => a.nodes[k] === b.nodes[k]);
-  for (const w of c.workloads) for (const cfg of CONFIG_ORDER) for (const e of ENGINE_ORDER) {
+  const same = (a, b) => ['violations', 'passes', 'incomplete'].every((k) => a.nodes[k] === b.nodes[k]);
+  for (const w of c.workloads) for (const cfg of c.configs) for (const e of ENGINE_ORDER) {
     const r = c.get(w, cfg, e);
     if (r === undefined) continue;
-    const ref = c.get(w, cfg, 'axe-core');
+    const ref = c.get(w, REFERENCE[cfg] ?? cfg, 'axe-core');
     const mine = e === 'glance' && ref !== undefined;
     const up = mine ? `${(ref.run_ms.median / r.run_ms.median).toFixed(2)}×` : '';
     const match = mine ? (same(r, ref) ? 'yes' : 'no') : '';
-    rows.push(`| ${w} | ${cfg} | ${e} | ${r.rules} | ${ms(r.run_ms.median)} | ${ms(r.inject_ms.median)} | ${ms(r.end_to_end_ms.median)} | ${up} | ${match} | ${r.load1.max} |`);
+    rows.push(`| ${w} | ${TABLE_LABEL[cfg] ?? cfg} | ${e} | ${r.rules} | ${ms(r.run_ms.median)} | ${ms(r.inject_ms.median)} | ${ms(r.end_to_end_ms.median)} | ${up} | ${match} | ${r.load1.max} |`);
   }
   return rows.join('\n');
 }

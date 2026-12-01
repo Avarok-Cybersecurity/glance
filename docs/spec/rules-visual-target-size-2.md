@@ -68,8 +68,8 @@ button at left x, top y, size w×h (px). Shorthand: `ts{W×H}` = target-size dat
 ## Ambiguities
 
 1. "Inline in a sentence" detection: pinned by case 94 (part 1, Applicability 3).
-2. Content overflowing a target (#41, #53) never produced a distinct messageKey; WCAG's spacing
-   exception was reproduced only through the offset model.
+2. Content overflowing a target (#41, #53) showed no messageKey there because those targets pass
+   on spacing; it does where neither check passes (`contentOverflow`, part 1, cases 97 to 100).
 3. Why a target under another (#09 with `z-index:-1`) counts as obscured while the covering
    target's size is not reduced by it: consistent with "only elements painted above reduce".
 
@@ -87,3 +87,11 @@ button at left x, top y, size w×h (px). Shorthand: `ts{W×H}` = target-size dat
 | 94-inline-own-line | the inline exception is decided between `<br>`s, not per soft line |
 | 95-target-roles | composite roles, `tabpanel`, and `<svg>` subtrees are not targets |
 | 96-every-cover | a wholly covered target relates every cover, in document order |
+| 97-content-overflow | descendants that make a target undecidable: any edge, sub-pixel, clipped by the target, nested, through `display:contents`, SVG |
+| 98-content-overflow-not-counted | hidden, transparent, clipped-away, zero-area, text and off-page content does not count |
+| 99-content-overflow-precedence | a large free target passes; overflow outranks `obscured` and `partiallyObscured`; a lone target passes on spacing; untabbable lists both checks |
+| 100-content-overflow-cells | the 200px cells, the one-pixel end rule, and the fixed layer |
+| 101-large | ten times the minimum both ways passes as `large` before covers, neighbours, overflow and the tab order; one-decimal rounding; partly off screen still counts |
+| 102-large-options | the `large` threshold follows `minSize` and `minOffset` separately |
+| 103-covers, 104-covers-measured | non-target boxes over a target split it for the offset check: a box between two targets, another target's wrapper (light and shadow), a box under the target (does not), a strip left beside a neighbour; 104 measures with `minSize` 1000 |
+| 105-covers-wrappers-and-children | a wrapper with margins in a positioned container; a focusable child and a nested target split their parent, a plain child does not |

@@ -90,18 +90,24 @@ fn open_dialogs_ask_for_review() {
     let r = run_rule(F, &[], |b, body, _| {
         let d = b.el(Some(body), "div", &[("aria-hidden", "true")]);
         b.el(Some(d), "button", &[]);
-        b.el(Some(body), "div", &[("role", "alertdialog")]);
+        b.el(
+            Some(body),
+            "div",
+            &[("role", "button"), ("aria-modal", "true")],
+        );
     });
     assert_eq!(
         (result(&r), listed(&r)[0].0.as_str()),
         ("cantTell", "focusable-modal-open")
     );
-    let r = run_rule(F, &[], |b, body, _| {
-        let d = b.el(Some(body), "div", &[("aria-hidden", "true")]);
-        b.el(Some(d), "button", &[]);
-        b.el(Some(body), "div", &[("role", "DIALOG")]);
-    });
-    assert_eq!(result(&r), "failed");
+    for attrs in [&[("role", "DIALOG")][..], &[("role", "alertdialog")][..]] {
+        let r = run_rule(F, &[], |b, body, _| {
+            let d = b.el(Some(body), "div", &[("aria-hidden", "true")]);
+            b.el(Some(d), "button", &[]);
+            b.el(Some(body), "div", attrs);
+        });
+        assert_eq!(result(&r), "failed");
+    }
 }
 
 #[test]

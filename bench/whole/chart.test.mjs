@@ -17,6 +17,12 @@ describe('bench charts', () => {
     expect(c.get('app-small', 'common', 'glance').run_ms.median).toBe(20);
     expect(table(c)).toContain('| app-small | common | glance | 64 | 20.0 | 10.0 | 30.0 | 2.00× | yes | 3 |');
   });
+  it('reports common-fast as glance fast mode against axe-core under common', () => {
+    const c = cells([line('axe-core', 40), line('glance', 20), line('glance', 10, { config: 'common-fast' })]);
+    expect(table(c)).toContain('| app-small | common-fast (glance fast mode) | glance | 64 | 10.0 | 10.0 | 20.0 | 4.00× | yes | 3 |');
+    expect(table(c)).not.toMatch(/common-fast[^\n]*axe-core/);
+    expect(svg(c, theme)).toContain('common, fast mode');
+  });
   it('refuses lines from two machines, and an input with no valid line', () => {
     expect(() => cells([line('glance', 1), line('axe-core', 1, { machine: 'other' })])).toThrow(/mix machines/);
     expect(() => cells([line('glance', 1, { valid: false })])).toThrow(/no valid/);
@@ -27,5 +33,11 @@ describe('bench charts', () => {
     expect(svg(c, theme)).toBe(a);
     expect(a).toContain('M &lt;test&gt;');
     expect(a).not.toContain('<test>');
+  });
+  it('matches counts on the per-group node counts, whatever the rule counts say', () => {
+    const c = cells([line('glance', 20, { rules: 63 }), line('axe-core', 40)]);
+    expect(table(c)).toContain('| app-small | common | glance | 63 | 20.0 | 10.0 | 30.0 | 2.00× | yes | 3 |');
+    const d = cells([line('glance', 20, { nodes: { violations: 1, passes: 2, incomplete: 1 } }), line('axe-core', 40)]);
+    expect(table(d)).toContain('| 2.00× | no | 3 |');
   });
 });

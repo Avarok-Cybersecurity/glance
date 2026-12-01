@@ -15,7 +15,7 @@ combine them. Targets are the element named in the input unless noted.
 | `non-empty-alt` | non-empty trimmed `alt` | fail: `{"messageKey":"noAttr"}` absent, `{"messageKey":"emptyAttr"}` empty or whitespace |
 | `has-alt` | `alt` attribute present (empty allowed) | null |
 | `presentational-role` | computed role is `none`/`presentation` (incl. implicit from `alt=""`) | pass `{"role":"presentation"}` or `{"role":"none"}`; fail with conflict: `{"messageKey":"focusable","role":"img"}` (focusable) or `{"messageKey":"globalAria","role":"img"}` (global ARIA attribute such as `aria-describedby`, `aria-live`) |
-| `alt-space-value` (none) | fires when `alt` consists only of whitespace (space, `&nbsp;`) | null |
+| `alt-space-value` (none) | fires when `alt` consists only of whitespace (space, `&nbsp;`), unless the image is presentational as `presentational-role` sees it: `role=none`/`presentation` alone, not overridden by focus or global ARIA, not in a fallback list (`role="none img"` still fires). Black-box: conformance/cases/image-alt/70-space-alt-presentational.html | null |
 | `explicit-label` / `implicit-label` | a `<label for>` / wrapping `<label>` gives a name | `{"explicitLabel":"Go"}` / `{"implicitLabel":"Go Submit"}` (the wrapping label's text plus the control's own default name), relatedNodes = label |
 | `svg-non-empty-title` | first-level `<title>` child of the svg has text | fail `{"messageKey":"noTitle"}` (no direct title child; a title inside `<g>` does not count) or `{"messageKey":"emptyTitle"}` (empty/whitespace) |
 | `exists` (none) | fires for every applicable node | null |
@@ -91,6 +91,22 @@ EN-9.1.1.1, RGAAv4, RGAA-1.1.6`; WCAG 1.1.1; ACT 8fc3b6. `any: [aria-label, aria
 non-empty-title, presentational-role]`. **Applicability:** rendered `<object data>` with **no
 fallback content**: an object containing text or an `<img alt>` is NA; whitespace-only content
 is still applicable; `<object>` without `data` is NA; the MIME type does not matter.
+Observed (black-box: conformance/cases/object-alt/18-fallback-boxes.html, 19-roles.html,
+20-roles-more.html): fallback content means any node inside the object that the browser gives a
+box, so an empty `<span>`, a `<br>`, an `<img alt="">`, text hidden with `aria-hidden` and
+content with `visibility:hidden` all make it NA, while comments, `<param>`, `<script>` and
+`display:none` content do not; an object whose data loaded shows no fallback whatever it holds.
+An object whose whole `role` value (trimmed, ASCII case ignored) is one of these is NA: alert,
+article, banner, blockquote, caption, cell, code, columnheader, comment, complementary,
+contentinfo, definition, deletion, directory, document, emphasis, feed, figure, form,
+graphics-document, graphics-object, graphics-symbol, grid, gridcell, group, heading, insertion,
+list, listitem, log, main, mark, marquee, math, menu, menubar, navigation, note, paragraph,
+radiogroup, region, row, rowgroup, rowheader, scrollbar, search, sectionfooter, sectionheader,
+separator, status, strong, subscript, suggestion, superscript, tab, table, tablist, tabpanel,
+term, text, time, timer, tooltip, tree, treegrid. Every other role value keeps it: the DPUB
+roles, widget roles such as link, button, textbox, option, meter, toolbar, dialog, img and
+image, generic, none and presentation, unknown and empty values, and any multi-token value
+(`role="heading img"`). Why this set is unexplained (open question).
 
 | # | input | out |
 |---|---|---|

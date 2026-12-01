@@ -10,6 +10,7 @@
 mod content;
 mod controls;
 mod native;
+mod refs;
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -21,8 +22,10 @@ use super::visibility::is_hidden_for_everyone;
 use crate::host::HostError;
 use crate::page::Page;
 use crate::snapshot::NodeId;
+use refs::join_refs;
 
-pub(crate) use content::{content, is_inline_level};
+pub(crate) use content::{Skip, blank_aria_label, content, is_inline_level};
+pub(crate) use controls::is_embedded_control;
 
 /// The flags of `accessibleText(el, options)` (both `false` for a plain name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,7 +56,7 @@ pub(crate) struct Walk {
     /// hidden `aria-labelledby` target).
     pub include_hidden: bool,
     /// The control a label is naming, skipped inside that label.
-    pub skip: Option<NodeId>,
+    pub skip: Option<Skip>,
 }
 
 impl Walk {
@@ -109,24 +112,26 @@ pub fn labelledby_text(page: &Page<'_>, n: NodeId) -> Result<String, HostError> 
         include_hidden: false,
         skip: None,
     };
-    Ok(collapse_whitespace(&join_refs(page, &refs, walk)?))
+    Ok(collapse_whitespace(&join_refs(page, n, &refs, walk)?))
 }
 
-/// The text of `label` naming `control`: its accessible text, with `control` skipped when it is
-/// an embedded value control (a labelled button keeps its name). Content
-/// hidden from assistive technology is included only when the label itself is not rendered
-/// (an `aria-hidden` label gives `""`, a `display:none` one its text).
+/// The text of `label`, with `skip` applied to the control it names. Content hidden from
+/// assistive technology is included only when the label itself is not rendered (an
+/// `aria-hidden` label gives `""`, a `display:none` one its text).
 pub(crate) fn label_text_for(
     page: &Page<'_>,
     label: NodeId,
-    control: NodeId,
+    skip: Option<Skip>,
 ) -> Result<String, HostError> {
+    if blank_aria_label(page, label) {
+        return Ok(String::new());
+    }
     let walk = Walk {
         started: false,
         in_control: false,
         in_labelled_by: false,
         include_hidden: is_hidden_for_everyone(page, label)?,
-        skip: controls::is_embedded_control(page, control)?.then_some(control),
+        skip,
     };
     Ok(collapse_whitespace(&element_text(page, label, walk)?))
 }
@@ -169,27 +174,22 @@ pub fn collapse_whitespace(s: &str) -> String {
 }
 
 /// Referenced elements contribute even when hidden; a hidden one contributes all its text.
-fn join_refs(page: &Page<'_>, refs: &[NodeId], walk: Walk) -> Result<String, HostError> {
-    let mut parts = Vec::with_capacity(refs.len());
-    for &r in refs {
-        let w = Walk {
-            include_hidden: walk.include_hidden || is_hidden_for_at(page, r)?,
-            ..walk
-        };
-        parts.push(element_text(page, r, w)?);
-    }
-    Ok(parts.join(" "))
-}
-
 fn non_blank(s: String) -> Option<String> {
     (!s.trim().is_empty()).then_some(s)
 }
+
+/// Elements whose text is never part of a name, even as an `aria-labelledby` target (observed:
+/// conformance/cases/label/71-labelledby-self-and-raw-text.html).
+const RAW_TEXT: [&str; 3] = ["script", "style", "noscript"];
 
 /// The text one node contributes, uncollapsed.
 pub(crate) fn element_text(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<String, HostError> {
     let snap = page.snapshot();
     if !snap.is_element(n) {
         return Ok(String::from(snap.text(n)));
+    }
+    if RAW_TEXT.iter().any(|t| snap.is_html(n, t)) {
+        return Ok(String::new());
     }
     if !walk.in_labelled_by {
         let refs = idrefs(page, n, "aria-labelledby");
@@ -199,7 +199,7 @@ pub(crate) fn element_text(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<Str
             in_labelled_by: true,
             ..walk
         };
-        if let Some(t) = non_blank(join_refs(page, &refs, ref_walk)?) {
+        if let Some(t) = non_blank(join_refs(page, n, &refs, ref_walk)?) {
             return Ok(t);
         }
     }
@@ -210,6 +210,9 @@ pub(crate) fn element_text(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<Str
     }
     if let Some(l) = aria_label(page, n) {
         return Ok(String::from(l));
+    }
+    if walk.started && blank_aria_label(page, n) {
+        return Ok(String::new());
     }
     if let Some(t) = native::native_text(page, n, walk)?.and_then(non_blank) {
         return Ok(t);

@@ -58,10 +58,10 @@ jobs:
         with:
           node-version: 22
       # Timing never runs on CI: this only redraws the committed results and requires no diff.
-      - name: Regenerate the charts and the table from the JSONL
+      - name: Regenerate the charts, the table and the README numbers from the JSONL
         run: node scripts/bench-charts.mjs
       - name: No difference from the committed charts
-        run: git diff --exit-code -- assets/bench-whole.svg assets/bench-whole-dark.svg bench/results/whole.md
+        run: git diff --exit-code -- assets/bench-whole.svg assets/bench-whole-dark.svg bench/results/whole.md README.md
 
   js:
     name: Wasm build, TypeScript, vitest
