@@ -61,9 +61,10 @@ documentation.
 | `rules-structure-media-lists-text.md` | list, listitem, definition-list, dlitem, p-as-heading, blink, marquee, duplicate-id-aria |
 | `rules-structure-media-media.md` | Media rules: audio-caption, video-caption, no-autoplay-audio |
 | `rules-visual-00-conventions.md` | Rules chapters C: conventions shared by the visual and structure/media files |
-| `rules-visual-color-contrast-1.md` | color-contrast (1 of 3): metadata, applicability, data, colour model |
-| `rules-visual-color-contrast-2.md` | color-contrast (2 of 3): shadows, pseudo-elements, options, messageKeys |
-| `rules-visual-color-contrast-3.md` | color-contrast (3 of 3): black-box cases |
+| `rules-visual-color-contrast-1.md` | color-contrast (1 of 4): metadata, applicability, data, colour model |
+| `rules-visual-color-contrast-2.md` | color-contrast (2 of 4): shadows, pseudo-elements, options, messageKeys |
+| `rules-visual-color-contrast-3.md` | color-contrast (3 of 4): black-box cases |
+| `rules-visual-color-contrast-4.md` | color-contrast (4 of 4): edges, coverage and scrolling |
 | `rules-visual-layout.md` | avoid-inline-spacing, css-orientation-lock, scrollable-region-focusable, meta-viewport |
 | `rules-visual-link-in-text-block.md` | link-in-text-block |
 | `rules-visual-target-size-1.md` | target-size (1 of 2): metadata, applicability, checks, geometry |
@@ -106,7 +107,7 @@ files' headings.
 | 26 | `blink` | serious | yes | C | `rules-structure-media-lists-text.md` |
 | 27 | `button-name` | critical | yes | B | `rules-names-forms-buttons-links.md` |
 | 28 | `bypass` | serious | yes | C | `rules-structure-media-document.md` |
-| 29 | `color-contrast` | serious | yes | C | `rules-visual-color-contrast-1.md`, `rules-visual-color-contrast-2.md`, `rules-visual-color-contrast-3.md` |
+| 29 | `color-contrast` | serious | yes | C | `rules-visual-color-contrast-1.md`, `rules-visual-color-contrast-2.md`, `rules-visual-color-contrast-3.md`, `rules-visual-color-contrast-4.md` |
 | 30 | `css-orientation-lock` | serious | no | C | `rules-visual-layout.md` |
 | 31 | `definition-list` | serious | yes | C | `rules-structure-media-lists-text.md` |
 | 32 | `dlitem` | serious | yes | C | `rules-structure-media-lists-text.md` |

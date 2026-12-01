@@ -1,0 +1,13 @@
+{
+  "configure": {
+    "checks": [
+      {
+        "id": "link-in-text-block",
+        "options": {
+          "requiredContrastRatio": 1.5,
+          "allowSameColor": true
+        }
+      }
+    ]
+  }
+}

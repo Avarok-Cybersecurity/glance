@@ -8,6 +8,12 @@
     {"case":"html-has-lang/20-xml-math-root","mode":"default","rule":"color-contrast","node":[".html-attribute-name"],"reason":"docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"},
     {"case":"html-has-lang/20-xml-math-root","mode":"default","rule":"color-contrast","node":[".html-attribute-value"],"reason":"docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"},
     {"case":"html-has-lang/20-xml-math-root","mode":"default","rule":"color-contrast","node":[".line > span:nth-child(2)"],"reason":"docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"},
-    {"case":"html-has-lang/20-xml-math-root","mode":"default","rule":"color-contrast","node":[".html-tag:nth-child(3)"],"reason":"docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"}
+    {"case":"html-has-lang/20-xml-math-root","mode":"default","rule":"color-contrast","node":[".html-tag:nth-child(3)"],"reason":"docs/COMPAT.md, Known differences: color-contrast, row `html-has-lang/20-xml-math-root.html` (the reference throws in an application/xml document, which has no canvas)"},
+    {"case":"aria-command-name/22-math-svg-button","mode":"rule","rule":"aria-command-name","node":["#s2"],"reason":"docs/COMPAT.md, Known differences: aria-command-name, row `<svg role=button>`"},
+    {"case":"aria-command-name/22-math-svg-button","mode":"rule","rule":"aria-command-name","node":["#s4"],"reason":"docs/COMPAT.md, Known differences: aria-command-name, row `<math role=button>`"},
+    {"case":"aria-command-name/22-math-svg-button","mode":"default","rule":"aria-command-name","node":["#s2"],"reason":"docs/COMPAT.md, Known differences: aria-command-name, row `<svg role=button>`"},
+    {"case":"aria-command-name/22-math-svg-button","mode":"default","rule":"aria-command-name","node":["#s4"],"reason":"docs/COMPAT.md, Known differences: aria-command-name, row `<math role=button>`"},
+    {"case":"aria-command-name/22-math-svg-button","mode":"partial","rule":"aria-command-name","node":["#s2"],"reason":"docs/COMPAT.md, Known differences: aria-command-name, row `<svg role=button>`"},
+    {"case":"aria-command-name/22-math-svg-button","mode":"partial","rule":"aria-command-name","node":["#s4"],"reason":"docs/COMPAT.md, Known differences: aria-command-name, row `<math role=button>`"}
   ]
 }

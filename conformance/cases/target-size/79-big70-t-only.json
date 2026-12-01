@@ -1,0 +1,12 @@
+{
+  "configure": {
+    "checks": [
+      {
+        "id": "target-size",
+        "options": {
+          "minSize": 70
+        }
+      }
+    ]
+  }
+}

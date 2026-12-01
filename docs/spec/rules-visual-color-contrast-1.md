@@ -1,4 +1,4 @@
-# color-contrast (1 of 3): metadata, applicability, data, colour model
+# color-contrast (1 of 4): metadata, applicability, data, colour model
 
 Notation: rules-visual-00-conventions.md. Case numbers (`#NN`) refer to the tables in
 rules-visual-color-contrast-3.md.

@@ -5,20 +5,25 @@
 // objects agree field by field (differential/compare.mjs). Separately, the reference runs with
 // every mapped rule and its ACT outcome is compared with the ACT expectation; departures are
 // the act section of docs/COMPAT-ACT.md, checked fresh here and rewritten by --write-compat.
+// That section is layout-dependent, so Linux (CI) is canonical; compat.mjs decides.
 //
-//   ACT_CACHE_DIR=<dir outside the repo> node conformance/act/run.mjs [--act <id>]... [--write-compat]
+//   ACT_CACHE_DIR=<dir outside the repo> node conformance/act/run.mjs [--act <id>]...
+//     [--write-compat [--force-platform]] [--stale-out <file>]
+// --stale-out writes this run's COMPAT-ACT.md to <file> when the committed one is stale.
 // Exit 1 on a glance/reference disagreement not listed in known.json, a known.json entry that
-// now agrees or did not run, or a stale COMPAT-ACT.md section (full runs only).
+// now agrees or did not run, a stale COMPAT-ACT.md section or a refused --write-compat (full
+// runs only).
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { diff } from '../differential/compare.mjs';
 import { runMessaging } from '../differential/drivers.mjs';
 import { parseRule } from './cases.mjs';
 import { SOURCE, checkout, ruleFiles } from './fetch.mjs';
 import { actOutcome, consistent, departs } from './outcome.mjs';
-import { compatSection, summaryLines, withCompat } from './report.mjs';
+import { compatDecision } from './compat.mjs';
+import { summaryLines } from './report.mjs';
 import { load, loadable } from './serve.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -34,6 +39,10 @@ const WORKERS = 4;
 const args = process.argv.slice(2);
 const only = args.flatMap((a, i) => (args[i - 1] === '--act' ? [a] : []));
 const writeCompat = args.includes('--write-compat');
+const forcePlatform = args.includes('--force-platform');
+const staleOutAt = args.indexOf('--stale-out');
+const staleOut = staleOutAt >= 0 ? args[staleOutAt + 1] : undefined;
+if (staleOutAt >= 0 && (staleOut === undefined || staleOut.startsWith('--'))) throw new Error('act: --stale-out needs a file path');
 
 const repoRoot = await checkout();
 const rules = ruleFiles(repoRoot).map(({ file, text }) => parseRule(text, file))
@@ -124,11 +133,18 @@ console.log(`act: results agree ${total - disagreements}/${total}, outcome agree
 let stale = false;
 if (only.length === 0) {
   const text = readFileSync(COMPAT, 'utf8');
-  const next = withCompat(text, compatSection(rows, SOURCE));
-  if (writeCompat) writeFileSync(COMPAT, next);
-  else if (next !== text) {
+  const decision = compatDecision({ text, rows, source: SOURCE, platform: process.platform, write: writeCompat, force: forcePlatform });
+  if (decision.notice !== undefined) console.log(decision.notice);
+  if (decision.action === 'write') writeFileSync(COMPAT, decision.next);
+  if (decision.action === 'refuse') stale = true;
+  if (decision.action === 'stale') {
     stale = true;
-    console.log('act: the act section of docs/COMPAT-ACT.md is stale; run node conformance/act/run.mjs --write-compat');
+    console.log(`act: the act section of docs/COMPAT-ACT.md is stale on ${process.platform}; commit CI's compat-act artifact`);
+    for (const l of decision.diff) console.log(l);
+    if (staleOut !== undefined) {
+      mkdirSync(dirname(staleOut), { recursive: true });
+      writeFileSync(staleOut, decision.next);
+    }
   }
 }
 for (const k of KNOWN) if (only.length === 0 && !done.some((d) => `${d.c.actId}/${d.c.key}` === k)) {

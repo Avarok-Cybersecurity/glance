@@ -10,6 +10,7 @@ pub mod document;
 pub mod forms;
 pub mod frames;
 pub mod images;
+pub mod layout;
 pub mod lists_text;
 pub mod media;
 pub mod tables;
@@ -62,6 +63,12 @@ pub const ALL: &[&Rule] = &[
     &frames::frame_title_unique::RULE,
     &images::area_alt::RULE,
     &images::image_alt::RULE,
+    &layout::avoid_inline_spacing::RULE,
+    &layout::css_orientation_lock::RULE,
+    &layout::link_in_text_block::RULE,
+    &layout::meta_viewport::RULE,
+    &layout::scrollable_region_focusable::RULE,
+    &layout::target_size::RULE,
     &images::input_image_alt::RULE,
     &images::object_alt::RULE,
     &images::role_img_alt::RULE,

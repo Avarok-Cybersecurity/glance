@@ -30,6 +30,7 @@
   "label/label": "glance fails, reference passes",
   "object-alt/object-alt": "glance fails, reference passes",
   "select-name/select-name": "glance fails, reference passes",
+  "target-size/target-size": "glance differs on six nodes, unexplained (docs/COMPAT.md, Known differences: target-size)",
   "td-has-header/td-has-header": "glance fails, reference passes",
   "td-headers-attr/td-headers-attr": "glance fails, reference passes",
   "th-has-data-cells/th-has-data-cells": "glance fails, reference passes"

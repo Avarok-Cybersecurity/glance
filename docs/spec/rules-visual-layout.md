@@ -14,16 +14,28 @@ Notation: rules-visual-00-conventions.md. Inputs are body content unless a `head
 **Applicability.** Rendered elements that carry a `style` attribute (any declaration; a
 `style="color:red !important"` element is tested, #ais-unrelated) and have visible text.
 Styles from stylesheets are never considered (#ais-sheet NA). Hidden or empty elements: NA.
+Text scrolled out of view inside an `overflow: auto|scroll` box (or the window) is still
+reachable and applies, as does every ancestor with a `style` attribute that holds it
+(#ais-scrolled-up; color-contrast/x-root-scrolled-*).
+Only where the text is matters, not the styled element's own position: an element placed off
+the page applies when its text is on it, and not when its own text is off it (#ais-off-page).
+Media fallback content (no computed style, docs/spec/concepts-visibility.md) applies unless an
+ancestor hides it; its spacing cannot be told, so a check whose property is declared
+`!important` there is **incomplete** with `{"value":"","minValue":m}` (#ais-media-children).
 
 **Checks.** Each check looks only at its property **in the style attribute** and only when it is
 declared `!important`; without `!important` the check passes (#ais-plain). Value is converted
-to em of the element's computed font size and compared with a minimum:
+to em of the computed font size of the text the spacing reaches (the element's own text, else
+the first descendant with text whose computed value is the same; reaching no text, the check
+passes with null data: #ais-80-05, #ais-80-06) and compared with a minimum. A declared
+`inherit`, `unset`, `revert` or `revert-layer` passes with the keyword as its value
+(`{"value":"inherit","minValue":0.12}`, #ais-80-01..03); `initial` is judged (#ais-80-04):
 
 | check | property | fails when the !important value is below | notes |
 |---|---|---|---|
 | important-letter-spacing | letter-spacing | 0.12 (em) | `normal` counts as 0 |
 | important-word-spacing | word-spacing | 0.16 (em) | |
-| important-line-height | line-height | 1.5 (× font size) | **only when the element's text spans more than one line**; single-line elements pass |
+| important-line-height | line-height | 1.5 (× font size) | **only when the element's text spans more than one line**; single-line elements pass. Consecutive text runs overlapping by more than 2px share a line, and the overlap chains (20px font: line-height 20px is one line, 21px two; #ais-80-08..13) |
 
 Data on a failing check, and on a passing check that evaluated a value:
 `{"value":v,"minValue":m}`, v rounded to two decimals (2px at 16px → `0.13`; 3px → `0.19`;
@@ -134,6 +146,8 @@ descendants vs the scroller's client box, focusability, ARIA role.
 | srf-10 | `role=listbox` controlled by `role=combobox` input | NA |
 | srf-11 | image below the fold | V |
 | srf-visible | `<div S><p style="height:200px">Text</p></div>` (text visible) | NA |
+| srf-empty-filler | `<div S>Text<div style="height:200px"></div></div>`: an element child (even empty, even `visibility:hidden`) of an element with its own text, leaving the box | V; NA when the child is `display:none`/`contents`, a grandchild, or the text is in a sibling element (`<span>Text</span><div …>`) |
+| srf-content-kinds | an element wholly below the fold, alone | content (tested): `input` (not `type=hidden`), `button`, `textarea`, `select`, `img` (any alt), `svg`, `math`, `canvas`, `video`, `audio`, `iframe`, `object`, and any element whose role is `img`, `checkbox`, `slider`, `progressbar`, `meter`, `spinbutton`, `radio`, `scrollbar` or `textbox`; an explicit role decides alone (`<img role=presentation>`, `role="none presentation img"` NA). Hidden ones count (`visibility:hidden`; `display:none`, whose 0x0 box sits at the page origin outside the scroller). Not content: `embed`, `output`, `fieldset`, empty `details`, `hr`, `role=button`/`searchbox`/`combobox`/`switch`/`link`/`listbox`, an empty `tabindex` span. Checks as usual: an enabled checkbox P, a `tabindex=-1` control I |
 | srf-nested | outer scroller containing an inner `tabindex=0` scroller | P (outer content, inner element) |
 | srf-native | `<textarea>` / `<select multiple>` with overflow | NA |
 
@@ -150,9 +164,11 @@ body; each is a separate node.
 
 **Check.** Parse `content` as comma- or semicolon-separated `key=value` pairs, case-insensitive,
 whitespace around `=` ignored. Evaluated in source order, the first offending pair fails:
-`user-scalable` equal to `no` or `0` (other values, including nonsense, pass); `maximum-scale`
-whose number is below `scaleMinimum` (0.5, 1, 1.0, 1.5 fail; 2, 5 pass), and a non-numeric value
-such as `yes` also fails; negative values pass. **Data on failure** is the offending pair
+a non-empty `user-scalable` that is `no`, has no leading number (`foo`, `no1`) or whose number
+lies strictly between -1 and 1 (`0`, `0.5`, `-0.5`); `yes`, `1`, `-1`, `1x` and `device-width`
+pass (#mv-60-*). `maximum-scale` whose number is below `scaleMinimum` (0.5, 1, 1.0, 1.5 fail;
+2, 5 pass), and a non-numeric value such as `yes` also fails; negative values pass;
+`device-width` and `device-height` (any case) count as 10 for both keys. **Data on failure** is the offending pair
 normalised to lowercase without spaces as a string, e.g. `"user-scalable=no"`,
 `"maximum-scale=1.0"`. Pass data null. `scaleMinimum:5` made `maximum-scale=3` fail.
 

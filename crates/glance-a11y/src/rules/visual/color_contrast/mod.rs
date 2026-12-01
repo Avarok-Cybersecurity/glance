@@ -13,6 +13,7 @@ mod emoji;
 mod foreground;
 mod options;
 mod order;
+mod own_box;
 mod pseudo;
 mod sample;
 mod shadow;

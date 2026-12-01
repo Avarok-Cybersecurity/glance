@@ -13,10 +13,6 @@ use crate::page::Page;
 use crate::snapshot::NodeId;
 use crate::style::Position;
 
-fn generated(content: &str) -> bool {
-    !matches!(content.trim(), "none" | "normal" | "")
-}
-
 /// True when a painted pseudo-element of `owner` is at least `threshold` of the area of the
 /// text element `n`. The owner is the element itself or any element painted under it: an
 /// ancestor's "Note" label counts wherever it sits (WHATWG's notes and examples).
@@ -29,7 +25,7 @@ pub fn has_large_pseudo(
     let own = page.border_box(n)?;
     let area = own.width * own.height;
     for which in [Pseudo::Before, Pseudo::After] {
-        if !generated(page.pseudo_content(owner, which)?) {
+        if !page.generates_content(owner, which)? {
             continue;
         }
         let s = page.style(owner, which)?;

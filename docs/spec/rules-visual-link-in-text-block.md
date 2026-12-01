@@ -32,8 +32,26 @@ A node is tested when all hold:
 5. That block contains more non-link text than link text. Observed with link text `link`
    (4 characters) and surrounding text of length n before it: n = 3 or 4 → NA, n = 5, 8, 19, 30
    → tested (#lt-len). With surrounding `ab` and a 26-character link → NA. Two links and a
-   space only → NA. Whitespace appears to be trimmed/collapsed before counting. The exact
-   counting rule (characters vs words, inclusion of other links) is ambiguous beyond these points.
+   space only → NA. Whitespace appears to be trimmed/collapsed before counting.
+   Implemented rule (cases a0-c2, 87-99, and the real pages: mdn-elements and whatwg-parsing
+   agree node for node; see runs.rs). The block's own inline content is first cut into runs at
+   each in-flow block-level child (`<div>x</div>` between the text and the link leaves the
+   link alone, c0; a hidden one does not cut, c2); so does any `<br>`, even inside a span or
+   with `display:none` (#lt-br); only the link's run counts. It is split in
+   two. Widget side: all text
+   (hidden text too) inside any widget, composite or link role element that is inline-level,
+   visible on screen (not transparent, hidden or moved off screen) and whose block is this
+   block; a button's or checkbox's text weighs with the links, a tooltip's does not. Other
+   side: rendered text outside such widgets and outside block-level descendants, and not
+   transparent (`opacity:0` text does not count, `0.5` does; #lt-opacity). Each side is
+   concatenated, white space collapsed and trimmed, and counted in characters; the link is
+   tested when the other side is strictly longer (9 against 8 is tested, 8 against 8 is not).
+   A link carrying another explicit role (`role="none"`, even where ignored) is NA (case 90).
+   A link inside an element whose role has presentational children (a `<button>`) is NA
+   (case 89, nested-interactive/25). An inline-block holding text is the block (case 87).
+   Gap, not implemented: a link alone in an inline-block inside a paragraph of text is tested
+   by the reference and reported bgOverlap; glance takes the inline-block as the block and
+   finds it NA. The probe case was left out of the suite.
 
 ## Checks
 
@@ -48,6 +66,10 @@ dotted underline, even with `text-decoration-color: transparent`, #01, #14, #26,
 `span` (#16), underline on a child `span` (#17), a `::after` bar (#35), `box-shadow`
 (#lt-shadow), `letter-spacing` (#lt-letter), `text-transform` (#lt-upper), hover-only or
 focus-only styles (#lt-hover, #lt-focus). `data` is null; `relatedNodes` = the block ancestor.
+When it does not pass and the link's own `::before` or `::after` generates content (any
+`content` but `none`/`normal`: `"x"`, `""`, even with `display:none`), it is **incomplete**
+with `{"messageKey":"pseudoContent"}`; the node is then incomplete listing that check only
+(#lt-pseudo-content; a passing colour check still passes, p7).
 
 ### link-in-text-block (any)
 
@@ -68,6 +90,14 @@ Compares the link with its block ancestor (the related node):
 5. Incomplete: when a background cannot be resolved the data is only a messageKey, reusing the
    color-contrast vocabulary: observed `{"messageKey":"bgGradient"}` for a gradient on the block (#19) and
    `{"messageKey":"bgOverlap"}` when a child element covers the link's text (#17, a child span).
+   Also bgOverlap when a positioned box outside the link's ancestry and subtree holds the
+   centre of the link's box, even a transparent one or one with `pointer-events:none`
+   (cases 77, 81, 85, 86); a box over a corner only, or elsewhere, does not count (78, 79).
+   Implemented without z-index: when the link is inside a positioned box only later boxes count.
+   A link below or cut by the viewport passes (80, 82). Gap: on wiki-ww2 the reference reports
+   about 370 links in the references and first paragraphs as bgOverlap / elmPartiallyObscuring
+   where glance passes; scrolled into view they are topmost, so the reference probably scrolls
+   them under the page's sticky header. glance does not scroll the page.
 6. `contrastRatio` uses the same two-decimal truncation as color-contrast (1.66 for #333/#000,
    true 1.665). Translucent parent colour is composited first (#lt-rgba passes).
 

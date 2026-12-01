@@ -1,0 +1,13 @@
+{
+  "configure": {
+    "checks": [
+      {
+        "id": "important-letter-spacing",
+        "options": {
+          "cssProperty": "letter-spacing",
+          "minValue": 0.2
+        }
+      }
+    ]
+  }
+}

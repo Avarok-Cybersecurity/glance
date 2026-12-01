@@ -1,7 +1,12 @@
 //! Shapes of the values JS host methods return, converted to core types.
 
-use glance_a11y::host::{HostError, MediaState, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{
+    HostError, InlineDeclaration, MediaState, MediaStyleRule, Rect, ScrollBox, StyleSheets,
+    Viewport,
+};
+use glance_a11y::snapshot::NodeId;
 use glance_a11y::style::StyleRow;
+use serde::Deserialize;
 
 /// Style values arrive joined by U+001F, in STYLE_PROPERTIES order.
 pub const STYLE_SEPARATOR: char = '\u{1f}';
@@ -99,5 +104,63 @@ pub fn viewport(v: &[f64]) -> Result<Viewport, HostError> {
         height,
         scroll_x,
         scroll_y,
+    })
+}
+
+/// `name, value, priority` triples joined by U+001F (empty string: no declarations).
+pub fn inline_style(joined: &str, out: &mut Vec<InlineDeclaration>) -> Result<(), HostError> {
+    if joined.is_empty() {
+        return Ok(());
+    }
+    let parts: Vec<&str> = joined.split(STYLE_SEPARATOR).collect();
+    if !parts.len().is_multiple_of(3) {
+        return Err(HostError::new(
+            "inlineStyle",
+            format!("{} values is not a list of declarations", parts.len()),
+        ));
+    }
+    out.extend(parts.chunks(3).map(|d| InlineDeclaration {
+        name: d[0].to_string(),
+        value: d[1].to_string(),
+        important: d[2] == "important",
+    }));
+    Ok(())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SheetsJson {
+    readable: u32,
+    unreadable: u32,
+    media_rules: Vec<(i64, Vec<String>, String, String)>,
+}
+
+/// `{readable, unreadable, mediaRules: [[scope, context[], selector, cssText], …]}` as JSON,
+/// `scope` -1 for the document.
+pub fn style_sheets(json: &str) -> Result<StyleSheets, HostError> {
+    let s: SheetsJson =
+        serde_json::from_str(json).map_err(|e| HostError::new("styleSheets", e.to_string()))?;
+    let media_rules = s
+        .media_rules
+        .into_iter()
+        .map(|(scope, context, selector, style)| {
+            let scope = match scope {
+                -1 => None,
+                r => Some(NodeId(u32::try_from(r).map_err(|_| {
+                    HostError::new("styleSheets", format!("bad scope row {r}"))
+                })?)),
+            };
+            Ok(MediaStyleRule {
+                scope,
+                context,
+                selector,
+                style,
+            })
+        })
+        .collect::<Result<_, HostError>>()?;
+    Ok(StyleSheets {
+        readable: s.readable,
+        unreadable: s.unreadable,
+        media_rules,
     })
 }

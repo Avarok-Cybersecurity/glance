@@ -1,0 +1,12 @@
+{
+  "configure": {
+    "checks": [
+      {
+        "id": "css-orientation-lock",
+        "options": {
+          "degreeThreshold": 1
+        }
+      }
+    ]
+  }
+}

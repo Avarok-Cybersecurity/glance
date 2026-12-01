@@ -7,15 +7,16 @@ use alloc::string::String;
 use super::control::input_shows_text;
 use super::disabled::is_disabled_text;
 use super::px;
+use super::stack::is_scroller;
 use super::text::{TextClass, classify, own_text, owns_text};
 use crate::facts::at::is_inert;
+use crate::facts::text_boxes::descendants;
 use crate::facts::visibility::{
-    before_origin, has_own_box, hides_as_tiny_box, is_visible_on_screen,
+    has_own_box, hides_as_tiny_box, hides_overflow, is_visible_on_screen,
 };
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-use crate::style::Overflow;
 
 /// What kind of text an applicable node shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,21 +73,6 @@ pub fn shown_text(page: &Page<'_>, n: NodeId, subject: Subject) -> String {
     }
 }
 
-/// Every node under `n` in flattened tree order.
-fn descendants(page: &Page<'_>, n: NodeId) -> alloc::vec::Vec<NodeId> {
-    let snap = page.snapshot();
-    let mut out = alloc::vec::Vec::new();
-    let mut stack: alloc::vec::Vec<NodeId> = snap.children(n).collect();
-    stack.reverse();
-    while let Some(c) = stack.pop() {
-        out.push(c);
-        let mark = stack.len();
-        stack.extend(snap.children(c));
-        stack[mark..].reverse();
-    }
-    out
-}
-
 /// The client rects of the node's own text nodes.
 pub fn text_rects(page: &Page<'_>, n: NodeId) -> Result<alloc::vec::Vec<Rect>, HostError> {
     let snap = page.snapshot();
@@ -99,16 +85,30 @@ pub fn text_rects(page: &Page<'_>, n: NodeId) -> Result<alloc::vec::Vec<Rect>, H
     Ok(out)
 }
 
-/// A rect a user could scroll to (through the window and every scrolling ancestor) and that no
-/// `overflow: hidden|clip` box, the element's own included, cuts away.
+/// A text rect that overlaps the element's own border box and that no `overflow: hidden` box,
+/// the element's own included, cuts away. Text wholly outside its own box is not painted
+/// there, even on screen; text inside it is, even above or left of the page origin, as long
+/// as the box reaches the screen (x-text-outside-own-box, x-text-before-origin-in-box,
+/// x-rotated-text-before-origin). A scroll container's own box stretches over what it scrolls
+/// to (x-own-scroll-area).
 fn rect_painted(page: &Page<'_>, n: NodeId, r: Rect) -> Result<bool, HostError> {
     let snap = page.snapshot();
-    if r.width <= 0.0 || r.height <= 0.0 || before_origin(page, n, r)? {
+    let mut own = page.border_box(n)?;
+    if is_scroller(page, n)? {
+        let s = page.scroll(n)?;
+        own.x -= s.scroll_left;
+        own.y -= s.scroll_top;
+        own.width = own.width.max(s.scroll_width);
+        own.height = own.height.max(s.scroll_height);
+    }
+    let overlaps =
+        r.x < own.right() && r.right() > own.x && r.y < own.bottom() && r.bottom() > own.y;
+    if r.width <= 0.0 || r.height <= 0.0 || !overlaps {
         return Ok(false);
     }
     for a in core::iter::once(n).chain(snap.ancestors(n)) {
         let s = page.style(a, Pseudo::None)?;
-        let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
+        let clips = hides_overflow;
         if !(clips(s.overflow_x) || clips(s.overflow_y)) {
             continue;
         }
@@ -159,7 +159,8 @@ pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<b
     if in_closed_details(page, last) {
         return Ok(false);
     }
-    if collapsed_by_transform(page, n)? {
+    // A box painted as nothing has no text box to place; its text applies (x-scale-zero).
+    if collapsed_box(page, n)?.is_some_and(|b| b.width <= 0.0 || b.height <= 0.0) {
         return Ok(true);
     }
     for &r in page.text_rects(last)? {
@@ -170,16 +171,17 @@ pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<b
     Ok(false)
 }
 
-/// A box laid out with a size that paints as nothing, as `transform: scale(0)` makes it: its
-/// text applies, though it has no box to sample (probed: x-scale-zero).
-pub fn collapsed_by_transform(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+/// A box laid out with a size that paints as under a pixel either way, as `transform:
+/// scale(0.04)` or a `0.5px` width makes it: incomplete, with no message key (probed:
+/// x-scale-zero, x-collapsed-subpixel). The box, when it is one.
+pub fn collapsed_box(page: &Page<'_>, n: NodeId) -> Result<Option<Rect>, HostError> {
     let s = page.style(n, Pseudo::None)?;
     if s.display == crate::style::Display::Inline {
-        return Ok(false);
+        return Ok(None);
     }
     let sized = |v: &str| px(v).is_some_and(|v| v > 0.0);
     let b = page.border_box(n)?;
-    Ok(sized(&s.width) && sized(&s.height) && (b.width <= 0.0 || b.height <= 0.0))
+    Ok((sized(&s.width) && sized(&s.height) && (b.width < 1.0 || b.height < 1.0)).then_some(b))
 }
 
 /// True when the node sits in a closed `details` outside its first `summary` child: laid out,

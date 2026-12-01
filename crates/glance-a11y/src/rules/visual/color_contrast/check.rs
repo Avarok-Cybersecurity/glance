@@ -15,7 +15,7 @@ use super::pseudo::has_large_pseudo;
 use super::px;
 use super::shadow::sort;
 use super::subject::{
-    Subject, collapsed_by_transform, in_closed_details, shown_text, subject, text_is_painted,
+    Subject, collapsed_box, in_closed_details, shown_text, subject, text_is_painted,
 };
 use super::text::{TextClass, classify, visible_length};
 use crate::css::{
@@ -159,8 +159,10 @@ pub fn evaluate(
         let data = sized(&sizes, None, Some("pseudoContent"));
         return Ok(outcome(Tri::Undefined, data, alloc::vec![n]));
     }
-    if !control && collapsed_by_transform(page, n)? {
-        let data = full(None, 0.0, &sizes, Key::Undefined, None);
+    if !control && collapsed_box(page, n)?.is_some() {
+        // One-character text names its length here too (probed: x-collapsed-short).
+        let key = instead.map_or(Key::Undefined, Key::Named);
+        let data = full(None, 0.0, &sizes, key, None);
         return Ok(outcome(Tri::Undefined, data, Vec::new()));
     }
     let pseudo = (!opts.ignore_pseudo).then_some(opts.pseudo_size_threshold);

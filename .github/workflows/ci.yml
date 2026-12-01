@@ -148,9 +148,18 @@ jobs:
         with:
           path: ${{ runner.temp }}/act-cache
           key: act-${{ hashFiles('conformance/act/source.json') }}
-      - run: node conformance/act/run.mjs
+      # Linux is canonical for docs/COMPAT-ACT.md; when it is stale, this run's file is the
+      # compat-act artifact, to commit as is.
+      - run: node conformance/act/run.mjs --stale-out "$RUNNER_TEMP/compat-act/COMPAT-ACT.md"
         env:
           ACT_CACHE_DIR: ${{ runner.temp }}/act-cache
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: compat-act
+          path: ${{ runner.temp }}/compat-act/
+          if-no-files-found: ignore
+          retention-days: 14
 
   # Nightly only here (cargo-fuzz), in its own crate (fuzz/) and job: the stable workspace and
   # its jobs never see it. Time-boxed; a crash fails the job and uploads its reproducer.

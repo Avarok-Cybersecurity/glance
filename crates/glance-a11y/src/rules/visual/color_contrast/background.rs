@@ -8,10 +8,11 @@ use alloc::vec::Vec;
 
 use super::compose::background_color;
 use super::foreground::opacity;
+use super::own_box::{Shown, hit_point, holds, misses_next_pixel, shown};
 use super::pseudo::has_large_pseudo;
 use super::sample::sample;
 use super::spread::spread;
-use super::stack::{fixed_overlapped, stack_at};
+use super::stack::{fixed_overlapped, is_scroller, stack_at};
 use super::subject::Subject;
 use crate::css::{Rgba, parse_color};
 use crate::engine::rule::CheckError;
@@ -48,6 +49,12 @@ pub(super) fn color_of(v: &str) -> Result<Rgba, CheckError> {
     parse_color(v).map_err(|e| CheckError::new("Error", alloc::format!("color {v:?}: {e:?}")))
 }
 
+/// Whether a box paints a background colour or image.
+fn paints(page: &Page<'_>, e: NodeId) -> Result<bool, CheckError> {
+    let s = page.style(e, Pseudo::None)?;
+    Ok(!color_of(&s.background_color)?.is_transparent() || s.background_image.trim() != "none")
+}
+
 fn is_ancestor_or_self(page: &Page<'_>, a: NodeId, n: NodeId) -> bool {
     a == n || page.snapshot().ancestors(n).any(|x| x == a)
 }
@@ -66,18 +73,41 @@ enum Step {
 }
 
 /// The background walk: layers collected top to bottom.
-struct Walk<'s> {
+struct Walk {
     n: NodeId,
     own: Rect,
     text: Rect,
-    scrolled: &'s [NodeId],
+    /// The text that layers must cover (`own_box::shown`).
+    shown: Shown,
     layers: Vec<(Rgba, NodeId)>,
-    obscured: bool,
     /// Set when a scroller was scrolled past the text: a layer not holding it obscures.
     scrolled_past: bool,
 }
 
-impl Walk<'_> {
+impl Walk {
+    /// Whether a layer leaves part of the text uncovered. Scrolled past, every layer must hold
+    /// the whole text box (x-scrolled-past-edge). Otherwise every layer must cover the text
+    /// that shows (x-cover-*), except a scroller, which is judged as if scrolled to the text
+    /// (x-scroll-*), and the root, whose background is the canvas.
+    fn uncovers(&self, page: &Page<'_>, e: NodeId) -> Result<bool, CheckError> {
+        let b = page.border_box(e)?;
+        if self.scrolled_past {
+            return Ok(!covers(b, self.text));
+        }
+        if page.snapshot().parent(e).is_none() || is_scroller(page, e)? {
+            return Ok(false);
+        }
+        // The element's own box takes part only for text on one line, and only for the boxes
+        // whose middle it holds (x-cover-own, x-cover-wrapped).
+        if e == self.n {
+            return Ok(self.shown.one_line
+                && self.shown.lines.iter().any(|&r| {
+                    holds(b, r.x + r.width / 2.0, r.y + r.height / 2.0) && !covers(b, r)
+                }));
+        }
+        Ok(self.shown.lines.iter().any(|&r| !covers(b, r)))
+    }
+
     /// A box under the text that is not one of its ancestors.
     fn foreign(&self, page: &Page<'_>, e: NodeId) -> Result<Option<Step>, CheckError> {
         if is_replaced(page, e) {
@@ -88,9 +118,7 @@ impl Walk<'_> {
         if s.position != Position::Static {
             return Ok((!covers(b, self.own)).then(|| Step::Unknown("bgOverlap", Vec::new())));
         }
-        let paints =
-            !color_of(&s.background_color)?.is_transparent() || s.background_image.trim() != "none";
-        Ok((paints && !covers(b, self.text))
+        Ok((paints(page, e)? && !covers(b, self.text))
             .then(|| Step::Unknown("elmPartiallyObscured", alloc::vec![e])))
     }
 
@@ -121,18 +149,13 @@ impl Walk<'_> {
         let c = raw.with_opacity(opacity(page, e)?);
         if !c.is_transparent() {
             self.layers.push((raw, e));
-            // The layer must hold the whole text box, not only the sample point: text
-            // straddling the top of the page is obscured (x-scrolled-past-edge).
-            if self.scrolled_past && !covers(page.border_box(e)?, self.text) {
+            if self.uncovers(page, e)? {
                 let related = self.layers.iter().map(|&(_, l)| l).collect();
                 return Ok(Step::Unknown("elmPartiallyObscured", related));
             }
             if c.is_opaque() {
                 return Ok(Step::Stop);
             }
-        }
-        if !self.scrolled_past && self.scrolled.contains(&e) {
-            self.obscured = true;
         }
         Ok(Step::Next)
     }
@@ -147,7 +170,8 @@ pub fn background(
     pseudo: Option<f64>,
 ) -> Result<Background, CheckError> {
     let at = sample(page, n, subject)?;
-    let stack = stack_at(page, n, at.x, at.y)?;
+    let (hx, hy) = hit_point(page, n, at.x, at.y)?;
+    let stack = stack_at(page, n, hx, hy)?;
     let unknown = |key, related| Ok(Background::Unknown { key, related });
     if let Some(threshold) = pseudo {
         for &e in &stack.below {
@@ -160,7 +184,8 @@ pub fn background(
         return unknown("elmPartiallyObscured", Vec::new());
     }
     let fixed = fixed_overlapped(page, n)?;
-    if fixed.unwrap_or(!stack.above.is_empty()) {
+    let text = subject == Subject::Text;
+    if fixed.unwrap_or(!stack.above.is_empty()) || (text && misses_next_pixel(page, n, &at)?) {
         return unknown("bgOverlap", Vec::new());
     }
     if let Some(key) = spread(page, n, subject, &stack, fixed.is_some())? {
@@ -170,9 +195,8 @@ pub fn background(
         n,
         own: page.border_box(n)?,
         text: at.text,
-        scrolled: &stack.scrolled,
+        shown: shown(page, n, subject)?,
         layers: Vec::new(),
-        obscured: false,
         scrolled_past: stack.scrolled_past,
     };
     for e in core::iter::once(n).chain(stack.below.iter().copied()) {
@@ -195,12 +219,6 @@ pub fn background(
         }
     }
     let related: Vec<NodeId> = walk.layers[..listed].iter().map(|&(_, e)| e).collect();
-    // Text not yet scrolled to is obscured by what paints under its scroller, except the root
-    // element's background, which is the canvas everywhere (MDN's sidebar on a white root).
-    let snap = page.snapshot();
-    if walk.obscured && related.iter().any(|&e| snap.parent(e).is_some()) {
-        return unknown("elmPartiallyObscured", related);
-    }
     let color = background_color(page, n, &walk.layers)?;
     Ok(Background::Color {
         color,

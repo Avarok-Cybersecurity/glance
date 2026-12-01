@@ -192,6 +192,13 @@ fn inset_is_empty(clip_path: &str) -> bool {
         .is_some_and(|p| p >= 50.0)
 }
 
+/// Whether an `overflow` value hides what lies outside the box. Only `hidden` does:
+/// `overflow: clip` hides nothing, even on a zero-size box (probed: blink/x-overflow-clip,
+/// avoid-inline-spacing and color-contrast/x-overflow-clip-not-hiding).
+pub fn hides_overflow(o: Overflow) -> bool {
+    o == Overflow::Hidden
+}
+
 /// Below this border-box width or height, a box with `overflow: hidden` on both axes hides its
 /// content (observed: 1.99px hides, 2px does not; `clip`, or `hidden` on one axis only, does not).
 const MIN_HIDDEN_OVERFLOW_EXTENT: f64 = 2.0;
@@ -201,8 +208,8 @@ const MIN_HIDDEN_OVERFLOW_EXTENT: f64 = 2.0;
 /// (the visually-hidden pattern; an sr-only box of padding alone is 1.75px by 3.5px). The same
 /// fact for on-screen visibility and for painted text (color-contrast).
 pub fn hides_as_tiny_box(s: &StyleRow, b: Rect) -> bool {
-    s.overflow_x == Overflow::Hidden
-        && s.overflow_y == Overflow::Hidden
+    hides_overflow(s.overflow_x)
+        && hides_overflow(s.overflow_y)
         && b.width.min(b.height) < MIN_HIDDEN_OVERFLOW_EXTENT
 }
 
@@ -212,11 +219,10 @@ pub fn hides_as_tiny_box(s: &StyleRow, b: Rect) -> bool {
 /// hide here (observed: blink/x-overflow-clip). A tiny box hidden on both axes hides whatever
 /// it holds ([`hides_as_tiny_box`]; blink/x-clip-tiny, color-contrast/x-clip-tiny-*).
 fn cuts_off(s: &StyleRow, a: Rect, own: Rect) -> bool {
-    let clips = |o: Overflow| o == Overflow::Hidden;
     let no_area = own.width <= 0.0 || own.height <= 0.0;
     let outside =
         |lo: f64, size: f64, alo: f64, asize: f64| no_area || lo > alo + asize || lo + size < alo;
     hides_as_tiny_box(s, a)
-        || (clips(s.overflow_x) && outside(own.x, own.width, a.x, a.width))
-        || (clips(s.overflow_y) && outside(own.y, own.height, a.y, a.height))
+        || (hides_overflow(s.overflow_x) && outside(own.x, own.width, a.x, a.width))
+        || (hides_overflow(s.overflow_y) && outside(own.y, own.height, a.y, a.height))
 }

@@ -8,7 +8,9 @@ use core::cell::{OnceCell, RefCell};
 
 use crate::facts::FactCache;
 use crate::facts::cache::memo;
-use crate::host::{Host, HostError, MediaState, Pseudo, Rect, ScrollBox, Viewport};
+use crate::host::{
+    Host, HostError, InlineDeclaration, MediaState, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
+};
 use crate::snapshot::{NodeId, Snapshot};
 use crate::style::StyleRow;
 
@@ -28,7 +30,9 @@ pub struct Page<'a> {
     client_rects: Slots<Box<[Rect]>>,
     text_rects: Slots<Box<[Rect]>>,
     scrolls: Slots<ScrollBox>,
+    inline_styles: Slots<Box<[InlineDeclaration]>>,
     viewport: OnceCell<Viewport>,
+    style_sheets: OnceCell<StyleSheets>,
     facts: FactCache<'a>,
     initiator: bool,
     in_focus_order: bool,
@@ -47,7 +51,9 @@ impl<'a> Page<'a> {
             client_rects: slots(n),
             text_rects: slots(n),
             scrolls: slots(n),
+            inline_styles: slots(n),
             viewport: OnceCell::new(),
+            style_sheets: OnceCell::new(),
             facts: FactCache::new(n),
             initiator: true,
             in_focus_order: true,
@@ -99,6 +105,13 @@ impl<'a> Page<'a> {
         .map(|b| &**b)
     }
 
+    /// The element's `::before` / `::after` generates content: its computed `content` is
+    /// neither `none` nor `normal` (an empty string `""` is generated content).
+    pub fn generates_content(&self, n: NodeId, pseudo: Pseudo) -> Result<bool, HostError> {
+        let c = self.pseudo_content(n, pseudo)?.trim();
+        Ok(!matches!(c, "none" | "normal" | ""))
+    }
+
     /// Computed `content` of an element's `::before` / `::after`.
     pub fn pseudo_content(&self, n: NodeId, pseudo: Pseudo) -> Result<&str, HostError> {
         let slot = match pseudo {
@@ -146,13 +159,46 @@ impl<'a> Page<'a> {
         memo(&self.scrolls[n.idx()], || self.host.borrow_mut().scroll(n)).copied()
     }
 
+    /// The declarations of an element's inline `style`.
+    pub fn inline_style(&self, n: NodeId) -> Result<&[InlineDeclaration], HostError> {
+        let fetch = || {
+            let mut out = Vec::new();
+            self.host.borrow_mut().inline_style(n, &mut out)?;
+            Ok(out.into_boxed_slice())
+        };
+        memo(&self.inline_styles[n.idx()], fetch).map(|b| &**b)
+    }
+
     pub fn viewport(&self) -> Result<Viewport, HostError> {
         memo(&self.viewport, || self.host.borrow_mut().viewport()).copied()
+    }
+
+    /// The document's style sheets.
+    pub fn style_sheets(&self) -> Result<&StyleSheets, HostError> {
+        memo(&self.style_sheets, || self.host.borrow_mut().style_sheets())
+    }
+
+    /// The elements a selector matches. Not memoised: rules ask for few, distinct selectors.
+    pub fn select_all(
+        &self,
+        selector: &str,
+        scope: Option<NodeId>,
+    ) -> Result<Vec<NodeId>, HostError> {
+        let mut out = Vec::new();
+        self.host
+            .borrow_mut()
+            .select_all(selector, scope, &mut out)?;
+        Ok(out)
     }
 
     /// Playback facts of a media element. Not memoised: one rule asks once per element.
     pub fn media(&self, n: NodeId) -> Result<MediaState, HostError> {
         self.host.borrow_mut().media(n)
+    }
+
+    /// Resolved `href` of an HTML `<a>`. Not memoised: facts::targets asks once per link.
+    pub fn link_url(&self, n: NodeId) -> Result<String, HostError> {
+        self.host.borrow_mut().link_url(n)
     }
 
     /// Hit test. Not memoised: callers ask for distinct points.

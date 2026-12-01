@@ -1,0 +1,14 @@
+{
+  "configure": {
+    "checks": [
+      {
+        "id": "important-line-height",
+        "options": {
+          "cssProperty": "line-height",
+          "minValue": 1.5,
+          "multiLineOnly": true
+        }
+      }
+    ]
+  }
+}

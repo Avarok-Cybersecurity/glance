@@ -70,6 +70,7 @@ where this chapter states such a fact it is only what was observed for these rul
 | rules-visual-color-contrast-1.md | color-contrast: metadata, applicability, data shape, colour model |
 | rules-visual-color-contrast-2.md | color-contrast: shadows, stroke, pseudo content, options, messageKeys |
 | rules-visual-color-contrast-3.md | color-contrast: black-box cases |
+| rules-visual-color-contrast-4.md | color-contrast: edges, coverage and scrolling |
 | rules-visual-link-in-text-block.md | link-in-text-block |
 | rules-visual-target-size-1.md, -2.md | target-size |
 | rules-visual-layout.md | avoid-inline-spacing, css-orientation-lock, scrollable-region-focusable, meta-viewport |

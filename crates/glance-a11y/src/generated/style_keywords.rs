@@ -21,6 +21,10 @@ pub enum Display {
     InlineGrid,
     /// `inline-table`
     InlineTable,
+    /// `flex`
+    Flex,
+    /// `grid`
+    Grid,
     /// any value this table does not list
     Other,
     /// no computed value: the element has no computed style (StyleRow::uncomputed)
@@ -39,6 +43,8 @@ impl Display {
             "inline-flex" => Ok(Self::InlineFlex),
             "inline-grid" => Ok(Self::InlineGrid),
             "inline-table" => Ok(Self::InlineTable),
+            "flex" => Ok(Self::Flex),
+            "grid" => Ok(Self::Grid),
             _ => Ok(Self::Other),
         }
     }

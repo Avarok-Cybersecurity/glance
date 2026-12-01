@@ -1,6 +1,7 @@
 //! CSS values: colours, compositing, relative luminance, contrast, lengths, text shadows.
 //! Pure functions of plain values; nothing here reads a page.
 
+pub mod angles;
 mod contrast;
 mod named;
 pub(crate) mod parse;

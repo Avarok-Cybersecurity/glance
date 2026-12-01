@@ -14,7 +14,7 @@ use crate::facts::boxes::box_index;
 use crate::host::{HostError, Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-use crate::style::{Overflow, Position, Visibility};
+use crate::style::{Overflow, PointerEvents, Position, Visibility};
 
 /// The stack around the tested element `E`.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -27,7 +27,8 @@ pub struct Stack {
     pub scrolled: Vec<NodeId>,
     /// `E` itself is not hit at the point (hit testing skips it).
     pub missing: bool,
-    /// A scrolling ancestor has been scrolled past the text (the point lies before its box):
+    /// A scrolling ancestor has been scrolled past the text (the point lies before its box,
+    /// or to either side of it, x-scroll-side):
     /// only the ancestors count, and a background whose box misses the point obscures
     /// (cases x-scr-onscreen*, x-root-scrolled-*). Text not yet scrolled to (after the box)
     /// is judged as if scrolled into view instead (x-scroll-*).
@@ -38,7 +39,7 @@ pub(super) fn contains(r: Rect, x: f64, y: f64) -> bool {
     x >= r.x && x < r.right() && y >= r.y && y < r.bottom()
 }
 
-fn is_scroller(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+pub(super) fn is_scroller(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     let s = page.style(n, Pseudo::None)?;
     let scrolls = |o: Overflow| matches!(o, Overflow::Auto | Overflow::Scroll);
     Ok(scrolls(s.overflow_x) || scrolls(s.overflow_y))
@@ -63,7 +64,8 @@ fn hittable(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
 }
 
 /// The ancestors hit at the point, the scroll containers it had to be scrolled through, and
-/// whether `E` itself is hit.
+/// whether `E` itself is hit. Text out to either side of a scroller counts as scrolled past
+/// it (x-scroll-side-*).
 fn ancestor_stack(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Stack, HostError> {
     let snap = page.snapshot();
     let mut out = Stack {
@@ -76,7 +78,7 @@ fn ancestor_stack(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Stack, H
         let inside = contains(b, x, y);
         if !inside && is_scroller(page, a)? {
             out.scrolled.push(a);
-            out.scrolled_past |= x < b.x || y < b.y;
+            out.scrolled_past |= x < b.x || y < b.y || x >= b.right();
             x = x.clamp(b.x, (b.right() - 1.0).max(b.x));
             y = y.clamp(b.y, (b.bottom() - 1.0).max(b.y));
         } else if !inside {
@@ -105,12 +107,30 @@ fn clipped_away(page: &Page<'_>, c: NodeId, n: NodeId, x: f64, y: f64) -> Result
     Ok(false)
 }
 
-/// Elements with a box at the point that are neither `E` nor its ancestors, nor fixed.
+/// Whether `n` scrolls its own content: a scroller whose content overflows it. What it holds
+/// then does not take part over its text (x-scroll-own-content; a listbox `select` with more
+/// options than fit).
+fn scrolls_own_content(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
+    if !is_scroller(page, n)? {
+        return Ok(false);
+    }
+    let s = page.scroll(n)?;
+    Ok(s.scroll_height > s.client_height || s.scroll_width > s.client_width)
+}
+
+/// Elements with a box at the point that are neither `E` nor its ancestors, nor fixed, nor
+/// content `E` scrolls, nor `pointer-events: none` content of `E`.
 fn candidates(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Vec<NodeId>, HostError> {
     let snap = page.snapshot();
+    let own_content = scrolls_own_content(page, n)?;
     let mut out = Vec::new();
     for c in box_index(page)?.at(x, y) {
         if c == n || snap.ancestors(n).any(|a| a == c) {
+            continue;
+        }
+        let inside = snap.ancestors(c).any(|a| a == n);
+        let unhittable = page.style(c, Pseudo::None)?.pointer_events == PointerEvents::None;
+        if inside && (own_content || unhittable) {
             continue;
         }
         if in_fixed_layer(page, c)? || clipped_away(page, c, n, x, y)? {
@@ -151,10 +171,24 @@ pub fn stack_at(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Stack, Hos
         return Ok(stack);
     }
     let mut members: Vec<NodeId> = if stack.scrolled.is_empty() && on_screen(page, x, y)? {
+        let own_content = scrolls_own_content(page, n)?;
+        let snap = page.snapshot();
         let mut kept = Vec::new();
         for e in page.elements_from_point(x, y)? {
+            if own_content && e != n && snap.ancestors(e).any(|a| a == n) {
+                continue;
+            }
             if !in_fixed_layer(page, e)? || is_ancestor_or_self(page, e, n) {
                 kept.push(e);
+            }
+        }
+        // The page's hit test skips `pointer-events: none` boxes; the rule does not
+        // (x-pe-none-cover).
+        for &c in &others {
+            if !kept.contains(&c)
+                && page.style(c, Pseudo::None)?.pointer_events == PointerEvents::None
+            {
+                kept.push(c);
             }
         }
         let own = (!stack.missing).then_some(n);

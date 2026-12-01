@@ -1,4 +1,4 @@
-# color-contrast (2 of 3): shadows, pseudo-elements, options, messageKeys
+# color-contrast (2 of 4): shadows, pseudo-elements, options, messageKeys
 
 Notation: rules-visual-00-conventions.md; cases in rules-visual-color-contrast-3.md.
 

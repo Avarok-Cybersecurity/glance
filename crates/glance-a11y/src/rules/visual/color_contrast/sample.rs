@@ -1,14 +1,14 @@
 //! Where color-contrast samples the text: the middle of the part of its first text box that
-//! no `overflow: hidden|clip` ancestor cuts away (cases #75, c6), or of a control's box.
+//! no `overflow: hidden` ancestor cuts away (cases #75, c6), or of a control's box.
 
 use alloc::vec::Vec;
 
 use super::subject::{Subject, text_rects};
 use crate::engine::rule::CheckError;
+use crate::facts::visibility::hides_overflow;
 use crate::host::{Pseudo, Rect};
 use crate::page::Page;
 use crate::snapshot::NodeId;
-use crate::style::Overflow;
 
 fn center(r: Rect) -> (f64, f64) {
     (r.x + r.width / 2.0, r.y + r.height / 2.0)
@@ -21,12 +21,12 @@ pub struct Sample {
     pub text: Rect,
 }
 
-/// The part of `r` that no `overflow: hidden|clip` ancestor of `n` cuts away.
+/// The part of `r` that no `overflow: hidden` ancestor of `n` cuts away.
 fn visible_part(page: &Page<'_>, n: NodeId, r: Rect) -> Result<Option<Rect>, CheckError> {
     let (mut x0, mut y0, mut x1, mut y1) = (r.x, r.y, r.right(), r.bottom());
     for a in page.snapshot().ancestors(n) {
         let s = page.style(a, Pseudo::None)?;
-        let clips = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
+        let clips = hides_overflow;
         if !(clips(s.overflow_x) || clips(s.overflow_y)) {
             continue;
         }
@@ -46,22 +46,15 @@ fn visible_part(page: &Page<'_>, n: NodeId, r: Rect) -> Result<Option<Rect>, Che
     }))
 }
 
-/// The middles of the visible parts of every text box (none for a control).
-pub fn text_points(
-    page: &Page<'_>,
-    n: NodeId,
-    subject: Subject,
-) -> Result<Vec<(f64, f64)>, CheckError> {
+/// The visible parts of every text box.
+pub fn visible_parts(page: &Page<'_>, n: NodeId) -> Result<Vec<Rect>, CheckError> {
     let mut out = Vec::new();
-    if subject == Subject::Control {
-        return Ok(out);
-    }
     for r in text_rects(page, n)? {
         if r.width > 0.0
             && r.height > 0.0
             && let Some(v) = visible_part(page, n, r)?
         {
-            out.push(center(v));
+            out.push(v);
         }
     }
     Ok(out)

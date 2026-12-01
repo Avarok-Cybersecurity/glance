@@ -1,0 +1,12 @@
+{
+  "configure": {
+    "checks": [
+      {
+        "id": "meta-viewport",
+        "options": {
+          "scaleMinimum": 5
+        }
+      }
+    ]
+  }
+}
