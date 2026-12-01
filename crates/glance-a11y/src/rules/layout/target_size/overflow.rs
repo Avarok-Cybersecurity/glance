@@ -19,7 +19,7 @@ const CELL: f64 = 200.0;
 
 /// First and last cell along one axis.
 fn span(start: f64, end: f64) -> (f64, f64) {
-    ((start / CELL).floor(), ((end - 1.0) / CELL).floor())
+    (libm::floor(start / CELL), libm::floor((end - 1.0) / CELL))
 }
 
 fn share_a_cell(a: &Rect, b: &Rect) -> bool {
