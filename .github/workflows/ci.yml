@@ -46,6 +46,8 @@ jobs:
         run: node scripts/check-lines.mjs --self-test
       - name: File-length guard
         run: node scripts/check-lines.mjs
+      - name: Merge-gate rules
+        run: bash scripts/merge/merge-rules.test.sh
 
   bench-charts:
     name: Benchmark charts match bench/results
