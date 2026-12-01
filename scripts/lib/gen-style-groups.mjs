@@ -60,11 +60,10 @@ impl ${g.struct} {
   const main = `${rsBanner}
 ${groups.map((g) => `mod ${g.name};`).join('\n')}
 mod access;
+mod read;
 
 ${groups.map((g) => `pub use ${g.name}::${g.struct};`).join('\n')}
 use crate::generated::style_row::StyleRow;
-use crate::host::HostError;
-use crate::page::Style;
 use crate::style::StyleParseError;
 
 /// The groups the host reads computed style in (schema/styles.json).
@@ -106,10 +105,16 @@ impl StyleRow {
         match group { ${groups.map((g) => `StyleGroup::${g.variant} => GroupStyle::${g.variant}(${g.struct} { ${g.props.map((p) => `${p.field}: self.${p.field}${p.parse === 'string' ? '.clone()' : ''},`).join(' ')} }),`).join(' ')} }
     }
 }
+`;
+  const read = `${rsBanner}
+use super::{GroupStyle, StyleGroup, ${groups.map((g) => g.struct).join(', ')}};
+use crate::host::HostError;
+use crate::page::Style;
 
+/// Each group of a Style, read from the host on first use (page_style.rs).
 impl<'p, 'a> Style<'p, 'a> {
 ${groups.map((g) => `    /// The ${g.name} group (read from the host on first use).
-    fn group_${g.name}(&self) -> Result<&'p ${g.struct}, HostError> {
+    pub(super) fn group_${g.name}(&self) -> Result<&'p ${g.struct}, HostError> {
         match self.group(StyleGroup::${g.variant})? {
             GroupStyle::${g.variant}(s) => Ok(s),
             _ => Err(HostError::new("styles", "the host answered with another group")),
@@ -132,5 +137,5 @@ ${groups.flatMap((g) => g.props.map((p) => p.parse === 'string'
     : `    /// computed \`${p.name}\`\n    pub fn ${p.field}(&self) -> Result<${typeOf(p)}, HostError> {\n        Ok(self.group_${g.name}()?.${p.field})\n    }`)).join('\n\n')}
 }
 `;
-  return { main, access, structs: groups.map((g, i) => ({ name: g.name, src: structs[i] })) };
+  return { main, access, read, structs: groups.map((g, i) => ({ name: g.name, src: structs[i] })) };
 }

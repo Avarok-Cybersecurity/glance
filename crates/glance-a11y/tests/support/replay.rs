@@ -42,6 +42,8 @@ pub struct ReplayHost {
     /// How often a hit test was asked.
     pub hit_calls: usize,
     pub sheets: Option<StyleSheets>,
+    /// Answer of `pseudo_owners`; `None` (the default) lets every element own one.
+    pub pseudo_owners: Option<Vec<bool>>,
     pub selections: BTreeMap<String, Vec<u32>>,
     /// Resolved `href` per `<a>` row.
     pub link_urls: BTreeMap<u32, String>,
@@ -69,6 +71,7 @@ impl ReplayHost {
             paint: None,
             hit_calls: 0,
             sheets: None,
+            pseudo_owners: None,
             selections: BTreeMap::new(),
             link_urls: BTreeMap::new(),
         }
@@ -197,6 +200,10 @@ impl Host for ReplayHost {
             .clone()
             .ok_or_else(|| HostError::new("styleSheets", "not recorded"))
     }
+    fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError> {
+        self.calls += 1;
+        Ok(self.pseudo_owners.clone())
+    }
     fn select_all(
         &mut self,
         selector: &str,
@@ -210,12 +217,6 @@ impl Host for ReplayHost {
             .ok_or_else(|| HostError::new("selectAll", format!("no answer for {selector}")))?;
         out.extend(rows.iter().map(|r| NodeId(*r)));
         Ok(())
-    }
-    fn pseudo_content(&mut self, node: NodeId, _: Pseudo) -> Result<String, HostError> {
-        self.calls += 1;
-        let row = self.pseudo_style.as_ref();
-        row.map(|r| r.content.clone())
-            .ok_or_else(|| missing("pseudoContent", node))
     }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         self.calls += 1;

@@ -188,6 +188,7 @@ out.add(`${RS}/style_row.rs`, rs.row);
 const groups = rustStyleGroups(styles, rsBanner);
 out.add(`${RS}/style_groups/mod.rs`, groups.main);
 out.add(`${RS}/style_groups/access.rs`, groups.access);
+out.add(`${RS}/style_groups/read.rs`, groups.read);
 for (const g of groups.structs) out.add(`${RS}/style_groups/${g.name}.rs`, g.src);
 out.add(`${TS}/snapshot.ts`, tsSnapshot());
 out.add(`${TS}/styles.ts`, tsStyles());

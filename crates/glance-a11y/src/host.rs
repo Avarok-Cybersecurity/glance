@@ -157,6 +157,10 @@ pub trait Host {
     ) -> Result<(), HostError>;
     /// The page's style sheets, read once per run.
     fn style_sheets(&mut self) -> Result<StyleSheets, HostError>;
+    /// Per snapshot row, whether the element may own an absolutely positioned `::before` or
+    /// `::after`: false only where no author rule can position one (js/src/host/pseudo-owners.ts).
+    /// `None` when the style sheets cannot be reasoned about: every element may.
+    fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError>;
     /// `querySelectorAll(selector)` in the document (`scope` `None`) or in the open shadow root
     /// of `scope`, limited to snapshot elements, in document order.
     fn select_all(
@@ -165,10 +169,6 @@ pub trait Host {
         scope: Option<NodeId>,
         out: &mut Vec<NodeId>,
     ) -> Result<(), HostError>;
-    /// Computed `content` of an element's `::before` or `::after` (never `Pseudo::None`): a
-    /// cheap test of whether the pseudo-element exists before its whole style row is read.
-    /// Added for color-contrast, which asks it of every element under each text.
-    fn pseudo_content(&mut self, node: NodeId, pseudo: Pseudo) -> Result<String, HostError>;
     /// Playback state of an `<audio>` or `<video>` element (after metadata preloading).
     fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
     /// The DOM `href` of an HTML `<a>` element: its `href` attribute resolved against the

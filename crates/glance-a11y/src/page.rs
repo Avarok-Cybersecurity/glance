@@ -27,7 +27,6 @@ pub struct Page<'a> {
     snap: &'a Snapshot,
     host: RefCell<&'a mut dyn Host>,
     styles: StyleCache,
-    pseudo_contents: [Slots<Box<str>>; 2],
     border_boxes: Slots<Rect>,
     client_rects: Slots<Box<[Rect]>>,
     text_rects: Slots<Box<[Rect]>>,
@@ -35,6 +34,7 @@ pub struct Page<'a> {
     inline_styles: Slots<Box<[InlineDeclaration]>>,
     viewport: OnceCell<Viewport>,
     style_sheets: OnceCell<StyleSheets>,
+    pseudo_owners: OnceCell<Option<Box<[bool]>>>,
     facts: FactCache<'a>,
     initiator: bool,
     in_focus_order: bool,
@@ -49,7 +49,6 @@ impl<'a> Page<'a> {
             snap,
             host: RefCell::new(host),
             styles: StyleCache::new(n),
-            pseudo_contents: [slots(n), slots(n)],
             border_boxes: slots(n),
             client_rects: slots(n),
             text_rects: slots(n),
@@ -57,6 +56,7 @@ impl<'a> Page<'a> {
             inline_styles: slots(n),
             viewport: OnceCell::new(),
             style_sheets: OnceCell::new(),
+            pseudo_owners: OnceCell::new(),
             facts: FactCache::new(n),
             initiator: true,
             in_focus_order: true,
@@ -136,22 +136,13 @@ impl<'a> Page<'a> {
         Ok(!matches!(c, "none" | "normal" | ""))
     }
 
-    /// Computed `content` of an element's `::before` / `::after`.
+    /// Computed `content` of an element's `::before` / `::after` (its content style group,
+    /// a single property, so asking costs one read).
     pub fn pseudo_content(&self, n: NodeId, pseudo: Pseudo) -> Result<&str, HostError> {
-        let slot = match pseudo {
-            Pseudo::Before => 0,
-            Pseudo::After => 1,
-            Pseudo::None => {
-                return Err(HostError::new("pseudoContent", "not a pseudo-element"));
-            }
-        };
-        memo(&self.pseudo_contents[slot][n.idx()], || {
-            self.host
-                .borrow_mut()
-                .pseudo_content(n, pseudo)
-                .map(String::into_boxed_str)
-        })
-        .map(|b| &**b)
+        if pseudo == Pseudo::None {
+            return Err(HostError::new("pseudoContent", "not a pseudo-element"));
+        }
+        self.style(n, pseudo).content().map(String::as_str)
     }
 
     pub fn border_box(&self, n: NodeId) -> Result<Rect, HostError> {
@@ -200,6 +191,22 @@ impl<'a> Page<'a> {
     /// The document's style sheets.
     pub fn style_sheets(&self) -> Result<&StyleSheets, HostError> {
         memo(&self.style_sheets, || self.host.borrow_mut().style_sheets())
+    }
+
+    /// Whether `n` may own an absolutely positioned `::before`/`::after` (Host::pseudo_owners):
+    /// false proves it owns none, so its pseudo-elements need not be read.
+    pub fn may_own_positioned_pseudo(&self, n: NodeId) -> Result<bool, HostError> {
+        let owners = memo(&self.pseudo_owners, || {
+            let v = self.host.borrow_mut().pseudo_owners()?;
+            match v {
+                Some(v) if v.len() != self.snap.len() => Err(HostError::new(
+                    "pseudoOwners",
+                    "one answer per row expected",
+                )),
+                v => Ok(v.map(Vec::into_boxed_slice)),
+            }
+        })?;
+        Ok(owners.as_ref().is_none_or(|o| o[n.idx()]))
     }
 
     /// The elements a selector matches. Not memoised: rules ask for few, distinct selectors.

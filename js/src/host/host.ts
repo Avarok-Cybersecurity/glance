@@ -1,5 +1,6 @@
 // The JS side of the core's Host trait (crates/glance-a11y/src/host.rs). The wasm bindings call
 // these methods by name; each reads the live page for one row of the snapshot.
+import { pseudoOwners } from './pseudo-owners.js';
 import { STYLE_GROUPS } from '../generated/styles.js';
 
 /** Separator between style values; must match crates/glance-wasm/src/convert.rs. */
@@ -44,11 +45,6 @@ export class PageHost {
     if (names === undefined) throw new Error(`glance host: unknown style group ${group}`);
     const cs = this.style(row, pseudo);
     return names.map((name) => cs.getPropertyValue(name)).join(STYLE_SEPARATOR);
-  }
-
-  pseudoContent(row: number, pseudo: number): string {
-    if (PSEUDO[pseudo] === null) throw new Error(`glance host: not a pseudo-element ${pseudo}`);
-    return this.style(row, pseudo).getPropertyValue('content');
   }
 
   borderBox(row: number): number[] {
@@ -153,6 +149,11 @@ export class PageHost {
       if (sr !== null) root(row, sr);
     });
     return JSON.stringify({ readable, unreadable, mediaRules });
+  }
+
+  /** Per row, 1 where the element may own a positioned `::before`/`::after` (pseudo-owners.ts). */
+  pseudoOwners(): Uint8Array | undefined {
+    return pseudoOwners(this.win.document, this.nodes, this.rows) ?? undefined;
   }
 
   /** `querySelectorAll` in the document (`scope` -1) or in the open shadow root of `scope`. */

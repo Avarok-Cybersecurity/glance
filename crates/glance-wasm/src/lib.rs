@@ -42,10 +42,10 @@ extern "C" {
     fn inline_style(this: &JsHost, node: u32) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = styleSheets)]
     fn style_sheets(this: &JsHost) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = pseudoOwners)]
+    fn pseudo_owners(this: &JsHost) -> Result<Option<Vec<u8>>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = selectAll)]
     fn select_all(this: &JsHost, selector: &str, scope: i32) -> Result<Vec<u32>, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = pseudoContent)]
-    fn pseudo_content(this: &JsHost, node: u32, pseudo: u8) -> Result<String, JsValue>;
 }
 
 fn js_err(method: &'static str) -> impl Fn(JsValue) -> HostError {
@@ -96,11 +96,6 @@ impl Host for WasmHost<'_> {
         let v = self.0.scroll(node.0).map_err(js_err("scroll"))?;
         convert::scroll_box(&v)
     }
-    fn pseudo_content(&mut self, node: NodeId, pseudo: Pseudo) -> Result<String, HostError> {
-        self.0
-            .pseudo_content(node.0, pseudo.code())
-            .map_err(js_err("pseudoContent"))
-    }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         let v = self.0.viewport().map_err(js_err("viewport"))?;
         convert::viewport(&v)
@@ -116,6 +111,10 @@ impl Host for WasmHost<'_> {
     fn style_sheets(&mut self) -> Result<StyleSheets, HostError> {
         let json = self.0.style_sheets().map_err(js_err("styleSheets"))?;
         convert::style_sheets(&json)
+    }
+    fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError> {
+        let v = self.0.pseudo_owners().map_err(js_err("pseudoOwners"))?;
+        Ok(v.map(|v| v.into_iter().map(|b| b != 0).collect()))
     }
     fn select_all(
         &mut self,

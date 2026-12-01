@@ -22,6 +22,9 @@ pub fn has_large_pseudo(
     n: NodeId,
     threshold: f64,
 ) -> Result<bool, CheckError> {
+    if !page.may_own_positioned_pseudo(owner)? {
+        return Ok(false);
+    }
     let own = page.border_box(n)?;
     let area = own.width * own.height;
     for which in [Pseudo::Before, Pseudo::After] {

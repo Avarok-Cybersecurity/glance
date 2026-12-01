@@ -6,12 +6,11 @@ mod content;
 mod cue;
 mod layout;
 mod rare;
+mod read;
 mod size;
 mod text;
 
 use crate::generated::style_row::StyleRow;
-use crate::host::HostError;
-use crate::page::Style;
 use crate::style::StyleParseError;
 pub use background::BackgroundValues;
 pub use content::ContentValues;
@@ -186,85 +185,6 @@ impl StyleRow {
             StyleGroup::Content => GroupStyle::Content(ContentValues {
                 content: self.content.clone(),
             }),
-        }
-    }
-}
-
-impl<'p, 'a> Style<'p, 'a> {
-    /// The layout group (read from the host on first use).
-    fn group_layout(&self) -> Result<&'p LayoutValues, HostError> {
-        match self.group(StyleGroup::Layout)? {
-            GroupStyle::Layout(s) => Ok(s),
-            _ => Err(HostError::new(
-                "styles",
-                "the host answered with another group",
-            )),
-        }
-    }
-
-    /// The background group (read from the host on first use).
-    fn group_background(&self) -> Result<&'p BackgroundValues, HostError> {
-        match self.group(StyleGroup::Background)? {
-            GroupStyle::Background(s) => Ok(s),
-            _ => Err(HostError::new(
-                "styles",
-                "the host answered with another group",
-            )),
-        }
-    }
-
-    /// The text group (read from the host on first use).
-    fn group_text(&self) -> Result<&'p TextValues, HostError> {
-        match self.group(StyleGroup::Text)? {
-            GroupStyle::Text(s) => Ok(s),
-            _ => Err(HostError::new(
-                "styles",
-                "the host answered with another group",
-            )),
-        }
-    }
-
-    /// The size group (read from the host on first use).
-    fn group_size(&self) -> Result<&'p SizeValues, HostError> {
-        match self.group(StyleGroup::Size)? {
-            GroupStyle::Size(s) => Ok(s),
-            _ => Err(HostError::new(
-                "styles",
-                "the host answered with another group",
-            )),
-        }
-    }
-
-    /// The cue group (read from the host on first use).
-    fn group_cue(&self) -> Result<&'p CueValues, HostError> {
-        match self.group(StyleGroup::Cue)? {
-            GroupStyle::Cue(s) => Ok(s),
-            _ => Err(HostError::new(
-                "styles",
-                "the host answered with another group",
-            )),
-        }
-    }
-
-    /// The rare group (read from the host on first use).
-    fn group_rare(&self) -> Result<&'p RareValues, HostError> {
-        match self.group(StyleGroup::Rare)? {
-            GroupStyle::Rare(s) => Ok(s),
-            _ => Err(HostError::new(
-                "styles",
-                "the host answered with another group",
-            )),
-        }
-    }
-
-    /// The content group (read from the host on first use).
-    fn group_content(&self) -> Result<&'p ContentValues, HostError> {
-        match self.group(StyleGroup::Content)? {
-            GroupStyle::Content(s) => Ok(s),
-            _ => Err(HostError::new(
-                "styles",
-                "the host answered with another group",
-            )),
         }
     }
 }

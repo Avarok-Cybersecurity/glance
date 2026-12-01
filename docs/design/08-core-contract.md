@@ -64,7 +64,7 @@ pub trait Host {
     fn elements_from_point(&mut self, x: f64, y: f64, out: &mut Vec<NodeId>) -> Result<(), HostError>;
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError>;
     fn viewport(&mut self) -> Result<Viewport, HostError>;
-    fn pseudo_content(&mut self, node: NodeId, pseudo: Pseudo) -> Result<String, HostError>;
+    fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError>;
     fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
     fn link_url(&mut self, node: NodeId) -> Result<String, HostError>;
     // Extended by rule agents with one method per new fact; each is documented in the trait.
