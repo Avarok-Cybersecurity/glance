@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crate::snapshot::NodeId;
-use crate::style::StyleRow;
+use crate::style::{GroupStyle, StyleGroup};
 
 /// Which box `styles` reads: the element itself or one of its generated pseudo-elements.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -124,8 +124,14 @@ impl fmt::Display for HostError {
 /// Lazy page facts. Each method is answered from the live page (wasm) or a recording (tests).
 /// Rule agents extend this trait with one method per new fact, documented here.
 pub trait Host {
-    /// Computed style of `node` (an element) or its pseudo-element, for schema/styles.json.
-    fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError>;
+    /// One group of the computed style of `node` (an element) or its pseudo-element: the
+    /// group's properties in schema/styles.json.
+    fn styles(
+        &mut self,
+        node: NodeId,
+        pseudo: Pseudo,
+        group: StyleGroup,
+    ) -> Result<GroupStyle, HostError>;
     /// `getBoundingClientRect()` of an element.
     fn border_box(&mut self, node: NodeId) -> Result<Rect, HostError>;
     /// `getClientRects()` of an element (one rect per fragment), appended to `out`.
@@ -151,6 +157,10 @@ pub trait Host {
     ) -> Result<(), HostError>;
     /// The page's style sheets, read once per run.
     fn style_sheets(&mut self) -> Result<StyleSheets, HostError>;
+    /// Per snapshot row, whether the element may own an absolutely positioned `::before` or
+    /// `::after`: false only where no author rule can position one (js/src/host/pseudo-owners.ts).
+    /// `None` when the style sheets cannot be reasoned about: every element may.
+    fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError>;
     /// `querySelectorAll(selector)` in the document (`scope` `None`) or in the open shadow root
     /// of `scope`, limited to snapshot elements, in document order.
     fn select_all(
@@ -159,10 +169,6 @@ pub trait Host {
         scope: Option<NodeId>,
         out: &mut Vec<NodeId>,
     ) -> Result<(), HostError>;
-    /// Computed `content` of an element's `::before` or `::after` (never `Pseudo::None`): a
-    /// cheap test of whether the pseudo-element exists before its whole style row is read.
-    /// Added for color-contrast, which asks it of every element under each text.
-    fn pseudo_content(&mut self, node: NodeId, pseudo: Pseudo) -> Result<String, HostError>;
     /// Playback state of an `<audio>` or `<video>` element (after metadata preloading).
     fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
     /// The DOM `href` of an HTML `<a>` element: its `href` attribute resolved against the

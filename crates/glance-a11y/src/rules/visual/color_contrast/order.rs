@@ -20,13 +20,13 @@ use crate::snapshot::NodeId;
 use crate::style::{Display, Float, Position};
 
 fn positioned(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
-    Ok(page.style(n, Pseudo::None)?.position != Position::Static)
+    Ok(page.style(n, Pseudo::None).position()? != Position::Static)
 }
 
 fn z_index(page: &Page<'_>, n: NodeId) -> Result<i64, HostError> {
     Ok(page
-        .style(n, Pseudo::None)?
-        .z_index
+        .style(n, Pseudo::None)
+        .z_index()?
         .trim()
         .parse::<i64>()
         .unwrap_or(0))
@@ -53,7 +53,7 @@ fn in_own_float(page: &Page<'_>, x: NodeId, other: NodeId) -> Result<bool, HostE
         if a == other || snap.ancestors(other).any(|o| o == a) {
             return Ok(false);
         }
-        if snap.is_element(a) && page.style(a, Pseudo::None)?.float != Float::None {
+        if snap.is_element(a) && page.style(a, Pseudo::None).float()? != Float::None {
             return Ok(true);
         }
     }
@@ -71,7 +71,7 @@ fn key(
 ) -> Result<(u8, i64, bool, u32), HostError> {
     if !is_context {
         let float = in_own_float(page, x, other)?;
-        let inline = page.style(x, Pseudo::None)?.display == Display::Inline;
+        let inline = page.style(x, Pseudo::None).display()? == Display::Inline;
         return Ok((2, i64::from(float), inline, x.0));
     }
     let z = z_index(page, x)?;

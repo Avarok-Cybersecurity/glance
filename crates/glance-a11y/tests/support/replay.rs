@@ -7,7 +7,7 @@ use glance_a11y::host::{
     Host, HostError, InlineDeclaration, MediaState, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
 };
 use glance_a11y::snapshot::NodeId;
-use glance_a11y::style::{STYLE_PROPERTIES, StyleRow};
+use glance_a11y::style::{GroupStyle, STYLE_PROPERTIES, StyleGroup, StyleRow};
 use serde::Deserialize;
 
 pub use super::style::{rect, style};
@@ -42,6 +42,8 @@ pub struct ReplayHost {
     /// How often a hit test was asked.
     pub hit_calls: usize,
     pub sheets: Option<StyleSheets>,
+    /// Answer of `pseudo_owners`; `None` (the default) lets every element own one.
+    pub pseudo_owners: Option<Vec<bool>>,
     pub selections: BTreeMap<String, Vec<u32>>,
     /// Resolved `href` per `<a>` row.
     pub link_urls: BTreeMap<u32, String>,
@@ -69,6 +71,7 @@ impl ReplayHost {
             paint: None,
             hit_calls: 0,
             sheets: None,
+            pseudo_owners: None,
             selections: BTreeMap::new(),
             link_urls: BTreeMap::new(),
         }
@@ -105,18 +108,19 @@ fn missing(method: &'static str, n: NodeId) -> HostError {
 }
 
 impl Host for ReplayHost {
-    fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError> {
+    fn styles(
+        &mut self,
+        node: NodeId,
+        pseudo: Pseudo,
+        group: StyleGroup,
+    ) -> Result<GroupStyle, HostError> {
         self.calls += 1;
-        if pseudo != Pseudo::None {
-            return self
-                .pseudo_style
-                .clone()
-                .ok_or_else(|| missing("styles", node));
-        }
-        self.styles
-            .get(&node.0)
-            .or(self.default_style.as_ref())
-            .cloned()
+        let row = if pseudo != Pseudo::None {
+            self.pseudo_style.as_ref()
+        } else {
+            self.styles.get(&node.0).or(self.default_style.as_ref())
+        };
+        row.map(|r| r.group(group))
             .ok_or_else(|| missing("styles", node))
     }
     fn border_box(&mut self, node: NodeId) -> Result<Rect, HostError> {
@@ -196,6 +200,10 @@ impl Host for ReplayHost {
             .clone()
             .ok_or_else(|| HostError::new("styleSheets", "not recorded"))
     }
+    fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError> {
+        self.calls += 1;
+        Ok(self.pseudo_owners.clone())
+    }
     fn select_all(
         &mut self,
         selector: &str,
@@ -209,12 +217,6 @@ impl Host for ReplayHost {
             .ok_or_else(|| HostError::new("selectAll", format!("no answer for {selector}")))?;
         out.extend(rows.iter().map(|r| NodeId(*r)));
         Ok(())
-    }
-    fn pseudo_content(&mut self, node: NodeId, _: Pseudo) -> Result<String, HostError> {
-        self.calls += 1;
-        let row = self.pseudo_style.as_ref();
-        row.map(|r| r.content.clone())
-            .ok_or_else(|| missing("pseudoContent", node))
     }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         self.calls += 1;

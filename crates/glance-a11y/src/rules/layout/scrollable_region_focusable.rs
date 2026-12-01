@@ -132,7 +132,8 @@ fn sibling_leaves(page: &Page<'_>, e: NodeId, own: &Rect) -> Result<bool, HostEr
         return Ok(false);
     }
     for c in snap.children(e).filter(|&c| snap.is_element(c)) {
-        let boxed = has_own_box(page, c)? && page.style(c, Pseudo::None)?.display != Display::None;
+        let boxed =
+            has_own_box(page, c)? && page.style(c, Pseudo::None).display()? != Display::None;
         if boxed && !in_view(own, &page.border_box(c)?) {
             return Ok(true);
         }
@@ -153,8 +154,8 @@ fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     {
         return Ok(false);
     }
-    let s = page.style(n, Pseudo::None)?;
-    let (x, y) = (scrolls(s.overflow_x), scrolls(s.overflow_y));
+    let s = page.style(n, Pseudo::None);
+    let (x, y) = (scrolls(s.overflow_x()?), scrolls(s.overflow_y()?));
     if !(x || y) || is_hidden_for_everyone(page, n)? || is_hidden_for_at(page, n)? {
         return Ok(false);
     }

@@ -33,7 +33,7 @@ fn own(layers: &Layers, e: NodeId) -> Option<Rgba> {
 }
 
 fn alpha(page: &Page<'_>, e: NodeId) -> Result<f64, CheckError> {
-    Ok(page.style(e, Pseudo::None)?.opacity)
+    Ok(page.style(e, Pseudo::None).opacity()?)
 }
 
 /// The chain elements with `opacity` below 1, innermost first.
