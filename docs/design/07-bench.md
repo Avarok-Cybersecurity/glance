@@ -35,6 +35,9 @@ the URL list are committed) and replayed with all other requests aborted.
 - `end_to_end_ms`: inject plus run, which is what a Playwright test pays.
 - Load average beside every row; rows with a 1-minute load above 8 are discarded and
   rerun.
+- `rules`: the rules that ran, each counted once (lines before 2026-12-02 counted a rule once
+  per result group its nodes landed in); `nodes`: the violations, passes and incomplete node
+  counts. whole.md's "counts match" compares those three node counts with axe-core's.
 
 ## 7.4 Pinned
 
