@@ -34,4 +34,10 @@ describe('bench charts', () => {
     expect(a).toContain('M &lt;test&gt;');
     expect(a).not.toContain('<test>');
   });
+  it('matches counts on the per-group node counts, whatever the rule counts say', () => {
+    const c = cells([line('glance', 20, { rules: 63 }), line('axe-core', 40)]);
+    expect(table(c)).toContain('| app-small | common | glance | 63 | 20.0 | 10.0 | 30.0 | 2.00× | yes | 3 |');
+    const d = cells([line('glance', 20, { nodes: { violations: 1, passes: 2, incomplete: 1 } }), line('axe-core', 40)]);
+    expect(table(d)).toContain('| 2.00× | no | 3 |');
+  });
 });

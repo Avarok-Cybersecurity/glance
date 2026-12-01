@@ -30,18 +30,25 @@ export function runOptions(config, { tags, common, all }) {
   return config === 'common-fast' ? { ...options, fast: true } : options;
 }
 
-/** Runs in the page: axe.run with `options`, timed with performance.now(), with counts only. */
+/** Runs in the page: axe.run with `options`, timed with performance.now(); returns each group's
+ * rule ids with their node counts (tally() sums them outside the page). */
 export async function runInPage({ options }) {
   const t = performance.now();
   const res = await window.axe.run(document, options);
   const ms = performance.now() - t;
-  const nodes = (g) => res[g].reduce((s, x) => s + x.nodes.length, 0);
-  return {
-    ms,
-    rules: res.violations.length + res.passes.length + res.incomplete.length + res.inapplicable.length,
-    nodes: { violations: nodes('violations'), passes: nodes('passes'), incomplete: nodes('incomplete') },
-    elements: document.getElementsByTagName('*').length,
-  };
+  const slim = (g) => res[g].map((x) => ({ id: x.id, nodes: x.nodes.length }));
+  const groups = { violations: slim('violations'), passes: slim('passes'), incomplete: slim('incomplete'), inapplicable: slim('inapplicable') };
+  return { ms, groups, elements: document.getElementsByTagName('*').length };
+}
+
+const nodeCount = (r) => (Array.isArray(r.nodes) ? r.nodes.length : r.nodes);
+
+/** The rules that ran, each counted once though its nodes may land in several groups, and the
+ * node count of each reported group. */
+export function tally(groups) {
+  const ids = new Set(['violations', 'passes', 'incomplete', 'inapplicable'].flatMap((g) => groups[g].map((r) => r.id)));
+  const nodes = (g) => groups[g].reduce((s, r) => s + nodeCount(r), 0);
+  return { rules: ids.size, nodes: { violations: nodes('violations'), passes: nodes('passes'), incomplete: nodes('incomplete') } };
 }
 
 /** One sample on a freshly loaded `page`: inject wall time (Node side), then run time. */
@@ -51,7 +58,7 @@ export async function sample(page, source, config, common) {
   const injectMs = performance.now() - t;
   const all = await page.evaluate(() => window.axe.getRules().map((r) => r.ruleId));
   const run = await page.evaluate(runInPage, { options: runOptions(config, { tags: CITADEL_TAGS, common, all }) });
-  return { injectMs, runMs: run.ms, rules: run.rules, nodes: run.nodes, elements: run.elements };
+  return { injectMs, runMs: run.ms, ...tally(run.groups), elements: run.elements };
 }
 
 /** The rule ids both engines list, from a blank page per engine. */

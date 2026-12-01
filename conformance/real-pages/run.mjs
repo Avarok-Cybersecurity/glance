@@ -1,7 +1,8 @@
 // Real-page agreement: both engines run the rules they both list (the bench's `common`
-// configuration) on each recorded page, replayed from its HAR exactly as the whole-run bench
-// opens it (bench/whole/open.mjs), and their results are compared rule by rule and node by node
-// (nodes.mjs). The reference is a black box: only its published `source` is injected.
+// configuration) on each recorded page, each engine on its own fresh load replayed from the HAR
+// (bench/whole/open.mjs, with Math.random seeded so generated ids repeat), and their results are
+// compared rule by rule and node by node (nodes.mjs). The reference is a black box: only its
+// published `source` is injected.
 //   GLANCE_HAR_DIR=<phase-0 HARs> node conformance/real-pages/run.mjs [--page <id>]... [--rule <id>]...
 //     [--lines <n>] [--dump <dir>]
 // --dump writes each engine's raw results to <dir>/<page>.<engine>.json for closer reading.
@@ -12,7 +13,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { PAGES } from '../../bench/phase0/pages.mjs';
 import { commonRules } from '../../bench/whole/measure.mjs';
-import { openWorkload } from '../../bench/whole/open.mjs';
+import { openSeededWorkload } from '../../bench/whole/open.mjs';
 import { compareResults } from './nodes.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -28,21 +29,21 @@ const onlyRules = flag('--rule').length ? new Set(flag('--rule')) : undefined;
 const maxLines = Number(flag('--lines')[0] ?? 8);
 const dump = flag('--dump')[0];
 
-// Both engines run on one load of the page, the reference first: a recorded page can differ
-// between loads (ids generated at random, script-inserted markers), which would read as node
-// differences. Each injection replaces window.axe, so each run is its own engine's.
+// Each engine runs on its own fresh load, as the whole-run bench measures them: on one shared
+// load the reference ran first and left the page scrolled, which glance then saw as covers. The
+// loads are seeded (openSeededWorkload) so ids a page generates at random match across them.
 async function resultsOf(browser, id, common) {
-  const { context, page } = await openWorkload(browser, id, HAR_DIR);
-  try {
-    const out = {};
-    for (const engine of ['reference', 'glance']) {
+  const out = {};
+  for (const engine of ['reference', 'glance']) {
+    const { context, page } = await openSeededWorkload(browser, id, HAR_DIR);
+    try {
       await page.evaluate(SOURCES[engine]);
       out[engine] = await page.evaluate((values) => window.axe.run(document, { runOnly: { type: 'rule', values } }), common);
+    } finally {
+      await context.close();
     }
-    return out;
-  } finally {
-    await context.close();
   }
+  return out;
 }
 
 const browser = await chromium.launch();
