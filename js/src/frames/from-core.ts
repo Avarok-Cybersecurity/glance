@@ -3,6 +3,7 @@
 import type { CoreEvaluated, CoreRelated, CoreRule } from '../api/core-types.js';
 import type { NodeSpec } from '../api/reporter-types.js';
 import { getElementSource } from '../api/source.js';
+import { restoreUndefined } from '../api/undefined.js';
 import { partialRule, type PartialCheck, type PartialNode, type PartialRule } from './types.js';
 
 export const ERROR_OCCURRED = 'error-occurred';
@@ -12,6 +13,17 @@ export interface SpecContext {
   noHtml: boolean;
   /** Keep live element references (top-window `run` with `elementRef`; never in JSON). */
   elementRef: boolean;
+  /** Each node's source, read once per run: a node is listed by many rules. */
+  sources: Map<Node, string>;
+}
+
+function sourceOf(c: SpecContext, node: Node): string {
+  let s = c.sources.get(node);
+  if (s === undefined) {
+    s = getElementSource(node);
+    c.sources.set(node, s);
+  }
+  return s;
 }
 
 export function specOf(c: SpecContext, n: CoreRelated): NodeSpec {
@@ -19,7 +31,7 @@ export function specOf(c: SpecContext, n: CoreRelated): NodeSpec {
   if (node === undefined) throw new Error(`glance: core returned unknown row ${n.node}`);
   const out: NodeSpec = {
     selector: n.target ?? [],
-    source: c.noHtml ? null : getElementSource(node),
+    source: c.noHtml ? null : sourceOf(c, node),
     xpath: n.xpath ?? [],
     ancestry: n.ancestry ?? [],
     nodeIndexes: [n.node],
@@ -38,7 +50,7 @@ export function partialCheck(id: string, data: unknown, result: boolean | null, 
 function node(c: SpecContext, n: CoreEvaluated): PartialNode {
   const out: PartialNode = { any: [], all: [], none: [], node: specOf(c, n) };
   for (const k of n.checks) {
-    out[k.group].push(partialCheck(k.id, k.data, k.result, k.related.map((r) => specOf(c, r))));
+    out[k.group].push(partialCheck(k.id, restoreUndefined(k.data), k.result, k.related.map((r) => specOf(c, r))));
   }
   return out;
 }

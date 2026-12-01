@@ -110,7 +110,9 @@ pub fn format_css_number(x: f64) -> String {
 pub fn format_font_size(font_size_px: f64) -> String {
     format!(
         "{}pt ({}px)",
-        js_to_fixed_1(px_to_pt(font_size_px)),
+        // Shown as px * 72 / 96, which rounds differently from px * 0.75 at 14.2px
+        // (10.65 → "10.7"; MDN's sidebar heading, x-font-size-pt).
+        js_to_fixed_1(font_size_px * 72.0 / 96.0),
         format_css_number(font_size_px)
     )
 }

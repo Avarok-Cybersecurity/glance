@@ -10,11 +10,15 @@ export interface CoreOptions {
   initiator: boolean;
   /** Every frame hosting this document is in the focus order (true in the top window). */
   inFocusOrder: boolean;
+  /** The frame hosting this document can show content (true in the top window). */
+  hostShown: boolean;
   selectors: boolean;
   ancestry: boolean;
   xpath: boolean;
   absolutePaths: boolean;
   resultTypes: string[] | null;
+  /** Fast mode (options-run.md `fast`): rules may make the trades docs/COMPAT-FAST.md lists. */
+  fast: boolean;
 }
 
 export interface CoreRelated {
@@ -73,7 +77,10 @@ export interface CoreOutput {
  * outside it. Every call is synchronous; the module is instantiated once, on first use. */
 export interface Engine {
   run(snapshot: Uint8Array, options: string, host: object): string;
-  aggregate(request: string): string;
+  /** Packed request (frames/aggregate-request.ts) and JSON `resultTypes`; JSON out. */
+  aggregate(request: Uint32Array, resultTypes: string): string;
+  /** The packed request's check codes, as JSON. */
+  aggregateCodes(): string;
   paths(snapshot: Uint8Array, flags: string, rows: Uint32Array): string;
   hidden(snapshot: Uint8Array, rows: Uint32Array, host: object): Uint8Array;
   hiddenForAt(snapshot: Uint8Array, rows: Uint32Array, host: object): Uint8Array;

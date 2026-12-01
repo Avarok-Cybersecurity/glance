@@ -106,16 +106,23 @@ The attribute value is matched case-sensitively in practice: `http-equiv="REFRES
 **Check:** parse the delay as the leading number of `content` (spaces trimmed, decimals
 allowed, anything after `;` ignored). Passes when the content is not a valid delay (`abc`,
 empty, negative), when delay ≤ `minDelay`, or when `maxDelay` is a number and delay >
-`maxDelay`. **Observed defaults for this rule:** `minDelay 0`, upper exception disabled (72000
-seconds still fails, unlike the public docs' 7200). Data `{"redirectDelay":n}` whenever a delay
-was parsed (pass or fail); null otherwise. Options via configure: `{minDelay, maxDelay}`, each a
-number or `false`. **Facts:** Document (meta elements anywhere).
+`maxDelay`. **Observed defaults for this rule:** `minDelay 0` and `maxDelay 72000` (WCAG's
+20-hour exception, as the public help page and the 4.5.0 changelog describe it). Both bounds
+behave the same at the edge: a delay equal to the bound is not exempt, so 72000 itself fails and
+72000.5 passes; the URL part plays no role. Data `{"redirectDelay":n}` whenever a delay was
+parsed (pass or fail); null otherwise. Options via configure: `{minDelay, maxDelay}`, each a
+number or `false`. A configured options object replaces the defaults as a whole: configuring
+only `{minDelay:0}` drops the upper bound, so 72001 then fails. **Facts:** Document (meta
+elements anywhere).
 
 | # | content | out | data |
 |---|---|---|---|
 | 1 | `0; url=/x` | P | `{"redirectDelay":0}` |
 | 2 | `5`; `5; url=/x` | V | 5 |
 | 3 | `20; url=/x`; `7200`; `7201`; `72000; url=/x` | V | the delay |
+| 3a | `1`, `71999`, `71999.9`, `72000`, each with and without `; url=/x` | V | the delay |
+| 3b | `72000.5`, `72001`, `100000`, each with and without `; url=/x` | P | the delay |
+| 3c | `0.5; url=/x` | V | 0.5 |
 | 4 | `1.5`; ` 3 ; url=/x` | V | 1.5; 3 |
 | 5 | `abc`; `""`; `-1` | P | null |
 | 6 | meta in body, `5` | V | 5 |
@@ -123,6 +130,10 @@ number or `false`. **Facts:** Document (meta elements anywhere).
 | 8 | `3` with `{minDelay:false,maxDelay:false}` | V | 3 |
 | 9 | `20` with `{minDelay:0,maxDelay:10}` | P | 20 |
 | 10 | `3` with `{minDelay:5,maxDelay:false}` | P | 3 |
+| 11 | `72001; url=/x` with `{maxDelay:false}`, `{minDelay:0}` or `{maxDelay:80000}` | V | 72001 |
+| 12 | `80000; url=/x` with `{maxDelay:80000}`; `7200; url=/x` with `{maxDelay:7200}` | V | the delay |
+| 13 | `7201; url=/x` with `{maxDelay:7200}` | P | 7201 |
+| 14 | `0; url=/x` with `{minDelay:false}` | V | 0 |
 
 (`content="0"` alone reloads the page immediately, so it could not be recorded.)
 

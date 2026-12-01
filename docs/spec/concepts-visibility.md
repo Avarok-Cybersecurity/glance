@@ -47,11 +47,40 @@ Not hidden for everyone **and** actually painted somewhere a sighted user could 
   `clip-path` that leaves no area (for example `inset(50%)`);
 - positioned off the page towards the left or top where it cannot be scrolled to (`left:-9999px`,
   `top:-9999px`) → off screen; content further **down** or right (below the fold) is on screen;
-- fully cut off by an ancestor with `overflow: hidden` (or clip) — including a zero-sized
-  ancestor with `overflow: hidden`, or content beyond the visible height of a fixed-height
-  `overflow: hidden` box. Content beyond the edge of a **scrollable** (`overflow: auto/scroll`)
+- fully cut off by an ancestor (or the element itself) with `overflow: hidden` — including one
+  hidden on **both** axes and under 2px wide or high, which shows nothing (**obs**,
+  blink/x-clip-tiny: 1.9px hides, 2px does not; a 1.75×3.5px box of padding alone hides;
+  hidden on one axis only, or `hidden clip`, does **not** hide a 1px box:
+  color-contrast/x-clip-tiny-*, label-content-name-mismatch/37-43), an element whose own box has no area (zero width or height) inside any
+  `overflow: hidden` ancestor (**obs**, blink/x-zero-area-in-hidden), or content beyond the
+  visible height of a fixed-height `overflow: hidden` box. `overflow: clip` does **not** cut
+  off here (**obs**, blink/x-overflow-clip). Content beyond the edge of a **scrollable** (`overflow: auto/scroll`)
   container counts as on screen. A zero-sized ancestor with visible overflow does not hide.
+- an element with `display: contents` has no box of its own (0x0 at the origin), so it is not
+  placed off the page by its own position; its own `opacity: 0` still hides it (**obs**,
+  blink/x-display-contents). The same holds for elements with no computed style (below);
 - `aria-hidden` and `inert` do not affect on-screen visibility.
+
+## Elements with no computed style
+
+Chrome computes no style for the descendants of `<video>` and `<audio>` (their fallback
+content, `<source>` and `<track>`): every computed property reads `""` and the border box is
+0x0 at the origin (**obs**). The reference treats such an element as present (**obs**,
+color-contrast/x-media-fallback-rules, blink/x-media-fallback):
+
+- it is **not** hidden for everyone: an empty `visibility` is not `hidden`, an empty `display`
+  is not `none`, so rules apply to it (image-alt, button-name, link-name, list, valid-lang, …);
+  `visibility: hidden` on the media element does not reach it;
+- on screen, it has no box of its own to place off the page, so only its ancestors decide:
+  `opacity: 0` on one, or any `overflow: hidden` one (its box has no area), puts it off screen;
+  an ancestor moved off the page (`left:-9999px`) or the media element's own `overflow: clip`
+  does not;
+- color-contrast never tests it (its text has no box).
+
+glance receives such a row as all-empty values and parses it as the explicit "uncomputed" row
+(`StyleRow::uncomputed`: keywords `Uncomputed`, numbers NaN, strings empty). A row with only
+some values empty is still a host error. Unslotted light-DOM children of a shadow host also
+read `""`, but they are not in the snapshot (`concepts-tree.md`).
 
 ## Observed matrix
 
@@ -83,6 +112,8 @@ visible to AT (AT), visible on screen (S). Probe `visible.mjs` (**obs**).
 | inside closed `<dialog>` / open `<dialog open>` | ✓ / – | – / ✓ | – / ✓ |
 | below the visible part of a 10px-high `overflow:hidden` box | – | ✓ | – |
 | below the visible part of a 20px-high `overflow:auto` box | – | ✓ | ✓ |
+| inside a 1.9px-wide / 2px-wide `overflow:hidden` box | – | ✓ | – / ✓ |
+| inside a 1px-wide `overflow:clip` box; `overflow-x:hidden` only | – | ✓ | ✓ |
 | `<area>` of a displayed image map; `<option>` of a closed `<select>` | – | ✓ | ✓ |
 
 `<template>` content is not part of the tree at all; `<noscript>` content (scripting on) contains

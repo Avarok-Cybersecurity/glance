@@ -7,7 +7,7 @@ export interface RunOnly {
   values: string[];
 }
 
-export type RunOptions = Record<string, unknown> & { runOnly?: unknown; rules?: unknown };
+export type RunOptions = Record<string, unknown> & { runOnly?: unknown; rules?: unknown; fast?: unknown };
 
 const NON_EMPTY = 'runOnly.values must be a non-empty array';
 
@@ -48,7 +48,16 @@ export function normalizeRunOptions(options: RunOptions, ruleIds: ReadonlySet<st
       if (!ruleIds.has(id)) throw new Error(`unknown rule \`${id}\` in options.rules`);
     }
   }
+  fastMode(options);
   return out;
+}
+
+/** The glance-only `fast` option (options-run.md): `true` lets rules make the trades listed in
+ * docs/COMPAT-FAST.md; absent or `undefined` is exact mode; anything else throws. */
+export function fastMode(o: RunOptions): boolean {
+  if (o.fast === undefined) return false;
+  if (typeof o.fast !== 'boolean') throw new Error('options.fast must be a boolean');
+  return o.fast;
 }
 
 function ruleToggles(rules: unknown): Map<string, boolean> {

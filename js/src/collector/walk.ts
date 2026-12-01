@@ -6,6 +6,7 @@ import {
   createTables, readDocument, readElementProps, readTextProps,
   type Tables,
 } from '../generated/snapshot.js';
+import type { ReadInternals } from './internals.js';
 import { SiblingIndex } from './siblings.js';
 import { Interner } from './strings.js';
 
@@ -35,20 +36,23 @@ function isShadowSlot(n: Node): n is HTMLSlotElement {
     && (n as Element).namespaceURI === 'http://www.w3.org/1999/xhtml' && n.getRootNode() instanceof ShadowRoot;
 }
 
-/** Flattened children: shadow root content for open hosts, else DOM children; slots expand. */
-function flatChildren(n: Node, out: Node[]): void {
+/** Flattened children: shadow root content for open hosts, else DOM children; slots expand.
+ * `slotted[i]` marks a child a slot assigned, which belongs to another tree than its parent. */
+function flatChildren(n: Node, out: Node[], slotted: boolean[]): void {
   const host = n.nodeType === Node.ELEMENT_NODE ? (n as Element).shadowRoot : null;
   const parent: Node = host ?? n;
   for (let c = parent.firstChild; c !== null; c = c.nextSibling) {
     if (isShadowSlot(c)) {
-      for (const a of c.assignedNodes({ flatten: true })) out.push(a);
+      for (const a of c.assignedNodes({ flatten: true })) { out.push(a); slotted.push(true); }
     } else {
       out.push(c);
+      slotted.push(false);
     }
   }
 }
 
-export function collect(doc: Document, ctx: ContextSets): Collected {
+/** `internals` reads what each element's ElementInternals expose (collector/internals.ts). */
+export function collect(doc: Document, ctx: ContextSets, internals: ReadInternals): Collected {
   const t = createTables();
   const s = new Interner();
   const nodes: Node[] = [];
@@ -60,7 +64,14 @@ export function collect(doc: Document, ctx: ContextSets): Collected {
   const root = doc.documentElement;
   if (root === null) throw new Error('glance: the document has no root element');
 
-  const visit = (n: Node, parent: number, inContext: boolean): void => {
+  /** `root` is the row's root id when the caller knows it (its parent's, or the host's shadow
+   * root), else null: asking every node for getRootNode() walks to its root each time. */
+  const rootOf = (n: Node): number => {
+    const id = roots.get(n.getRootNode());
+    if (id === undefined) throw new Error('glance collector: node in an unknown root');
+    return id;
+  };
+  const visit = (n: Node, parent: number, inContext: boolean, known: number | null): void => {
     const kind = n.nodeType;
     if (kind !== Node.ELEMENT_NODE && kind !== Node.TEXT_NODE) return;
     let state = inContext;
@@ -72,8 +83,7 @@ export function collect(doc: Document, ctx: ContextSets): Collected {
     const nd = t.nodes;
     nd.parent.push(parent === -1 ? NONE : parent);
     nd.ctx.push(state ? 1 : 0);
-    const rootId = roots.get(n.getRootNode());
-    if (rootId === undefined) throw new Error('glance collector: node in an unknown root');
+    const rootId = known ?? rootOf(n);
     nd.root.push(rootId);
     nd.attrStart.push(t.attrs.name.length);
     if (kind === Node.TEXT_NODE) {
@@ -92,11 +102,18 @@ export function collect(doc: Document, ctx: ContextSets): Collected {
     nd.tag.push(s.intern(el.localName));
     nd.ns.push(NAMESPACES[el.namespaceURI ?? ''] ?? NS_OTHER);
     nd.data.push(NONE);
-    for (const a of el.attributes) {
+    const attrs = el.attributes;
+    for (let i = 0; i < attrs.length; i++) {
+      const a = attrs[i] as Attr;
       t.attrs.name.push(s.intern(a.name));
       t.attrs.value.push(s.intern(a.value));
     }
-    nd.attrCount.push(el.attributes.length);
+    nd.attrCount.push(attrs.length);
+    for (const [name, value] of internals(el)) {
+      t.internals.node.push(row);
+      t.internals.name.push(s.intern(name));
+      t.internals.value.push(s.intern(value));
+    }
     const domParent = el.parentElement === null ? undefined : rows.get(el.parentElement);
     nd.domParent.push(domParent ?? NONE);
     const pos = siblings.of(el);
@@ -105,14 +122,17 @@ export function collect(doc: Document, ctx: ContextSets): Collected {
     nd.siblings.push(pos.siblings);
     nd.sameType.push(pos.sameType);
     readElementProps(el, nd, s.intern);
+    let childRoot = rootId;
     if (el.shadowRoot !== null) {
-      roots.set(el.shadowRoot, t.roots.host.length);
+      childRoot = t.roots.host.length;
+      roots.set(el.shadowRoot, childRoot);
       t.roots.host.push(row);
     }
     const kids: Node[] = [];
-    flatChildren(el, kids);
-    for (const k of kids) visit(k, row, state);
+    const slotted: boolean[] = [];
+    flatChildren(el, kids, slotted);
+    kids.forEach((k, i) => visit(k, row, state, slotted[i] === true ? null : childRoot));
   };
-  visit(root, -1, ctx.include.has(doc));
+  visit(root, -1, ctx.include.has(doc), 0);
   return { tables: t, strings: s.strings, nodes, rows };
 }

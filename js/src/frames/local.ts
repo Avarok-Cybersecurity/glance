@@ -2,6 +2,7 @@
 // core's rules, rules evaluated in JS, and the frames this window must have tested. Produces a
 // partial result; frames are contacted by the caller (messaging mode or the runPartial caller).
 import { pack } from '../collector/pack.js';
+import { internalsReader, type ElementInternalsEntry } from '../collector/internals.js';
 import { collect, type Collected } from '../collector/walk.js';
 import { PageHost } from '../host/host.js';
 import type { CheckOverride, Config, EffectiveRule } from '../api/config.js';
@@ -11,6 +12,7 @@ import type { NodeSpec } from '../api/reporter-types.js';
 import type { PhaseTimer } from '../api/timer.js';
 import { buildTree, type Tree } from '../utils/vnode.js';
 import { selectFrames, type FrameItem, type SplitContext } from './context.js';
+import { frameSize } from './frame-size.js';
 import { frameTestedRule } from './frame-tested.js';
 import { fromCore, specOf } from './from-core.js';
 import { partialRule, type FrameContext, type PartialResult, type PartialRule } from './types.js';
@@ -35,6 +37,8 @@ export interface LocalDeps {
   win: Window;
   config: Config;
   engine: () => Engine;
+  /** The externalAPIs element-internals answer, or null to read what the page exposes. */
+  internals: readonly ElementInternalsEntry[] | null;
   jsRules: (pass: CollectedPass, rules: readonly EffectiveRule[], core: ReadonlyMap<string, CoreEvaluated[]>, page: boolean) => Promise<PartialRule[]>;
 }
 
@@ -64,12 +68,16 @@ export interface LocalRequest {
   initiator: boolean;
   /** Every frame hosting this window is in the focus order. */
   inFocusOrder: boolean;
+  /** The frame hosting this window is large enough to show content (frame-size.ts). */
+  hostShown: boolean;
   rules: readonly EffectiveRule[];
   /** The run's `checks` option, by check id. */
   checks: ReadonlyMap<string, CheckOverride>;
   flags: PathFlags;
   elementRef: boolean;
   iframes: boolean;
+  /** The run's `fast` option, validated (options.ts fastMode). */
+  fast: boolean;
 }
 
 const isFrame = (n: Node): n is Element =>
@@ -82,13 +90,12 @@ function rests(doc: Document, items: readonly FrameItem[], el: Element): unknown
 
 /** `hosted`: this window's own host frames are all in the focus order. */
 export function frameContext(el: Element, include: unknown[], exclude: unknown[], whole: boolean, hosted: boolean): FrameContext {
-  const box = el.getBoundingClientRect();
   return {
     include: whole ? [] : include,
     exclude,
     initiator: false,
     focusable: hosted && (el as HTMLElement).tabIndex >= 0,
-    size: { width: box.width, height: box.height },
+    size: frameSize(el),
     page: whole,
   };
 }
@@ -114,11 +121,11 @@ export function frameTargets(
 
 export async function localPass(deps: LocalDeps, req: LocalRequest, timer: PhaseTimer): Promise<LocalResult> {
   const doc = deps.win.document;
-  const collected = timer.phase('collect', () => collect(doc, req.split.resolved.sets));
+  const collected = timer.phase('collect', () => collect(doc, req.split.resolved.sets, internalsReader(doc, deps.internals)));
   const packed = pack(collected.tables, collected.strings);
   const host = new PageHost(deps.win, collected.nodes, collected.rows);
   const engine = deps.engine();
-  const specCtx = { nodes: collected.nodes, noHtml: deps.config.noHtml, elementRef: req.elementRef };
+  const specCtx = { nodes: collected.nodes, noHtml: deps.config.noHtml, elementRef: req.elementRef, sources: new Map<Node, string>() };
   const spec = (rows: readonly number[]): NodeSpec[] => {
     if (rows.length === 0) return [];
     const out = JSON.parse(engine.paths(packed, JSON.stringify(req.flags), Uint32Array.from(rows))) as CoreRelated[];
@@ -139,8 +146,10 @@ export async function localPass(deps: LocalDeps, req: LocalRequest, timer: Phase
     page: req.split.resolved.page,
     initiator: req.initiator,
     inFocusOrder: req.inFocusOrder,
+    hostShown: req.hostShown,
     ...req.flags,
     resultTypes: null,
+    fast: req.fast,
   };
   const out = timer.phase('evaluate', () => JSON.parse(engine.run(packed, JSON.stringify(core), host)) as CoreOutput);
   const ran = new Map(out.rules.map((r) => [r.id, r]));

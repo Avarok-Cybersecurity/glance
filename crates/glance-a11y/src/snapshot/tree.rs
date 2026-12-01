@@ -56,7 +56,9 @@ impl Snapshot {
 
     /// True for an HTML-namespace element with this local name.
     pub fn is_html(&self, n: NodeId, tag: &str) -> bool {
-        self.is_element(n) && self.namespace(n) == NS_HTML && self.tag(n) == tag
+        self.is_element(n)
+            && self.namespace(n) == NS_HTML
+            && self.strings.is(self.tables.nodes.tag[n.idx()], tag)
     }
 
     /// Text data; `""` for elements.
@@ -95,8 +97,34 @@ impl Snapshot {
         })
     }
 
+    /// Compares names only; the value is read for the matching attribute alone.
     pub fn attr(&self, n: NodeId, name: &str) -> Option<&str> {
-        self.attrs(n).find(|(k, _)| *k == name).map(|(_, v)| v)
+        let start = self.tables.nodes.attr_start[n.idx()] as usize;
+        let end = start + self.tables.nodes.attr_count[n.idx()] as usize;
+        let a = &self.tables.attrs;
+        (start..end)
+            .find(|&i| self.strings.is(a.name[i], name))
+            .map(|i| self.strings.get(a.value[i]))
+    }
+
+    /// What the element's exposed ElementInternals hold, as (name, value): `role` and ARIA
+    /// attribute names (`aria-checked`), in collector order.
+    pub fn internals(&self, n: NodeId) -> impl Iterator<Item = (&str, &str)> + '_ {
+        let it = &self.tables.internals;
+        let start = it.node.partition_point(|&r| r < n.0);
+        let end = start + it.node[start..].partition_point(|&r| r == n.0);
+        (start..end).map(move |i| (self.strings.get(it.name[i]), self.strings.get(it.value[i])))
+    }
+
+    /// One value the element's internals expose (`role`, `aria-expanded`, ...).
+    pub fn internal(&self, n: NodeId, name: &str) -> Option<&str> {
+        self.internals(n).find(|(k, _)| *k == name).map(|(_, v)| v)
+    }
+
+    /// An ARIA state or property as assistive technology gets it: the attribute, else the same
+    /// property on the element's exposed internals (integration-fixtures.md §6(a)).
+    pub fn aria_value(&self, n: NodeId, name: &str) -> Option<&str> {
+        self.attr(n, name).or_else(|| self.internal(n, name))
     }
 
     /// The document has at least one open shadow root.

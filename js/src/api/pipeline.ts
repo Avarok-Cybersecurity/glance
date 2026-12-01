@@ -2,6 +2,7 @@
 // validation, this window's pass, and handing raw results to a reporter.
 import { NO_INCLUDE } from '../collector/context.js';
 import { hostsInFocusOrder, splitContext, type SplitContext } from '../frames/context.js';
+import { hostShown } from '../frames/frame-size.js';
 import type { FrameComms } from '../frames/comms.js';
 import { localPass, type LocalResult, type PathFlags } from '../frames/local.js';
 import type { CheckOverride, Config, EffectiveRule } from './config.js';
@@ -9,7 +10,7 @@ import type { Engine } from './core-types.js';
 import type { ExternalApis } from './external-apis.js';
 import { evaluateJsRules } from './js-rules.js';
 import { preload, preloadPlan } from './preload.js';
-import { normalizeRunOptions, runCheckOverrides, selectRules, type RunOptions } from './options.js';
+import { fastMode, normalizeRunOptions, runCheckOverrides, selectRules, type RunOptions } from './options.js';
 import type { Reporters } from './reporters.js';
 import type { Environment, RawRule, ReporterFn } from './reporter-types.js';
 import type { PhaseTimer } from './timer.js';
@@ -34,6 +35,8 @@ export interface Prepared {
   initiator: boolean;
   /** Every frame hosting this window is in the focus order (the frame context's `focusable`). */
   inFocusOrder: boolean;
+  /** The frame hosting this window can show content (the frame context's `size`). */
+  hostShown: boolean;
 }
 
 const SHAPED_REPORTERS = new Set(['v1', 'v2', 'no-passes']);
@@ -48,7 +51,7 @@ export function prepare(rt: Runtime, context: unknown, options: RunOptions, inFr
   try {
     const split = splitContext(context, rt.win.document);
     const checks = runCheckOverrides(normalized.checks);
-    return { split, options: normalized, rules, checks, initiator: !inFrame, inFocusOrder: inFrame ? hostsInFocusOrder(context) : true };
+    return { split, options: normalized, rules, checks, initiator: !inFrame, inFocusOrder: inFrame ? hostsInFocusOrder(context) : true, hostShown: inFrame ? hostShown(context) : true };
   } catch (e) {
     if (inFrame && e instanceof Error && e.message === NO_INCLUDE) throw new Error(FRAME_NO_INCLUDE);
     throw e;
@@ -80,22 +83,26 @@ export function pathFlags(o: RunOptions, choice: ReporterChoice | null): PathFla
 }
 
 export async function local(rt: Runtime, prep: Prepared, timer: PhaseTimer, flags: PathFlags, elementRef: boolean): Promise<LocalResult> {
+  await rt.external.load();
   await timer.phaseAsync('preload', () => preload(rt.win.document, preloadPlan(prep.options.preload, prep.rules)));
   return localPass({
     win: rt.win,
     config: rt.config,
     engine: rt.engine,
+    internals: rt.external.internals,
     jsRules: (pass, rules, coreEvaluated, page) =>
       evaluateJsRules({ config: rt.config, engine: rt.engine(), page, coreEvaluated, checks: prep.checks }, pass, rules),
   }, {
     split: prep.split,
     initiator: prep.initiator,
     inFocusOrder: prep.inFocusOrder,
+    hostShown: prep.hostShown,
     rules: prep.rules,
     checks: prep.checks,
     flags,
     elementRef,
     iframes: prep.options.iframes !== false,
+    fast: fastMode(prep.options),
   }, timer);
 }
 

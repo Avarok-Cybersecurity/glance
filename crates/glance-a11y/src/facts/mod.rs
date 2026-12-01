@@ -2,6 +2,7 @@
 //! Page and memoised in its FactCache. Each module implements one concepts-*.md file.
 
 pub mod at;
+pub mod boxes;
 pub(crate) mod cache;
 pub mod data_table;
 pub mod focus;
@@ -15,6 +16,11 @@ pub mod owns;
 mod role_context;
 pub mod roles;
 pub mod tables;
+pub mod target_inline;
+pub mod target_paint;
+pub mod target_pairs;
+pub mod targets;
+pub mod text_boxes;
 pub mod visibility;
 pub mod visible_text;
 

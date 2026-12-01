@@ -136,5 +136,15 @@ fn a_root_hidden_from_assistive_technology_is_inapplicable() {
             "inapplicable",
             "{rule} behind a modal"
         );
+        let (mut b, body) = page(Some("en"));
+        b.title("t");
+        b.el(Some(body), "iframe", &[]);
+        let d = b.el(Some(body), "dialog", &[("open", "")]);
+        b.modal(d);
+        assert_ne!(
+            run(&b.build(), rule)["result"],
+            "inapplicable",
+            "{rule} behind a modal, beside a frame"
+        );
     }
 }

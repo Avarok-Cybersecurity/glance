@@ -11,7 +11,49 @@ export const STYLE_PROPERTIES: readonly string[] = [
   "overflow-y",
   "clip",
   "clip-path",
-  "font-weight",
-  "font-style",
+  "color",
+  "background-color",
+  "background-image",
   "font-size",
+  "font-weight",
+  "letter-spacing",
+  "word-spacing",
+  "line-height",
+  "text-decoration-line",
+  "border-top-width",
+  "border-bottom-width",
+  "border-top-color",
+  "border-bottom-color",
+  "outline-style",
+  "outline-width",
+  "outline-color",
+  "font-style",
+  "font-family",
+  "text-shadow",
+  "-webkit-text-stroke-width",
+  "-webkit-text-stroke-color",
+  "z-index",
+  "float",
+  "pointer-events",
+  "content",
+  "width",
+  "height",
+];
+
+/** The groups the host reads them in, by group code (StyleGroup in the core). */
+export const STYLE_GROUPS: readonly (readonly string[])[] = [
+  /** box generation, visibility, positioning and overflow: read for nearly every element (visibility and box facts) */
+  ["display","visibility","opacity","content-visibility","position","overflow-x","overflow-y","clip","clip-path"],
+  /** the background: read for most elements, on every ancestor a colour check walks */
+  ["background-color","background-image"],
+  /** text colour and size: read for elements with text */
+  ["color","font-size","font-weight","text-shadow","-webkit-text-stroke-width"],
+  /** computed width and height: read for pseudo-elements and small boxes */
+  ["width","height"],
+  /** what tells a link from its text besides colour: decoration, borders, outline, font face */
+  ["text-decoration-line","border-top-width","border-bottom-width","border-top-color","border-bottom-color","outline-style","outline-width","outline-color","font-style","font-family"],
+  /** properties a few checks read on a few elements */
+  ["letter-spacing","word-spacing","line-height","-webkit-text-stroke-color","z-index","float","pointer-events"],
+  /** generated content */
+  ["content"],
 ];

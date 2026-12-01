@@ -1,0 +1,35 @@
+# cargo-fuzz targets for the two places the core parses input (docs/design/04-proof.md 4.4):
+# the snapshot decoder and the CSS colour parser. A crate of its own, outside the workspace and
+# on the nightly toolchain pinned beside it, so the stable workspace is untouched.
+#   cargo fuzz run snapshot_decode -- -max_total_time=60   (from this directory)
+[package]
+name = "glance-a11y-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+glance-a11y = { path = "../crates/glance-a11y" }
+
+# Its own workspace root: never a member of the repository's workspace.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "snapshot_decode"
+path = "fuzz_targets/snapshot_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "css_color"
+path = "fuzz_targets/css_color.rs"
+test = false
+doc = false
+bench = false

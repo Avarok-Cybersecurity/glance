@@ -57,16 +57,28 @@ into wasm memory once per run.
 
 ```rust
 pub trait Host {
-    fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError>;
+    fn styles(&mut self, node: NodeId, pseudo: Pseudo, group: StyleGroup) -> Result<GroupStyle, HostError>;
     fn border_box(&mut self, node: NodeId) -> Result<Rect, HostError>;
     fn client_rects(&mut self, node: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError>;
     fn text_rects(&mut self, text: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError>;
     fn elements_from_point(&mut self, x: f64, y: f64, out: &mut Vec<NodeId>) -> Result<(), HostError>;
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError>;
     fn viewport(&mut self) -> Result<Viewport, HostError>;
+    fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError>;
+    fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
+    fn link_url(&mut self, node: NodeId) -> Result<String, HostError>;
     // Extended by rule agents with one method per new fact; each is documented in the trait.
 }
 ```
+
+`styles` sends one group of computed values (schema/styles.json `groups`) as written by the
+page. Reading `getPropertyValue` costs about the same per property whatever the property, so
+the core asks for a group only when a rule or fact first reads one of its properties on that
+element; the groups are chosen from measured demand, so most elements cost a group or two.
+An element Chrome computes no style for (the content of `<video>`/`<audio>`) sends every value
+of the group empty, which parses as that group's explicit `uncomputed()` values; any other
+empty value is an error
+(docs/spec/concepts-visibility.md, "Elements with no computed style").
 
 `Page` memoises every answer, so a fact is fetched at most once per node per run. Facts
 needed by most rules on most nodes are moved into the eager snapshot when profiling shows

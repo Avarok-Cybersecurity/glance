@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crate::snapshot::NodeId;
-use crate::style::StyleRow;
+use crate::style::{GroupStyle, StyleGroup};
 
 /// Which box `styles` reads: the element itself or one of its generated pseudo-elements.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -66,6 +66,39 @@ pub struct Viewport {
     pub scroll_y: f64,
 }
 
+/// One longhand declaration of an element's `style` attribute, as the CSSOM reports it
+/// (`style[i]`, `getPropertyValue`, `getPropertyPriority`): invalid declarations are dropped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InlineDeclaration {
+    pub name: String,
+    pub value: String,
+    pub important: bool,
+}
+
+/// A style rule nested in grouping rules (`@media`, `@supports`, …) or an `@import`ed sheet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MediaStyleRule {
+    /// The shadow host whose open shadow root holds the sheet; `None` for the document.
+    pub scope: Option<NodeId>,
+    /// The preludes around the rule, outermost first: `@media <mediaText>`, `@supports <cond>`,
+    /// `@import <mediaText>` and the like.
+    pub context: Vec<String>,
+    pub selector: String,
+    /// The rule's declarations as the CSSOM serialises them (`style.cssText`).
+    pub style: String,
+}
+
+/// What reading the style sheets of the document and of every open shadow root (`@import`s
+/// followed)
+/// gave: how many could be read, how many could not (reading threw, or a `<link>` style sheet
+/// has none because it failed to load), and the media style rules of the readable ones.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StyleSheets {
+    pub readable: u32,
+    pub unreadable: u32,
+    pub media_rules: Vec<MediaStyleRule>,
+}
+
 /// A host call failed. `method` names the Host method; `message` is the page's own error text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HostError {
@@ -91,8 +124,14 @@ impl fmt::Display for HostError {
 /// Lazy page facts. Each method is answered from the live page (wasm) or a recording (tests).
 /// Rule agents extend this trait with one method per new fact, documented here.
 pub trait Host {
-    /// Computed style of `node` (an element) or its pseudo-element, for schema/styles.json.
-    fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError>;
+    /// One group of the computed style of `node` (an element) or its pseudo-element: the
+    /// group's properties in schema/styles.json.
+    fn styles(
+        &mut self,
+        node: NodeId,
+        pseudo: Pseudo,
+        group: StyleGroup,
+    ) -> Result<GroupStyle, HostError>;
     /// `getBoundingClientRect()` of an element.
     fn border_box(&mut self, node: NodeId) -> Result<Rect, HostError>;
     /// `getClientRects()` of an element (one rect per fragment), appended to `out`.
@@ -110,8 +149,31 @@ pub trait Host {
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError>;
     /// The viewport of the top window.
     fn viewport(&mut self) -> Result<Viewport, HostError>;
+    /// The declarations of an element's inline `style`, appended to `out` in CSSOM order.
+    fn inline_style(
+        &mut self,
+        node: NodeId,
+        out: &mut Vec<InlineDeclaration>,
+    ) -> Result<(), HostError>;
+    /// The page's style sheets, read once per run.
+    fn style_sheets(&mut self) -> Result<StyleSheets, HostError>;
+    /// Per snapshot row, whether the element may own an absolutely positioned `::before` or
+    /// `::after`: false only where no author rule can position one (js/src/host/pseudo-owners.ts).
+    /// `None` when the style sheets cannot be reasoned about: every element may.
+    fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError>;
+    /// `querySelectorAll(selector)` in the document (`scope` `None`) or in the open shadow root
+    /// of `scope`, limited to snapshot elements, in document order.
+    fn select_all(
+        &mut self,
+        selector: &str,
+        scope: Option<NodeId>,
+        out: &mut Vec<NodeId>,
+    ) -> Result<(), HostError>;
     /// Playback state of an `<audio>` or `<video>` element (after metadata preloading).
     fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
+    /// The DOM `href` of an HTML `<a>` element: its `href` attribute resolved against the
+    /// document's base URL. Added for target-size (links to one destination).
+    fn link_url(&mut self, node: NodeId) -> Result<String, HostError>;
 }
 
 /// A media element's playback facts: `duration` (seconds; NaN when unknown, infinite for a

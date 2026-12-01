@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><title>t</title><style>body{margin:8px;font:16px/1.4 Arial;color:#000;background:#fff}</style></head><body>
+<div id="menu"></div>
+<script>
+const m=document.getElementById('menu').attachShadow({mode:'open'});m.innerHTML='<div id="btn">Log in</div>';
+const b=m.getElementById('btn').attachShadow({mode:'open'});b.innerHTML='<a href="#" aria-labelledby="l"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"></path></svg></span><span id="l" style="position:absolute;width:0;height:0;overflow:hidden;padding:1.75px .875px"><slot></slot></span></a>';
+</script></body></html>

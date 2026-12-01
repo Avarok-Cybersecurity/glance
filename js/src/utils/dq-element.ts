@@ -16,7 +16,7 @@ export function makeDqElement(tree: TreeState, engine: () => Engine, noHtml: () 
     if (row === undefined) throw new Error('glance: the element is not in the tree axe.setup built');
     const flags = { selectors: true, ancestry: true, xpath: true, absolutePaths };
     const [r] = JSON.parse(engine().paths(c.packed, JSON.stringify(flags), Uint32Array.of(row))) as CoreRelated[];
-    return specOf({ nodes: c.collected.nodes, noHtml: noHtml(), elementRef: false }, r as CoreRelated);
+    return specOf({ nodes: c.collected.nodes, noHtml: noHtml(), elementRef: false, sources: new Map() }, r as CoreRelated);
   };
 
   class DqElement {

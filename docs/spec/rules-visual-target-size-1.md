@@ -21,6 +21,9 @@ Check options (via configure): `target-size {minSize: 24}`, `target-offset {minO
 
 ## Applicability (observed)
 
+`#NN` names a recorded case in part 2; "case NN" names
+`conformance/cases/target-size/NN-*.html`, listed at the end of part 2.
+
 A node is a **target** (and is tested) when all hold:
 
 1. It has a widget role (button, link, checkbox, radio, tab, textbox, combobox/select, slider
@@ -28,41 +31,60 @@ A node is a **target** (and is tested) when all hold:
    `role=link|button|checkbox|tab` elements), **and** it is focusable: natively, or via
    `tabindex` (any value, including `-1`, #17, #44). `role=button` without tabindex (#19), a
    `tabindex=0` div with no role (#18), an `onclick` div (#20), `contenteditable` (#45),
-   `iframe` (#46) and `area` (#29) are NA.
+   `iframe` (#46) and `area` (#29) are NA. Of the composite roles only `listbox` and
+   `combobox` make targets; `tablist`, `grid`, `menu`, `menubar`, `radiogroup`, `tree`,
+   `treegrid` and `tabpanel` do not (case 95). Nothing inside an `<svg>` is a target, a
+   `foreignObject` subtree included (case 95).
 2. It is not disabled (#15) and is rendered (`display:none` NA, #16; `visibility:hidden` is not
    itself tested, #16b). `aria-hidden="true"` targets are not tested (#48) but still act as
    neighbours of other targets.
 3. It is not an **inline target in a sentence**: a link inside running text (#11), an
    inline-block link in text (#39) and a checkbox inside a `<label>` with text (#58) are NA.
-   Links that are the only content of block list items are tested (#40).
+   Links that are the only content of block list items are tested (#40). The test: the
+   target is inline-level and its block container holds rendered text, not inside a target or
+   form control, between the same two `<br>`s as the target. A `<br>` sets a link off from
+   the text (tested); a soft line wrap does not (case 94).
 4. Fully obscured targets are still applicable: they pass with `messageKey:"obscured"` (below).
 
 Neighbours considered for offsets are other targets (including tabindex -1 and aria-hidden
 ones); non-target elements (a plain `div`, a `tabindex=0` div with no role) are ignored as
-neighbours (#34, #35) but can obscure a target.
+neighbours (#34, #35) but can obscure a target. Two targets ignore each other, as neighbours
+and as covers, when one is all of the other's content (every element down the chain has one
+child element and no text; case 86) or both are `<a>` links to the same resolved URL (an empty
+`href`, one ending in `#` or a `javascript:` one has no destination; case 88). A descendant
+covers its ancestor only when it is itself a target.
+
+Two observations from `integration-fixtures.md` §6 (black-box, 2026-11-30): the widget role may
+come from a custom element's ElementInternals role when the page exposes it (`api-frames.md`), so
+a focusable custom element with an internals `button` role is a target and a neighbour, and with
+the internals hidden it is neither; and neighbours and obscuring targets are taken from the whole
+page, not only the context (a 10x10 in-context target 2 px from an out-of-context target fails
+`target-offset`; alone it passes).
 
 ## Geometry model (inferred from data, consistent across every recorded case)
 
-1. **Unobscured rectangle.** For each target, take its border box and remove the parts covered
-   by elements painted above it (any element for the `obscured` test; other targets for partial
-   obscuring). Its usable area is the **largest axis-aligned rectangle** left. #08: 40×40 at
-   (10,10) under a 40×40 target at (30,30) → 20×40 (the left strip). #09b: 40×40 with a 10×10
-   target on top at (15,15) → 40×25 (the strip below it). #54: 60×60 with twelve 8×8 targets on
-   top → 60×22.
-2. **Size check.** `target-size` passes when that rectangle is ≥ `minSize` in **both** width and
-   height (24×24 passes, #01; 23.9×24 fails, #02).
-3. **Offset check.** Let c be the centre of the target's unobscured rectangle. For each
-   neighbour target n (its own unobscured rectangle):
-   - if n is itself undersized: offset_n = 2 × (|c − c_n| − minOffset/2), i.e. the diameter of
-     the largest circle around c that does not intersect n's 12px circle (#04: centres 22 apart
-     → 20; #06: 23 → 22; #05: 24 → 24; #14: 15 → 6; #48: 12 → 0; #37: 22.6 → 21.2);
-   - if n meets the size requirement: offset_n = 2 × distance from c to n's rectangle (#07:
-     10px gap → 20; #51 7px → 14; #50: c of the 10×5 unobscured part is 2.5px from n → 5;
-     #09b: 5px → 10).
+1. **Free pieces.** Take the target's border box and split it around the boxes painted above
+   it (other targets for partial obscuring; any element whose box holds all of it makes it
+   `obscured`). The splitting yields the strips left and right of, above and below, each
+   cover; the **pruned** pieces drop strips inside larger ones. #08: 40×40 at (10,10) under a
+   40×40 target at (30,30) → 20×40. #54: 60×60 with twelve 8×8 targets on top → 60×22.
+2. **Size check.** The measured piece is the largest-area pruned piece among those meeting
+   `minSize` in both dimensions, or the largest of all when none does (cases 90, 91).
+   `target-size` passes when it is ≥ `minSize` in **both** width and height (24×24 passes,
+   #01; 23.9×24 fails, #02).
+3. **Offset check.** The target measures from the centre c of **every** piece of its unpruned
+   splitting (of each line box, for a `display:inline` target; case 93); each neighbour keeps
+   its smallest offset over those centres, and the related nodes are the union, in document
+   order. For a neighbour n, with c_n the centre of the bounds of n's pruned pieces and its
+   edge pieces those pruned pieces (of each line box, when n is inline):
+   - circle = 2 × (|c − c_n| − minOffset/2), the diameter of the largest circle around c that
+     misses n's 12px circle (#04: centres 22 apart → 20; #14: 15 → 6; #48: 12 → 0);
+   - edge = 2 × distance from c to the nearest edge piece (#07: 10px gap → 20; #50: 5);
+   - offset_n = min(circle, edge) when n's box or its largest-area piece is under minOffset in
+     either dimension, else edge (case 92).
    - `closestOffset` = min over neighbours, **capped at `minOffset`** (a lone target reports 24,
-     #03; with minOffset 30 it reports 30, #26). Diagonal distance is Euclidean (#38: centres
-     28.3 apart → 32.6, capped 24, passes).
-   - `target-offset` passes when closestOffset ≥ minOffset (#05 exactly 24 passes).
+     #03; with minOffset 30 it reports 30, #26). Distances are rounded to one decimal before
+     doubling. `target-offset` passes when closestOffset ≥ minOffset (#05 exactly 24 passes).
 4. Reported numbers are rounded to one decimal (`width:18.9`, `closestOffset:21.2`, `20.8`);
    integers print without a decimal.
 
@@ -73,7 +95,7 @@ neighbours (#34, #35) but can obscure a target.
 | Result | data | relatedNodes |
 |---|---|---|
 | pass, large enough | `{"minSize":24,"width":W,"height":H}` (W×H of the unobscured rectangle; #09b reports 40×25 even when passing) | the targets on top that reduced it, if any |
-| pass, fully obscured | `{"messageKey":"obscured"}` | the covering element (target or not) (#09, #31, #32) |
+| pass, fully obscured | `{"messageKey":"obscured"}` | every element above it whose box holds it (target or not), in document order (#09, #31, #32, case 96) |
 | fail, too small | `{"minSize":24,"width":W,"height":H}` with W×H of the **whole border box** (an already-undersized target that is also partly covered still reports its full box, #50: 10×10; its offset centre is nevertheless taken from the unobscured part) | none |
 | fail, reduced below minSize by targets on top | `{"messageKey":"partiallyObscured","minSize":24,"width":W,"height":H}` | the obscuring targets (#08, #22, #54) |
 | incomplete, reduced by a non-tabbable target | `{"messageKey":"partiallyObscuredNonTabbable","minSize":24,"width":W,"height":H}` | the tabindex -1 target (#52, #55) |

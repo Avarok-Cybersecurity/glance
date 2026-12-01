@@ -1,6 +1,7 @@
 //! aria-required-attr: an element with a `role` attribute has the states and properties its
 //! effective role requires (rules-aria-attrs-prohibited-required.md, tables-roles §2).
-//! Native checkboxes and radios supply `aria-checked`. any: aria-required-attr (the spec says
+//! Native checkboxes and radios supply `aria-checked`; a state the element's exposed internals
+//! set counts as present (integration-fixtures.md §6(a)). any: aria-required-attr (the spec says
 //! all; the differential cases show it listed under any).
 
 use alloc::vec::Vec;
@@ -51,11 +52,13 @@ fn evaluate(page: &Page<'_>, n: NodeId, _: &CheckOptions) -> Result<CheckOutcome
             RequiredWhen::Always => true,
             // Required unless the combobox is collapsed (cases 3-5, 21, 26).
             RequiredWhen::Expanded => !snap
-                .attr(n, "aria-expanded")
+                .aria_value(n, "aria-expanded")
                 .is_some_and(|v| v.eq_ignore_ascii_case("false")),
             RequiredWhen::Focusable => is_focusable(page, n)?,
         };
-        let present = snap.attr(n, req.name).is_some_and(|v| !v.trim().is_empty());
+        let present = snap
+            .aria_value(n, req.name)
+            .is_some_and(|v| !v.trim().is_empty());
         if needed && !present && !native(page, n, req.name) {
             missing.push(req.name);
         }

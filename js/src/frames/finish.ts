@@ -7,6 +7,7 @@ import type { Engine } from '../api/core-types.js';
 import type { NodeSpec, RawRule } from '../api/reporter-types.js';
 import { FRAME_TESTED, settleFrameTested } from './frame-tested.js';
 import { applyAfter } from './after.js';
+import { aggregateRequest } from './aggregate-request.js';
 import { preloadLast } from '../api/preload.js';
 import { toRawRule, type AggregatedRule } from './raw-rule.js';
 import type { PartialNode, PartialResult, PartialRule } from './types.js';
@@ -63,9 +64,12 @@ export function mergeSpec(prefix: readonly NodeSpec[], s: NodeSpec): NodeSpec {
 }
 
 function placedNode(p: Placed, n: PartialNode): PartialNode {
+  const frameTested = n.all.some((c) => c.id === FRAME_TESTED);
+  // The top window's own nodes need no prefix (mergeSpec is the identity), so stay as they are.
+  if (p.prefix.length === 0 && !frameTested) return n;
   const fix = (cs: PartialNode['any']): PartialNode['any'] =>
     cs.map((c) => ({ ...c, relatedNodes: c.relatedNodes.map((r) => mergeSpec(p.prefix, r)) }));
-  const own = n.all.some((c) => c.id === FRAME_TESTED) ? settleFrameTested(n, p.partial.frames, p.tested) : n;
+  const own = frameTested ? settleFrameTested(n, p.partial.frames, p.tested) : n;
   return { any: fix(own.any), all: fix(own.all), none: fix(own.none), node: mergeSpec(p.prefix, own.node) };
 }
 
@@ -79,6 +83,16 @@ function byPosition(a: PartialNode, b: PartialNode): number {
   return x.length - y.length;
 }
 
+/** A page-level rule judges the page once: the nodes every document reported are one node, the
+ * first in document order, holding all their checks in order (observed in the differential's
+ * default mode: bypass over several frames). */
+export function onePageNode(nodes: PartialNode[]): PartialNode[] {
+  const [first, ...rest] = nodes;
+  if (first === undefined || rest.length === 0) return nodes;
+  const all = (k: 'any' | 'all' | 'none'): PartialNode['any'] => nodes.flatMap((n) => n[k]);
+  return [{ node: first.node, any: all('any'), all: all('all'), none: all('none') }];
+}
+
 export function finishRaw(deps: FinishDeps, partials: unknown, resultTypes: string[] | null): { raw: RawRule[]; top: PartialResult | null } {
   if (!Array.isArray(partials)) throw new TypeError('glance: finishRun expects an array of partial results');
   if (partials.length === 0) return { raw: [], top: null };
@@ -89,7 +103,7 @@ export function finishRaw(deps: FinishDeps, partials: unknown, resultTypes: stri
     for (const r of p.partial.results) {
       const m = merged.get(r.id) ?? { nodes: [], first: r };
       if (m.first.error === undefined && r.error !== undefined) m.first = r;
-      m.nodes.push(...r.nodes.map((n) => placedNode(p, n)));
+      for (const n of r.nodes) m.nodes.push(placedNode(p, n));
       merged.set(r.id, m);
     }
   }
@@ -102,19 +116,15 @@ export function finishRaw(deps: FinishDeps, partials: unknown, resultTypes: stri
   for (const rule of registry) {
     const m = merged.get(rule.id);
     if (m === undefined) continue;
-    rules.push({ rule, first: m.first, nodes: applyAfter(deps.config, m.nodes.sort(byPosition)) });
+    const sorted = m.nodes.sort(byPosition);
+    rules.push({ rule, first: m.first, nodes: applyAfter(deps.config, m.first.pageLevel ? onePageNode(sorted) : sorted) });
   }
-  const request = {
-    resultTypes,
-    rules: rules.map(({ rule, nodes }) => ({
-      reviewOnFail: rule.reviewOnFail,
-      nodes: nodes.map((n) => ({
-        checks: [...n.any.map((c) => ['any', c] as const), ...n.all.map((c) => ['all', c] as const), ...n.none.map((c) => ['none', c] as const)]
-          .map(([group, c]) => ({ group, result: c.result ?? null, impact: deps.config.checkImpact(rule, c.id) })),
-      })),
-    })),
-  };
-  const out = JSON.parse(deps.engine.aggregate(JSON.stringify(request))) as { rules: AggregatedRule[] };
+  const request = aggregateRequest(deps.engine, rules.map(({ rule, nodes }) => ({
+    reviewOnFail: rule.reviewOnFail,
+    nodes,
+    impact: (checkId: string) => deps.config.checkImpact(rule, checkId),
+  })));
+  const out = JSON.parse(deps.engine.aggregate(request, JSON.stringify(resultTypes))) as { rules: AggregatedRule[] };
   const raw = rules.map((r, i) => toRawRule(deps.config, r.rule, r.first, r.nodes, out.rules[i] as AggregatedRule));
   return { raw, top: placed[0]?.partial ?? null };
 }

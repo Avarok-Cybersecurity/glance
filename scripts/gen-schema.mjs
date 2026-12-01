@@ -1,6 +1,8 @@
 // Generates the Rust and TypeScript views of schema/snapshot.json and schema/styles.json.
 // Usage: node scripts/gen-schema.mjs [--check]
 import { Outputs, banner, pascal, readJson, rustStr, snake } from './lib/gen-util.mjs';
+import { rustStyleGroups } from './lib/gen-style-groups.mjs';
+import { rustStyles } from './lib/gen-styles.mjs';
 
 const snap = readJson('schema/snapshot.json');
 const styles = readJson('schema/styles.json');
@@ -13,15 +15,8 @@ const tsBanner = banner('scripts/gen-schema.mjs', 'schema/snapshot.json and sche
 const RUST_TYPE = { u8: 'u8', u32: 'u32', i32: 'i32', str: 'u32' };
 const READER = { u8: 'u8s', u32: 'u32s', i32: 'i32s', str: 'u32s' };
 
-function rustSnapshot() {
-  const consts = [
-    `pub const MAGIC: [u8; 4] = *b${rustStr(snap.magic)};`,
-    `pub const VERSION: u32 = ${snap.version};`,
-    `/// The "no row" value of u32 and string-id columns.`,
-    `pub const NONE: u32 = u32::MAX;`,
-    ...Object.entries(snap.nodeKinds).map(([k, v]) => `pub const KIND_${k.toUpperCase()}: u8 = ${v};`),
-    ...Object.entries(snap.namespaces).map(([k, v]) => `pub const NS_${k.toUpperCase()}: u8 = ${v};`),
-  ];
+/** One struct per table, with its decoder and row count. */
+function rustTableStructs() {
   const tables = snap.tables.map((t) => {
     const name = `${pascal(t.name)}Table`;
     const fields = t.columns.map(
@@ -49,21 +44,33 @@ impl ${name} {
     }
 }`;
   });
+  return tables;
+}
+
+/** The per-table structs live in snapshot_tables.rs; this file re-exports them. */
+function rustSnapshot() {
+  const consts = [
+    `pub const MAGIC: [u8; 4] = *b${rustStr(snap.magic)};`,
+    `pub const VERSION: u32 = ${snap.version};`,
+    `/// The "no row" value of u32 and string-id columns.`,
+    `pub const NONE: u32 = u32::MAX;`,
+    ...Object.entries(snap.nodeKinds).map(([k, v]) => `pub const KIND_${k.toUpperCase()}: u8 = ${v};`),
+    ...Object.entries(snap.namespaces).map(([k, v]) => `pub const NS_${k.toUpperCase()}: u8 = ${v};`),
+  ];
+  const names = snap.tables.map((t) => `${pascal(t.name)}Table`);
   const fields = snap.tables.map((t) => `    pub ${snake(t.name)}: ${pascal(t.name)}Table,`);
   const counts = snap.tables.map((t, i) => `let ${snake(t.name)}_rows = counts[${i}];`);
   const decodes = snap.tables.map((t) => `${snake(t.name)}: ${pascal(t.name)}Table::decode(r, ${snake(t.name)}_rows)?,`);
   return `${rsBanner}
-use alloc::vec::Vec;
 use serde::Deserialize;
 
+pub use super::snapshot_tables::{${names.join(', ')}};
 use crate::snapshot::decode::{DecodeError, Reader};
 
 ${consts.join('\n')}
 
 /// Number of tables, and so of row counts in the header.
 pub const TABLE_COUNT: usize = ${snap.tables.length};
-
-${tables.join('\n\n')}
 
 /// Every table of the snapshot.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -77,70 +84,6 @@ impl Tables {
     pub fn decode(r: &mut Reader<'_>, counts: [usize; TABLE_COUNT]) -> Result<Self, DecodeError> {
         ${counts.join(' ')}
         Ok(Self { ${decodes.join(' ')} })
-    }
-}
-`;
-}
-
-function rustStyles() {
-  const enums = new Map();
-  for (const p of styles.properties) {
-    if (p.parse === 'keyword' && !enums.has(p.enum)) enums.set(p.enum, p);
-  }
-  const enumSrc = [...enums.values()].map((p) => {
-    const variants = p.keywords.map((k) => `    /// \`${k}\`\n    ${pascal(k)},`);
-    if (p.open) variants.push('    /// any value this table does not list');
-    if (p.open) variants.push('    Other,');
-    const arms = p.keywords.map((k) => `${rustStr(k)} => Ok(Self::${pascal(k)}),`);
-    arms.push(p.open ? '_ => Ok(Self::Other),' : '_ => Err(StyleParseError::Keyword(property)),');
-    return `/// Values of ${p.enum} (${p.open ? 'open list' : 'closed list'}).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ${p.enum} {
-${variants.join('\n')}
-}
-
-impl ${p.enum} {
-    /// Parses a computed value of \`property\`.
-    pub fn parse(${p.open ? '_property' : 'property'}: &'static str, v: &str) -> Result<Self, StyleParseError> {
-        match v { ${arms.join(' ')} }
-    }
-}`;
-  });
-  const TYPE = { number: 'f64', string: 'String' };
-  const fields = styles.properties.map((p) => {
-    const ty = p.parse === 'keyword' ? p.enum : TYPE[p.parse];
-    return `    /// computed \`${p.name}\`\n    pub ${p.field}: ${ty},`;
-  });
-  const parses = styles.properties.map((p, i) => {
-    const v = `values[${i}]`;
-    if (p.parse === 'keyword') return `${p.field}: ${p.enum}::parse(${rustStr(p.name)}, ${v})?,`;
-    if (p.parse === 'number') return `${p.field}: parse_number(${rustStr(p.name)}, ${v})?,`;
-    return `${p.field}: String::from(${v}),`;
-  });
-  const names = styles.properties.map((p) => rustStr(p.name));
-  return `${rsBanner}
-use alloc::string::String;
-
-use crate::style::{StyleParseError, parse_number};
-
-/// The properties of a StyleRow, in transfer order.
-pub const STYLE_PROPERTIES: [&str; ${names.length}] = [${names.join(', ')}];
-
-${enumSrc.join('\n\n')}
-
-/// One element's (or pseudo-element's) computed values for the properties in schema/styles.json.
-#[derive(Debug, Clone, PartialEq)]
-pub struct StyleRow {
-${fields.join('\n')}
-}
-
-impl StyleRow {
-    /// Parses the values in STYLE_PROPERTIES order.
-    pub fn parse(values: &[&str]) -> Result<Self, StyleParseError> {
-        if values.len() != STYLE_PROPERTIES.len() {
-            return Err(StyleParseError::Count(values.len()));
-        }
-        Ok(Self { ${parses.join(' ')} })
     }
 }
 `;
@@ -216,16 +159,37 @@ ${docRead.join('\n')}
 
 function tsStyles() {
   const names = styles.properties.map((p) => `  ${JSON.stringify(p.name)},`);
+  const groups = styles.groups.map((g) => `  /** ${g.doc} */\n  ${JSON.stringify(styles.properties.filter((p) => p.group === g.name).map((p) => p.name))},`);
   return `${tsBanner}
 /** Computed-style properties the core reads, in transfer order. */
 export const STYLE_PROPERTIES: readonly string[] = [
 ${names.join('\n')}
 ];
+
+/** The groups the host reads them in, by group code (StyleGroup in the core). */
+export const STYLE_GROUPS: readonly (readonly string[])[] = [
+${groups.join('\n')}
+];
 `;
 }
 
 out.add(`${RS}/snapshot_columns.rs`, rustSnapshot());
-out.add(`${RS}/style_row.rs`, rustStyles());
+out.add(`${RS}/snapshot_tables.rs`, `${rsBanner}
+use alloc::vec::Vec;
+use serde::Deserialize;
+
+use crate::snapshot::decode::{DecodeError, Reader};
+
+${rustTableStructs().join('\n\n')}
+`);
+const rs = rustStyles(styles, rsBanner);
+out.add(`${RS}/style_keywords.rs`, rs.keywords);
+out.add(`${RS}/style_row.rs`, rs.row);
+const groups = rustStyleGroups(styles, rsBanner);
+out.add(`${RS}/style_groups/mod.rs`, groups.main);
+out.add(`${RS}/style_groups/access.rs`, groups.access);
+out.add(`${RS}/style_groups/read.rs`, groups.read);
+for (const g of groups.structs) out.add(`${RS}/style_groups/${g.name}.rs`, g.src);
 out.add(`${TS}/snapshot.ts`, tsSnapshot());
 out.add(`${TS}/styles.ts`, tsStyles());
 out.finish();

@@ -58,6 +58,14 @@ impl StringTable {
         &self.text[self.offsets[i] as usize..self.offsets[i + 1] as usize]
     }
 
+    /// Whether the string with this id is `s`: compares bytes, so the hot lookups (tag and
+    /// attribute-name tests) skip the char-boundary checks a `&str` slice makes.
+    pub fn is(&self, id: u32, s: &str) -> bool {
+        let i = id as usize;
+        let (a, b) = (self.offsets[i] as usize, self.offsets[i + 1] as usize);
+        b - a == s.len() && &self.text.as_bytes()[a..b] == s.as_bytes()
+    }
+
     /// The id of `s`, if interned.
     pub fn find(&self, s: &str) -> Option<u32> {
         (0..self.len())

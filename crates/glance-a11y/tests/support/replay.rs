@@ -3,10 +3,14 @@
 
 use std::collections::BTreeMap;
 
-use glance_a11y::host::{Host, HostError, MediaState, Pseudo, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{
+    Host, HostError, InlineDeclaration, MediaState, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
+};
 use glance_a11y::snapshot::NodeId;
-use glance_a11y::style::{STYLE_PROPERTIES, StyleRow};
+use glance_a11y::style::{GroupStyle, STYLE_PROPERTIES, StyleGroup, StyleRow};
 use serde::Deserialize;
+
+pub use super::style::{rect, style};
 
 /// The `host` object of a recorded snapshot (conformance/snapshots/*.json).
 #[derive(Debug, Deserialize)]
@@ -20,48 +24,29 @@ pub struct Recording {
 pub struct ReplayHost {
     pub styles: BTreeMap<u32, StyleRow>,
     pub default_style: Option<StyleRow>,
+    /// The style of every `::before` / `::after`, when set.
+    pub pseudo_style: Option<StyleRow>,
     pub boxes: BTreeMap<u32, Rect>,
+    /// Client rects of elements and text rects of text nodes, by row; a row not listed has no
+    /// recorded answer.
+    pub rects: BTreeMap<u32, Vec<Rect>>,
     pub viewport: Viewport,
     pub media: BTreeMap<u32, MediaState>,
     pub calls: usize,
-}
-
-pub fn style(pairs: &[(&str, &str)]) -> StyleRow {
-    let base = [
-        ("display", "block"),
-        ("visibility", "visible"),
-        ("opacity", "1"),
-        ("content-visibility", "visible"),
-        ("position", "static"),
-        ("overflow-x", "visible"),
-        ("overflow-y", "visible"),
-        ("clip", "auto"),
-        ("clip-path", "none"),
-        ("font-weight", "400"),
-        ("font-style", "normal"),
-        ("font-size", "16px"),
-    ];
-    let values: Vec<&str> = STYLE_PROPERTIES
-        .iter()
-        .map(|p| {
-            pairs
-                .iter()
-                .chain(base.iter())
-                .find(|(k, _)| k == p)
-                .map(|(_, v)| *v)
-                .unwrap()
-        })
-        .collect();
-    StyleRow::parse(&values).unwrap()
-}
-
-pub fn rect(x: f64, y: f64, width: f64, height: f64) -> Rect {
-    Rect {
-        x,
-        y,
-        width,
-        height,
-    }
+    /// Hand-set answers of the other methods; a node without an entry is an error.
+    pub scrolls: BTreeMap<u32, ScrollBox>,
+    pub inline: BTreeMap<u32, Vec<InlineDeclaration>>,
+    /// Hit tests: the topmost-first stack at a point is every listed (node, rect) containing
+    /// it, in list order; `None` makes every hit test an error.
+    pub paint: Option<Vec<(u32, Rect)>>,
+    /// How often a hit test was asked.
+    pub hit_calls: usize,
+    pub sheets: Option<StyleSheets>,
+    /// Answer of `pseudo_owners`; `None` (the default) lets every element own one.
+    pub pseudo_owners: Option<Vec<bool>>,
+    pub selections: BTreeMap<String, Vec<u32>>,
+    /// Resolved `href` per `<a>` row.
+    pub link_urls: BTreeMap<u32, String>,
 }
 
 impl ReplayHost {
@@ -75,10 +60,20 @@ impl ReplayHost {
         Self {
             styles: BTreeMap::new(),
             default_style: None,
+            pseudo_style: None,
             boxes: BTreeMap::new(),
+            rects: BTreeMap::new(),
             viewport,
             media: BTreeMap::new(),
             calls: 0,
+            scrolls: BTreeMap::new(),
+            inline: BTreeMap::new(),
+            paint: None,
+            hit_calls: 0,
+            sheets: None,
+            pseudo_owners: None,
+            selections: BTreeMap::new(),
+            link_urls: BTreeMap::new(),
         }
     }
 
@@ -113,15 +108,19 @@ fn missing(method: &'static str, n: NodeId) -> HostError {
 }
 
 impl Host for ReplayHost {
-    fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError> {
+    fn styles(
+        &mut self,
+        node: NodeId,
+        pseudo: Pseudo,
+        group: StyleGroup,
+    ) -> Result<GroupStyle, HostError> {
         self.calls += 1;
-        if pseudo != Pseudo::None {
-            return Err(missing("styles", node));
-        }
-        self.styles
-            .get(&node.0)
-            .or(self.default_style.as_ref())
-            .cloned()
+        let row = if pseudo != Pseudo::None {
+            self.pseudo_style.as_ref()
+        } else {
+            self.styles.get(&node.0).or(self.default_style.as_ref())
+        };
+        row.map(|r| r.group(group))
             .ok_or_else(|| missing("styles", node))
     }
     fn border_box(&mut self, node: NodeId) -> Result<Rect, HostError> {
@@ -136,22 +135,88 @@ impl Host for ReplayHost {
             .or(fallback)
             .ok_or_else(|| missing("borderBox", node))
     }
-    fn client_rects(&mut self, node: NodeId, _: &mut Vec<Rect>) -> Result<(), HostError> {
-        Err(missing("clientRects", node))
+    fn client_rects(&mut self, node: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
+        self.calls += 1;
+        let r = self
+            .rects
+            .get(&node.0)
+            .ok_or_else(|| missing("clientRects", node))?;
+        out.extend_from_slice(r);
+        Ok(())
     }
-    fn text_rects(&mut self, text: NodeId, _: &mut Vec<Rect>) -> Result<(), HostError> {
-        Err(missing("textRects", text))
+    fn text_rects(&mut self, text: NodeId, out: &mut Vec<Rect>) -> Result<(), HostError> {
+        self.calls += 1;
+        let r = self
+            .rects
+            .get(&text.0)
+            .ok_or_else(|| missing("textRects", text))?;
+        out.extend_from_slice(r);
+        Ok(())
     }
     fn elements_from_point(
         &mut self,
-        _: f64,
-        _: f64,
-        _: &mut Vec<NodeId>,
+        x: f64,
+        y: f64,
+        out: &mut Vec<NodeId>,
     ) -> Result<(), HostError> {
-        Err(HostError::new("elementsFromPoint", "not recorded"))
+        self.calls += 1;
+        self.hit_calls += 1;
+        let paint = self
+            .paint
+            .as_ref()
+            .ok_or_else(|| HostError::new("elementsFromPoint", "not recorded"))?;
+        let inside = |r: &Rect| x >= r.x && x < r.right() && y >= r.y && y < r.bottom();
+        out.extend(
+            paint
+                .iter()
+                .filter(|(_, r)| inside(r))
+                .map(|(n, _)| NodeId(*n)),
+        );
+        Ok(())
     }
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError> {
-        Err(missing("scroll", node))
+        self.calls += 1;
+        self.scrolls
+            .get(&node.0)
+            .copied()
+            .ok_or_else(|| missing("scroll", node))
+    }
+    fn inline_style(
+        &mut self,
+        node: NodeId,
+        out: &mut Vec<InlineDeclaration>,
+    ) -> Result<(), HostError> {
+        self.calls += 1;
+        let d = self
+            .inline
+            .get(&node.0)
+            .ok_or_else(|| missing("inlineStyle", node))?;
+        out.extend_from_slice(d);
+        Ok(())
+    }
+    fn style_sheets(&mut self) -> Result<StyleSheets, HostError> {
+        self.calls += 1;
+        self.sheets
+            .clone()
+            .ok_or_else(|| HostError::new("styleSheets", "not recorded"))
+    }
+    fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError> {
+        self.calls += 1;
+        Ok(self.pseudo_owners.clone())
+    }
+    fn select_all(
+        &mut self,
+        selector: &str,
+        _scope: Option<NodeId>,
+        out: &mut Vec<NodeId>,
+    ) -> Result<(), HostError> {
+        self.calls += 1;
+        let rows = self
+            .selections
+            .get(selector)
+            .ok_or_else(|| HostError::new("selectAll", format!("no answer for {selector}")))?;
+        out.extend(rows.iter().map(|r| NodeId(*r)));
+        Ok(())
     }
     fn viewport(&mut self) -> Result<Viewport, HostError> {
         self.calls += 1;
@@ -164,22 +229,13 @@ impl Host for ReplayHost {
             .cloned()
             .ok_or_else(|| HostError::new("media", format!("no media state for row {}", node.0)))
     }
+    fn link_url(&mut self, node: NodeId) -> Result<String, HostError> {
+        self.calls += 1;
+        self.link_urls
+            .get(&node.0)
+            .cloned()
+            .ok_or_else(|| HostError::new("linkUrl", format!("no link url for row {}", node.0)))
+    }
 }
 
-/// A snapshot recorded by scripts/record-snapshot.mjs: the collector's tables, its string
-/// table and the eager host answers.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Recorded {
-    pub strings: Vec<String>,
-    pub tables: glance_a11y::generated::snapshot_columns::Tables,
-    pub host: Recording,
-}
-
-/// Decodes a recording into its snapshot and a host that replays it.
-pub fn load(json: &str) -> (glance_a11y::snapshot::Snapshot, ReplayHost) {
-    let rec: Recorded = serde_json::from_str(json).unwrap();
-    let strings = glance_a11y::snapshot::StringTable::from_strings(&rec.strings).unwrap();
-    let snap = glance_a11y::snapshot::Snapshot::from_parts(rec.tables, strings).unwrap();
-    (snap, ReplayHost::from_recording(&rec.host))
-}
+pub use super::recorded::{Recorded, load};

@@ -165,12 +165,30 @@ fn td_headers_attr_cases() {
     let not_th = json!({"messageKey": "cell-header-not-th"});
     assert_eq!(
         key(vec![vec![tid, D], vec![to_t, me]]),
-        ("failed".into(), not_th, 1)
+        ("failed".into(), not_th.clone(), 1)
     );
     let own = json!({"messageKey": "header-refs-self"});
     assert_eq!(key(vec![vec![me]]), ("failed".into(), own, 1));
     let (r, _, related) = key(vec![vec![H], vec![blank]]);
     assert_eq!((r.as_str(), related), ("cantTell", 1));
+    // A header is a cell whose role is columnheader or rowheader, whatever its tag (ACT a25f45
+    // passed 3; black-box probes): `<td role=columnheader>` is one, `<th role=cell>` is not.
+    let col: Cell<'static> = ("td", &[("id", "h"), ("role", "columnheader")], "h");
+    assert_eq!(key(vec![vec![col], vec![to_h]]).0, "passed");
+    let th_cell: Cell<'static> = ("th", &[("id", "h"), ("role", "cell")], "h");
+    assert_eq!(key(vec![vec![th_cell], vec![to_h]]).1, not_th);
+    // Only tables whose role is table, grid or treegrid (ACT a25f45 inapplicable 6).
+    for (role, want) in [
+        ("heading", "inapplicable"),
+        ("region", "inapplicable"),
+        ("grid", "failed"),
+        ("foo", "failed"),
+    ] {
+        let (r, _) = check_page("td-headers-attr", |b, body, _| {
+            table(b, body, &[("role", role)], &[vec![me]]);
+        });
+        assert_eq!(r, want, "role={role}");
+    }
 }
 
 #[test]
