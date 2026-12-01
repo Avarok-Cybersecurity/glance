@@ -11,8 +11,10 @@ use crate::facts::cache::memo;
 use crate::host::{
     Host, HostError, InlineDeclaration, MediaState, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
 };
+pub use crate::page_style::Style;
+use crate::page_style::StyleCache;
 use crate::snapshot::{NodeId, Snapshot};
-use crate::style::StyleRow;
+use crate::style::{GroupStyle, StyleGroup};
 
 type Slots<T> = Vec<OnceCell<T>>;
 
@@ -24,7 +26,7 @@ fn slots<T>(n: usize) -> Slots<T> {
 pub struct Page<'a> {
     snap: &'a Snapshot,
     host: RefCell<&'a mut dyn Host>,
-    styles: [Slots<Box<StyleRow>>; 3],
+    styles: StyleCache,
     pseudo_contents: [Slots<Box<str>>; 2],
     border_boxes: Slots<Rect>,
     client_rects: Slots<Box<[Rect]>>,
@@ -46,7 +48,7 @@ impl<'a> Page<'a> {
         Self {
             snap,
             host: RefCell::new(host),
-            styles: [slots(n), slots(n), slots(n)],
+            styles: StyleCache::new(n),
             pseudo_contents: [slots(n), slots(n)],
             border_boxes: slots(n),
             client_rects: slots(n),
@@ -111,13 +113,20 @@ impl<'a> Page<'a> {
         &self.facts
     }
 
-    /// Computed style of an element (or its pseudo-element).
-    pub fn style(&self, n: NodeId, pseudo: Pseudo) -> Result<&StyleRow, HostError> {
-        let cell = &self.styles[pseudo.code() as usize][n.idx()];
-        memo(cell, || {
-            self.host.borrow_mut().styles(n, pseudo).map(Box::new)
+    /// Computed style of an element (or its pseudo-element), read one group at a time.
+    pub fn style(&self, n: NodeId, pseudo: Pseudo) -> Style<'_, 'a> {
+        Style::new(self, n, pseudo)
+    }
+
+    pub(crate) fn style_group(
+        &self,
+        n: NodeId,
+        pseudo: Pseudo,
+        group: StyleGroup,
+    ) -> Result<&GroupStyle, HostError> {
+        self.styles.get(n, pseudo, group, || {
+            self.host.borrow_mut().styles(n, pseudo, group)
         })
-        .map(|b| &**b)
     }
 
     /// The element's `::before` / `::after` generates content: its computed `content` is

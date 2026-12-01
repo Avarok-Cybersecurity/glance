@@ -61,15 +61,15 @@ pub fn shown(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<Shown, Chec
     let mut lines = Vec::new();
     if subject == Subject::Text {
         let own = page.border_box(n)?;
-        let s = page.style(n, Pseudo::None)?;
+        let s = page.style(n, Pseudo::None);
         // A scroll container's own text is judged in view: only what its box shows takes part,
         // the rest left out (x-own-scroll-area).
         let scrolls = is_scroller(page, n)?;
         // Painting is cut by `clip` as well as `hidden`, though `clip` hides nothing from the
         // rule's applicability (x-clip-tiny-clip, x-clip-tiny-hidden-clip).
         let cuts = |o: Overflow| matches!(o, Overflow::Hidden | Overflow::Clip);
-        let clip_x = scrolls || cuts(s.overflow_x);
-        let clip_y = scrolls || cuts(s.overflow_y);
+        let clip_x = scrolls || cuts(s.overflow_x()?);
+        let clip_y = scrolls || cuts(s.overflow_y()?);
         for r in visible_parts(page, n)? {
             let (mut x0, mut y0, mut x1, mut y1) = (r.x, r.y, r.right(), r.bottom());
             if clip_x {

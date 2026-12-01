@@ -22,7 +22,7 @@ const CONTROL_TEXT: [&str; 4] = ["select", "option", "optgroup", "textarea"];
 /// The nearest flattened ancestor of `n` that is not inline-level (nor `display: contents`).
 fn block_container(page: &Page<'_>, n: NodeId) -> Result<Option<NodeId>, HostError> {
     for a in page.snapshot().ancestors(n) {
-        let d = page.style(a, Pseudo::None)?.display;
+        let d = page.style(a, Pseudo::None).display()?;
         if !inline_level(d) && d != Display::Contents {
             return Ok(Some(a));
         }
@@ -80,7 +80,7 @@ impl InlineException {
         n: NodeId,
         candidates: &BTreeMap<NodeId, u32>,
     ) -> Result<bool, HostError> {
-        if !inline_level(page.style(n, Pseudo::None)?.display) {
+        if !inline_level(page.style(n, Pseudo::None).display()?) {
             return Ok(false);
         }
         let Some(block) = block_container(page, n)? else {

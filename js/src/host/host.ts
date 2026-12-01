@@ -1,17 +1,22 @@
 // The JS side of the core's Host trait (crates/glance-a11y/src/host.rs). The wasm bindings call
 // these methods by name; each reads the live page for one row of the snapshot.
-import { STYLE_PROPERTIES } from '../generated/styles.js';
+import { STYLE_GROUPS } from '../generated/styles.js';
 
 /** Separator between style values; must match crates/glance-wasm/src/convert.rs. */
 export const STYLE_SEPARATOR = '\u001f';
 const PSEUDO: readonly (string | null)[] = [null, '::before', '::after'];
 
 export class PageHost {
+  /** Per row and pseudo, the live computed style, fetched once: the core reads it a group at a time. */
+  private readonly computed: (CSSStyleDeclaration | undefined)[];
+
   constructor(
     private readonly win: Window,
     private readonly nodes: readonly Node[],
     private readonly rows: WeakMap<Node, number>,
-  ) {}
+  ) {
+    this.computed = new Array<CSSStyleDeclaration | undefined>(nodes.length * PSEUDO.length);
+  }
 
   private element(row: number): Element {
     const n = this.nodes[row];
@@ -21,17 +26,29 @@ export class PageHost {
     return n as Element;
   }
 
-  styles(row: number, pseudo: number): string {
+  private style(row: number, pseudo: number): CSSStyleDeclaration {
     const p = PSEUDO[pseudo];
     if (p === undefined) throw new Error(`glance host: unknown pseudo ${pseudo}`);
-    const cs = this.win.getComputedStyle(this.element(row), p);
-    return STYLE_PROPERTIES.map((name) => cs.getPropertyValue(name)).join(STYLE_SEPARATOR);
+    const key = row * PSEUDO.length + pseudo;
+    let cs = this.computed[key];
+    if (cs === undefined) {
+      cs = this.win.getComputedStyle(this.element(row), p);
+      this.computed[key] = cs;
+    }
+    return cs;
+  }
+
+  /** One group of properties (schema/styles.json groups), values joined in the group's order. */
+  styles(row: number, pseudo: number, group: number): string {
+    const names = STYLE_GROUPS[group];
+    if (names === undefined) throw new Error(`glance host: unknown style group ${group}`);
+    const cs = this.style(row, pseudo);
+    return names.map((name) => cs.getPropertyValue(name)).join(STYLE_SEPARATOR);
   }
 
   pseudoContent(row: number, pseudo: number): string {
-    const p = PSEUDO[pseudo];
-    if (p === undefined || p === null) throw new Error(`glance host: not a pseudo-element ${pseudo}`);
-    return this.win.getComputedStyle(this.element(row), p).getPropertyValue('content');
+    if (PSEUDO[pseudo] === null) throw new Error(`glance host: not a pseudo-element ${pseudo}`);
+    return this.style(row, pseudo).getPropertyValue('content');
   }
 
   borderBox(row: number): number[] {

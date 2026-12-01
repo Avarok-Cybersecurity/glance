@@ -135,10 +135,10 @@ pub fn evaluate(
     } else {
         "shortTextContent"
     });
-    let style = page.style(n, Pseudo::None)?;
-    let font_size = px(&style.font_size)
+    let style = page.style(n, Pseudo::None);
+    let font_size = px(style.font_size()?)
         .ok_or_else(|| CheckError::new("Error", "computed font-size is not in px"))?;
-    let weight = style.font_weight;
+    let weight = style.font_weight()?;
     let large = is_large_text(font_size, weight, &opts.text);
     let expect = if large { opts.large } else { opts.normal };
     let sizes = Sizes {
@@ -146,7 +146,7 @@ pub fn evaluate(
         font_weight: font_weight_label(weight, opts.text.bold_value),
         expected: expect.expected,
     };
-    let shadow_list = parse_text_shadows(&style.text_shadow)
+    let shadow_list = parse_text_shadows(style.text_shadow()?)
         .map_err(|e| CheckError::new("Error", alloc::format!("text-shadow: {e:?}")))?;
     // Shadows are measured against the whole-px font size: at 18.72px every probed blur
     // matches the 18px curve exactly (rules-visual-color-contrast-2.md § Text shadows).

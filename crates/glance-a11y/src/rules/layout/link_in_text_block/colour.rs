@@ -35,16 +35,16 @@ fn colour(v: &str) -> Result<Rgba, CheckError> {
 fn backdrop(page: &Page<'_>, n: NodeId) -> Result<Backdrop, CheckError> {
     let mut layers: Vec<Rgba> = Vec::new();
     for e in core::iter::once(n).chain(page.snapshot().ancestors(n)) {
-        let s = page.style(e, Pseudo::None)?;
-        if s.background_image != "none" {
-            let key = if s.background_image.contains("gradient(") {
+        let s = page.style(e, Pseudo::None);
+        if s.background_image()? != "none" {
+            let key = if s.background_image()?.contains("gradient(") {
                 "bgGradient"
             } else {
                 "bgImage"
             };
             return Ok(Backdrop::Unknown(key));
         }
-        let c = colour(&s.background_color)?;
+        let c = colour(s.background_color()?)?;
         if !c.is_transparent() {
             layers.push(c);
         }
@@ -114,8 +114,8 @@ pub(super) fn colour_check(
         data: Value::Null,
         related: alloc::vec![block],
     };
-    let fg = colour(&page.style(n, Pseudo::None)?.color)?.over(link_bg);
-    let parent_fg = colour(&page.style(block, Pseudo::None)?.color)?.over(block_bg);
+    let fg = colour(page.style(n, Pseudo::None).color()?)?.over(link_bg);
+    let parent_fg = colour(page.style(block, Pseudo::None).color()?)?.over(block_bg);
     let fg_pair = ("nodeColor", fg, "parentColor", parent_fg);
     if fg.to_hex() != parent_fg.to_hex() {
         let ratio = contrast_ratio(fg, parent_fg);

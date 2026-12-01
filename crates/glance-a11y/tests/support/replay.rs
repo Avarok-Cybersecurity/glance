@@ -7,7 +7,7 @@ use glance_a11y::host::{
     Host, HostError, InlineDeclaration, MediaState, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
 };
 use glance_a11y::snapshot::NodeId;
-use glance_a11y::style::{STYLE_PROPERTIES, StyleRow};
+use glance_a11y::style::{GroupStyle, STYLE_PROPERTIES, StyleGroup, StyleRow};
 use serde::Deserialize;
 
 pub use super::style::{rect, style};
@@ -105,18 +105,19 @@ fn missing(method: &'static str, n: NodeId) -> HostError {
 }
 
 impl Host for ReplayHost {
-    fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError> {
+    fn styles(
+        &mut self,
+        node: NodeId,
+        pseudo: Pseudo,
+        group: StyleGroup,
+    ) -> Result<GroupStyle, HostError> {
         self.calls += 1;
-        if pseudo != Pseudo::None {
-            return self
-                .pseudo_style
-                .clone()
-                .ok_or_else(|| missing("styles", node));
-        }
-        self.styles
-            .get(&node.0)
-            .or(self.default_style.as_ref())
-            .cloned()
+        let row = if pseudo != Pseudo::None {
+            self.pseudo_style.as_ref()
+        } else {
+            self.styles.get(&node.0).or(self.default_style.as_ref())
+        };
+        row.map(|r| r.group(group))
             .ok_or_else(|| missing("styles", node))
     }
     fn border_box(&mut self, node: NodeId) -> Result<Rect, HostError> {

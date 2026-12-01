@@ -13,7 +13,7 @@ use glance_a11y::host::{
     Host, HostError, InlineDeclaration, MediaState, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
 };
 use glance_a11y::snapshot::{NodeId, Snapshot};
-use glance_a11y::style::StyleRow;
+use glance_a11y::style::{GroupStyle, StyleGroup};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -21,7 +21,7 @@ extern "C" {
     /// The JS host: an object whose methods read the live page (js/src/host/host.ts).
     pub type JsHost;
     #[wasm_bindgen(method, catch)]
-    fn styles(this: &JsHost, node: u32, pseudo: u8) -> Result<String, JsValue>;
+    fn styles(this: &JsHost, node: u32, pseudo: u8, group: u8) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = borderBox)]
     fn border_box(this: &JsHost, node: u32) -> Result<Vec<f64>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = clientRects)]
@@ -55,12 +55,17 @@ fn js_err(method: &'static str) -> impl Fn(JsValue) -> HostError {
 pub(crate) struct WasmHost<'a>(pub(crate) &'a JsHost);
 
 impl Host for WasmHost<'_> {
-    fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError> {
+    fn styles(
+        &mut self,
+        node: NodeId,
+        pseudo: Pseudo,
+        group: StyleGroup,
+    ) -> Result<GroupStyle, HostError> {
         let joined = self
             .0
-            .styles(node.0, pseudo.code())
+            .styles(node.0, pseudo.code(), group.code())
             .map_err(js_err("styles"))?;
-        convert::style_row(&joined)
+        convert::style_group(group, &joined)
     }
     fn border_box(&mut self, node: NodeId) -> Result<Rect, HostError> {
         let v = self.0.border_box(node.0).map_err(js_err("borderBox"))?;

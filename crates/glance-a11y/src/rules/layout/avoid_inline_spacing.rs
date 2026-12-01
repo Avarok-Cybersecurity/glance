@@ -19,10 +19,9 @@ use crate::facts::at::is_hidden_for_at;
 use crate::facts::text_boxes::descendants;
 use crate::facts::text_boxes::{is_box_reachable, is_multi_line, rendered_text_nodes};
 use crate::facts::visibility::is_visible_on_screen;
-use crate::host::Pseudo;
-use crate::page::Page;
+use crate::host::{HostError, Pseudo};
+use crate::page::{Page, Style};
 use crate::snapshot::NodeId;
-use crate::style::StyleRow;
 
 fn applies(page: &Page<'_>, n: NodeId) -> Result<bool, CheckError> {
     let snap = page.snapshot();
@@ -93,13 +92,13 @@ fn px(v: &str) -> Option<f64> {
     v.trim().strip_suffix("px")?.parse().ok()
 }
 
-fn computed<'s>(s: &'s StyleRow, property: &str) -> Option<&'s String> {
-    match property {
-        "letter-spacing" => Some(&s.letter_spacing),
-        "word-spacing" => Some(&s.word_spacing),
-        "line-height" => Some(&s.line_height),
+fn computed<'p>(s: Style<'p, '_>, property: &str) -> Result<Option<&'p String>, HostError> {
+    Ok(match property {
+        "letter-spacing" => Some(s.letter_spacing()?),
+        "word-spacing" => Some(s.word_spacing()?),
+        "line-height" => Some(s.line_height()?),
         _ => None,
-    }
+    })
 }
 
 fn spacing(
@@ -127,7 +126,7 @@ fn spacing(
     ) {
         return Ok(CheckOutcome::with_data(Tri::True, data(json!(keyword), o)));
     }
-    let raw = computed(page.style(n, Pseudo::None)?, property)
+    let raw = computed(page.style(n, Pseudo::None), property)?
         .ok_or_else(|| CheckError::bad_options(check, "`cssProperty` is not a spacing property"))?;
     // With no computed style (media fallback content) the spacing cannot be told (observed).
     if raw.is_empty() {
@@ -143,11 +142,11 @@ fn spacing(
             None => return Ok(CheckOutcome::bare(Tri::True)),
         }
     };
-    let style = page.style(subject, Pseudo::None)?;
+    let style = page.style(subject, Pseudo::None);
     let value = if raw.trim() == "normal" {
         o.normal
     } else {
-        let font = px(&style.font_size)
+        let font = px(style.font_size()?)
             .ok_or_else(|| CheckError::new("Error", "computed font-size is not in px"))?;
         let v = px(raw).ok_or_else(|| CheckError::new("Error", "computed spacing is not in px"))?;
         v / font
@@ -195,7 +194,7 @@ fn inheritors(
         if !snap.is_element(d) || !has_own_text(page, d) {
             continue;
         }
-        if computed(page.style(d, Pseudo::None)?, property).map(String::as_str) == Some(value) {
+        if computed(page.style(d, Pseudo::None), property)?.map(String::as_str) == Some(value) {
             out.push(d);
         }
     }

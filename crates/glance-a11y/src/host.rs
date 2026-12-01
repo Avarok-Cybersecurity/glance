@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crate::snapshot::NodeId;
-use crate::style::StyleRow;
+use crate::style::{GroupStyle, StyleGroup};
 
 /// Which box `styles` reads: the element itself or one of its generated pseudo-elements.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -124,8 +124,14 @@ impl fmt::Display for HostError {
 /// Lazy page facts. Each method is answered from the live page (wasm) or a recording (tests).
 /// Rule agents extend this trait with one method per new fact, documented here.
 pub trait Host {
-    /// Computed style of `node` (an element) or its pseudo-element, for schema/styles.json.
-    fn styles(&mut self, node: NodeId, pseudo: Pseudo) -> Result<StyleRow, HostError>;
+    /// One group of the computed style of `node` (an element) or its pseudo-element: the
+    /// group's properties in schema/styles.json.
+    fn styles(
+        &mut self,
+        node: NodeId,
+        pseudo: Pseudo,
+        group: StyleGroup,
+    ) -> Result<GroupStyle, HostError>;
     /// `getBoundingClientRect()` of an element.
     fn border_box(&mut self, node: NodeId) -> Result<Rect, HostError>;
     /// `getClientRects()` of an element (one rect per fragment), appended to `out`.

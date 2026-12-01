@@ -3,6 +3,7 @@
 
 use core::fmt;
 
+pub use crate::generated::style_groups::*;
 pub use crate::generated::style_keywords::*;
 pub use crate::generated::style_row::*;
 
