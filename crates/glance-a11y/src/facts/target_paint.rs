@@ -5,6 +5,7 @@
 use alloc::vec::Vec;
 
 use super::cache::memo;
+use super::target_covers::non_target_covers;
 use super::target_pairs::ignore_each_other;
 use super::targets::{TargetIndex, targets};
 use crate::geometry::{all_free_pieces, bounds, centre, contains, free_pieces, intersection};
@@ -98,7 +99,6 @@ fn compute(page: &Page<'_>, idx: &TargetIndex, i: u32) -> Result<Uncovered, Host
     }
     let rects: Vec<Rect> = above.iter().map(|&j| idx.items[j as usize].rect).collect();
     let pieces = free_pieces(&me.rect, &rects);
-    let neighbour_centre = bounds(&pieces).map(|r| centre(&r));
     let lines: Vec<Rect> = if page.style(me.node, Pseudo::None).display()? == Display::Inline {
         let all = page.client_rects(me.node)?.iter();
         all.filter(|r| r.width > 0.0 && r.height > 0.0)
@@ -107,12 +107,25 @@ fn compute(page: &Page<'_>, idx: &TargetIndex, i: u32) -> Result<Uncovered, Host
     } else {
         alloc::vec![me.rect]
     };
+    // The offset check splits around everything painted over the target, targets or not, in
+    // document order (observed: p14 cases 110 to 113); the size check around targets only.
+    let mut painted: Vec<(NodeId, Rect)> = above
+        .iter()
+        .map(|&j| (idx.items[j as usize].node, idx.items[j as usize].rect))
+        .collect();
+    painted.extend(non_target_covers(page, idx, i)?);
+    painted.sort_unstable_by_key(|&(n, _)| n);
+    let painted: Vec<Rect> = painted.into_iter().map(|(_, r)| r).collect();
+    let neighbour_centre = bounds(&free_pieces(&me.rect, &painted)).map(|r| centre(&r));
     let offset_centres = lines
         .iter()
-        .flat_map(|l| all_free_pieces(l, &rects))
+        .flat_map(|l| all_free_pieces(l, &painted))
         .map(|r| centre(&r))
         .collect();
-    let edge_pieces = lines.iter().flat_map(|l| free_pieces(l, &rects)).collect();
+    let edge_pieces = lines
+        .iter()
+        .flat_map(|l| free_pieces(l, &painted))
+        .collect();
     let (x, y) = centre(&me.rect);
     let stack = page.elements_from_point(x, y)?;
     let mut covered_by = Vec::new();
