@@ -9,14 +9,15 @@
 //! are rounded to one decimal first (observed). `closestOffset` is the smallest, capped at
 //! `minOffset` and floored at 0. Fails with every neighbour closer than `minOffset` related, in
 //! document order; cannot tell (`nonTabbableNeighbor`) when all of those are outside the tab
-//! order. A wholly hidden target, or one of zero width or height, passes.
+//! order. A wholly hidden target, or one of zero width or height, passes. A target ten times
+//! `minOffset` both ways passes first, with `{messageKey: large, minOffset}` (size.rs `large`).
 
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 use serde_json::{Value, json};
 
 use super::round1;
-use super::size::number;
+use super::size::{large, large_data, number};
 use crate::engine::rule::{CheckError, CheckOptions, CheckOutcome, Tri};
 use crate::facts::target_paint::uncovered;
 use crate::facts::target_pairs::ignore_each_other;
@@ -93,15 +94,21 @@ pub(super) fn target_offset(
     n: NodeId,
     o: &CheckOptions,
 ) -> Result<CheckOutcome, CheckError> {
-    if page.fast() {
-        return super::fast::target_offset(page, n, o);
-    }
     let min_opt = number("target-offset", o, "minOffset")?;
     let min = min_opt.unwrap_or(f64::NAN);
     let idx = targets(page)?;
     let i = idx
         .item(n)
         .ok_or_else(|| CheckError::new("Error", "target-offset: not a target"))?;
+    if large(&idx.items[i as usize].rect, min_opt) {
+        return Ok(CheckOutcome::with_data(
+            Tri::True,
+            large_data("minOffset", min_opt),
+        ));
+    }
+    if page.fast() {
+        return super::fast::target_offset(page, n, o);
+    }
     let u = uncovered(page, i)?;
     let me = &idx.items[i as usize].rect;
     let pass = || {
