@@ -119,7 +119,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `input-image-alt` | critical | yes | **same** | differential suite: every case agrees; ACT 59796f: departures in COMPAT-ACT.md |
 | `label-content-name-mismatch` | serious | yes | **same** | differential suite: every case agrees; ACT 2ee8b8: departures in COMPAT-ACT.md |
 | `label` | critical | yes | **same** | differential suite: every case agrees; ACT e086e5: departures in COMPAT-ACT.md |
-| `link-in-text-block` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
+| `link-in-text-block` | serious | yes | **differs** | differential suite: every case agrees; real pages: 967 nodes on whatwg-parsing, wiki-ww2 (conformance/real-pages/known.json, see COMPAT-REAL-PAGES.md); no ACT rule |
 | `link-name` | serious | yes | **same** | differential suite: every case agrees; ACT c487ae: departures in COMPAT-ACT.md |
 | `list` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `listitem` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
@@ -137,7 +137,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `summary-name` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
 | `svg-img-alt` | serious | yes | **same** | differential suite: every case agrees; ACT 7d6734: departures in COMPAT-ACT.md |
 | `table-fake-caption` | serious | no | **same** | differential suite: every case agrees; no ACT rule |
-| `target-size` | serious | no | **same** | differential suite: every case agrees; no ACT rule |
+| `target-size` | serious | no | **differs** | differential suite: every case agrees; real pages: 13 nodes on mdn-elements, wiki-ww2 (conformance/real-pages/known.json, see COMPAT-REAL-PAGES.md); no ACT rule |
 | `td-has-header` | critical | no | **same** | differential suite: every case agrees; no ACT rule |
 | `td-headers-attr` | serious | yes | **same** | differential suite: every case agrees; ACT a25f45: departures in COMPAT-ACT.md |
 | `th-has-data-cells` | serious | yes | **same** | differential suite: every case agrees; ACT d0f69e: departures in COMPAT-ACT.md |
@@ -205,6 +205,15 @@ Each probe was a page run through `conformance/differential/run.mjs`. `#pass18` 
 until inline targets measured from their line boxes (case 93). Every own case agrees
 (conformance/cases/target-size/, plus seven generated pages of 280 random button layouts that
 agree apart from related-node order).
+
+### target-size on the recorded pages
+
+See [COMPAT-REAL-PAGES.md](COMPAT-REAL-PAGES.md).
+
+## Known differences: link-in-text-block
+
+No differential case differs; the differences on the recorded pages are in
+[COMPAT-REAL-PAGES.md](COMPAT-REAL-PAGES.md).
 
 ## ElementInternals and custom elements
 

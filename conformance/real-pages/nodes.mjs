@@ -68,3 +68,44 @@ export function compareResults(reference, glance, rules) {
   const ids = [...new Set([...a.keys(), ...b.keys()])].filter((id) => rules === undefined || rules.has(id)).sort();
   return ids.map((id) => compareRule(id, a.get(id), b.get(id))).filter((x) => x !== undefined);
 }
+
+const messageKey = (node) => [...(node.any ?? []), ...(node.all ?? []), ...(node.none ?? [])].map((c) => c.data?.messageKey).find((k) => k !== undefined);
+const outcome = (xs) => (xs.length === 0 ? 'none' : xs.map(({ group, node }) => (group === 'passes' || messageKey(node) === undefined ? group : `${group} ${messageKey(node)}`)).join('+'));
+const checkIds = (xs) => xs.flatMap(({ node }) => [...(node.any ?? []), ...(node.all ?? []), ...(node.none ?? [])].map((c) => c.id)).join(',');
+
+/** What kind of difference one node shows: its two outcomes (group, plus the first message key
+ * of an undecided or failed node), else the checks each lists, else just its fields. */
+export function kindOf(a, b) {
+  const [oa, ob] = [outcome(a), outcome(b)];
+  if (oa !== ob) return `${oa} / ${ob}`;
+  const [ca, cb] = [checkIds(a), checkIds(b)];
+  return ca !== cb ? `${oa}, checks ${ca} / ${cb}` : `${oa}, node fields`;
+}
+
+/** Every differing node, tallied by rule and kind (kindOf); a rule whose only difference is a
+ * rule-level field counts once as `rule fields`. Sorted by rule, then kind. */
+export function kinds(reference, glance, rules) {
+  const a = index(reference);
+  const b = index(glance);
+  const counts = new Map();
+  const add = (rule, kind) => counts.set(`${rule}\u0000${kind}`, (counts.get(`${rule}\u0000${kind}`) ?? 0) + 1);
+  for (const id of new Set([...a.keys(), ...b.keys()])) {
+    if (rules !== undefined && !rules.has(id)) continue;
+    const [ra, rb] = [a.get(id), b.get(id)];
+    if (compareRule(id, ra, rb) === undefined) continue;
+    let nodes = 0;
+    for (const k of new Set([...(ra?.nodes.keys() ?? []), ...(rb?.nodes.keys() ?? [])])) {
+      const [x, y] = [ra?.nodes.get(k) ?? [], rb?.nodes.get(k) ?? []];
+      const same = outcome(x) === outcome(y) && x.every((n, i) => diff(n.node, y[i].node).length === 0);
+      if (!same) {
+        add(id, kindOf(x, y));
+        nodes++;
+      }
+    }
+    if (nodes === 0) add(id, 'rule fields');
+  }
+  return [...counts].map(([k, count]) => {
+    const [rule, kind] = k.split('\u0000');
+    return { rule, kind, count };
+  }).sort((x, y) => x.rule.localeCompare(y.rule) || x.kind.localeCompare(y.kind));
+}
