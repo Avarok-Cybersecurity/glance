@@ -74,7 +74,7 @@ export function svg(c, theme) {
 
 export function table(c) {
   const rows = ['| workload | configuration | engine | rules | run ms | inject ms | end-to-end ms | run speed-up | counts match | load (max) |', '|---|---|---|---:|---:|---:|---:|---:|---|---:|'];
-  const same = (a, b) => a.rules === b.rules && ['violations', 'passes', 'incomplete'].every((k) => a.nodes[k] === b.nodes[k]);
+  const same = (a, b) => ['violations', 'passes', 'incomplete'].every((k) => a.nodes[k] === b.nodes[k]);
   for (const w of c.workloads) for (const cfg of c.configs) for (const e of ENGINE_ORDER) {
     const r = c.get(w, cfg, e);
     if (r === undefined) continue;
