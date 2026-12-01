@@ -3,7 +3,9 @@
 //! Applies to the targets of facts::targets that assistive technology can reach.
 //! any: `target-size` (size.rs), `target-offset` (offset.rs). A node whose own `tabindex` is
 //! negative and that fails both checks is reported for review rather than as a violation.
+//! Fast mode skips the painting analysis (fast.rs).
 
+mod fast;
 mod offset;
 mod size;
 

@@ -1,4 +1,19 @@
 {
   "$comment": "Every trade fast mode (the `fast` run option) makes: an id, the rules it touches and what it gives up. The only list of trades: scripts/gen-fast.mjs renders it into docs/COMPAT-FAST.md, README.md and docs/spec/options-run.md, and conformance/fast/run.mjs fails a rule that differs between fast and exact mode unless a trade here lists it. A trade may only miss findings or report them as incomplete, never add a violation.",
-  "trades": []
+  "trades": [
+    {
+      "id": "target-size-no-paint",
+      "rules": [
+        "target-size"
+      ],
+      "gives": "No hit tests: a target is judged from stored boxes only where no other target could change the answer. A large target that overlaps no other target passes on size, and one with no target within `minOffset` of its box passes on spacing; every other target, including each one exact mode would fail, is incomplete."
+    },
+    {
+      "id": "link-in-text-block-no-colour",
+      "rules": [
+        "link-in-text-block"
+      ],
+      "gives": "The colour comparison (contrast with the surrounding text, backgrounds, overlap) is not computed: a link with a non-colour style cue passes as in exact mode, and every other link is incomplete, including each one exact mode would pass or fail on colour."
+    }
+  ]
 }

@@ -26,7 +26,7 @@ use crate::host::Rect;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
-fn data(key: Option<&str>, closest: f64, min: Option<f64>) -> Value {
+pub(super) fn offset_data(key: Option<&str>, closest: f64, min: Option<f64>) -> Value {
     let mut d = serde_json::Map::new();
     if let Some(k) = key {
         d.insert("messageKey".into(), json!(k));
@@ -93,6 +93,9 @@ pub(super) fn target_offset(
     n: NodeId,
     o: &CheckOptions,
 ) -> Result<CheckOutcome, CheckError> {
+    if page.fast() {
+        return super::fast::target_offset(page, n, o);
+    }
     let min_opt = number("target-offset", o, "minOffset")?;
     let min = min_opt.unwrap_or(f64::NAN);
     let idx = targets(page)?;
@@ -101,7 +104,12 @@ pub(super) fn target_offset(
         .ok_or_else(|| CheckError::new("Error", "target-offset: not a target"))?;
     let u = uncovered(page, i)?;
     let me = &idx.items[i as usize].rect;
-    let pass = || Ok(CheckOutcome::with_data(Tri::True, data(None, min, min_opt)));
+    let pass = || {
+        Ok(CheckOutcome::with_data(
+            Tri::True,
+            offset_data(None, min, min_opt),
+        ))
+    };
     let empty = me.width <= 0.0 || me.height <= 0.0;
     if empty || !u.covered_by.is_empty() || u.offset_centres.is_empty() {
         return pass();
@@ -116,12 +124,12 @@ pub(super) fn target_offset(
     if close.is_empty() {
         return Ok(CheckOutcome::with_data(
             Tri::True,
-            data(None, closest, min_opt),
+            offset_data(None, closest, min_opt),
         ));
     }
     let related: Vec<NodeId> = close.iter().map(|&j| idx.items[j as usize].node).collect();
     if close.iter().all(|&j| !idx.items[j as usize].tabbable) {
-        let d = data(Some("nonTabbableNeighbor"), closest, min_opt);
+        let d = offset_data(Some("nonTabbableNeighbor"), closest, min_opt);
         return Ok(CheckOutcome {
             result: Tri::Undefined,
             data: d,
@@ -130,7 +138,7 @@ pub(super) fn target_offset(
     }
     Ok(CheckOutcome {
         result: Tri::False,
-        data: data(None, closest, min_opt),
+        data: offset_data(None, closest, min_opt),
         related,
     })
 }

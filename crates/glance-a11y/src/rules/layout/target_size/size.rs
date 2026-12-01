@@ -28,11 +28,11 @@ pub(super) fn number(check: &str, o: &CheckOptions, key: &str) -> Result<Option<
     }
 }
 
-fn big_enough(r: &Rect, min: Option<f64>) -> bool {
+pub(super) fn big_enough(r: &Rect, min: Option<f64>) -> bool {
     min.is_none_or(|m| r.width >= m && r.height >= m)
 }
 
-fn data(key: Option<&str>, min: Option<f64>, r: &Rect) -> Value {
+pub(super) fn size_data(key: Option<&str>, min: Option<f64>, r: &Rect) -> Value {
     let mut d = serde_json::Map::new();
     if let Some(k) = key {
         d.insert("messageKey".into(), json!(k));
@@ -50,6 +50,9 @@ pub(super) fn target_size(
     n: NodeId,
     o: &CheckOptions,
 ) -> Result<CheckOutcome, CheckError> {
+    if page.fast() {
+        return super::fast::target_size(page, n, o);
+    }
     let min = number("target-size", o, "minSize")?;
     let idx = targets(page)?;
     let i = idx
@@ -78,13 +81,13 @@ pub(super) fn target_size(
     if !big_enough(&me.rect, min) {
         return Ok(CheckOutcome::with_data(
             Tri::False,
-            data(None, min, &me.rect),
+            size_data(None, min, &me.rect),
         ));
     }
     if big_enough(&free, min) {
         return Ok(CheckOutcome {
             result: Tri::True,
-            data: data(None, min, &free),
+            data: size_data(None, min, &free),
             related: nodes(&u.above),
         });
     }
@@ -95,14 +98,14 @@ pub(super) fn target_size(
     let tab_rects: Vec<Rect> = tab.iter().map(|&j| idx.items[j as usize].rect).collect();
     let tabbable_only = best_free_rect(&me.rect, &tab_rects, min);
     if !untab.is_empty() && tabbable_only.is_some_and(|r| big_enough(&r, min)) {
-        let d = data(Some("partiallyObscuredNonTabbable"), min, &free);
+        let d = size_data(Some("partiallyObscuredNonTabbable"), min, &free);
         return Ok(CheckOutcome {
             result: Tri::Undefined,
             data: d,
             related: nodes(&untab),
         });
     }
-    let d = data(Some("partiallyObscured"), min, &free);
+    let d = size_data(Some("partiallyObscured"), min, &free);
     Ok(CheckOutcome {
         result: Tri::False,
         data: d,
