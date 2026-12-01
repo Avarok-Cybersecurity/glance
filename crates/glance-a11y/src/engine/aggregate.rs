@@ -66,7 +66,12 @@ pub(crate) fn results(
             evaluated: None,
         };
         if let (true, None) = (sel.run.raw, &eval.failure) {
-            rule.evaluated = Some(eval.nodes.iter().map(|n| evaluated(&related, n)).collect());
+            rule.evaluated = Some(
+                eval.nodes
+                    .into_iter()
+                    .map(|n| evaluated(&related, n))
+                    .collect(),
+            );
             out.push(rule);
             continue;
         }
@@ -93,7 +98,7 @@ pub(crate) fn results(
             out.push(rule);
             continue;
         }
-        for node in eval.nodes {
+        for mut node in eval.nodes {
             let (outcome, listed) = classify(&node, sel.run.review_on_fail);
             let (bucket, group) = match outcome {
                 NodeResult::Passed => (&mut rule.passes, ResultGroup::Passes),
@@ -105,7 +110,7 @@ pub(crate) fn results(
             }
             let lists = listed.map(|ix| {
                 ix.into_iter()
-                    .map(|i| check_out(&related, &node.checks[i], impact))
+                    .map(|i| check_out(&related, &mut node.checks[i], impact))
                     .collect::<Vec<_>>()
             });
             let any_listed = lists.iter().any(|l| !l.is_empty());
@@ -123,10 +128,10 @@ pub(crate) fn results(
     RunOutput { rules: out }
 }
 
-fn evaluated(related: &Related<'_, '_>, n: &NodeEval) -> EvaluatedOut {
+fn evaluated(related: &Related<'_, '_>, n: NodeEval) -> EvaluatedOut {
     let checks = n
         .checks
-        .iter()
+        .into_iter()
         .map(|c| EvaluatedCheckOut {
             id: c.id,
             group: c.group,
@@ -135,7 +140,7 @@ fn evaluated(related: &Related<'_, '_>, n: &NodeEval) -> EvaluatedOut {
                 Tri::False => Some(false),
                 Tri::Undefined => None,
             },
-            data: c.outcome.data.clone(),
+            data: c.outcome.data,
             related: c.outcome.related.iter().map(|&r| related.get(r)).collect(),
         })
         .collect();
@@ -145,12 +150,13 @@ fn evaluated(related: &Related<'_, '_>, n: &NodeEval) -> EvaluatedOut {
     }
 }
 
-fn check_out(memo: &Related<'_, '_>, c: &CheckEval, impact: Impact) -> CheckOut {
+/// The listed check, its data moved out of the evaluation (each check is listed once).
+fn check_out(memo: &Related<'_, '_>, c: &mut CheckEval, impact: Impact) -> CheckOut {
     let related = c.outcome.related.iter().map(|&r| memo.get(r)).collect();
     CheckOut {
         id: c.id,
         impact,
-        data: c.outcome.data.clone(),
+        data: core::mem::take(&mut c.outcome.data),
         related,
     }
 }
