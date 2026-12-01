@@ -17,8 +17,16 @@ fn snapshot(bytes: &[u8]) -> Result<Snapshot, JsError> {
 /// Outcomes, listings, impacts and `resultTypes` for nodes evaluated outside the core
 /// (glance_a11y::engine::external).
 #[wasm_bindgen]
-pub fn aggregate(request: &str) -> Result<String, JsError> {
-    glance_a11y::engine::external::aggregate_json(request).map_err(|e| JsError::new(&e.message))
+pub fn aggregate(request: &[u32], result_types: &str) -> Result<String, JsError> {
+    glance_a11y::engine::external::aggregate_packed_json(request, result_types)
+        .map_err(|e| JsError::new(&e.message))
+}
+
+/// The aggregation request's check codes, as JSON: code `i` is entry `i`.
+#[wasm_bindgen(js_name = aggregateCodes)]
+pub fn aggregate_codes() -> Result<String, JsError> {
+    serde_json::to_string(&glance_a11y::engine::external::check_codes())
+        .map_err(|e| JsError::new(&e.to_string()))
 }
 
 /// `target`, `ancestry` and `xpath` of `rows` (glance_a11y::select::paths_json).

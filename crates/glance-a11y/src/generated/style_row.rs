@@ -6,7 +6,7 @@ use super::style_keywords::*;
 use crate::style::{StyleParseError, parse_number};
 
 /// The properties of a StyleRow, in transfer order.
-pub const STYLE_PROPERTIES: [&str; 24] = [
+pub const STYLE_PROPERTIES: [&str; 36] = [
     "display",
     "visibility",
     "opacity",
@@ -21,7 +21,19 @@ pub const STYLE_PROPERTIES: [&str; 24] = [
     "background-image",
     "font-size",
     "font-weight",
+    "letter-spacing",
+    "word-spacing",
+    "line-height",
+    "text-decoration-line",
+    "border-top-width",
+    "border-bottom-width",
+    "border-top-color",
+    "border-bottom-color",
+    "outline-style",
+    "outline-width",
+    "outline-color",
     "font-style",
+    "font-family",
     "text-shadow",
     "-webkit-text-stroke-width",
     "-webkit-text-stroke-color",
@@ -64,8 +76,32 @@ pub struct StyleRow {
     pub font_size: String,
     /// computed `font-weight`
     pub font_weight: f64,
+    /// computed `letter-spacing`
+    pub letter_spacing: String,
+    /// computed `word-spacing`
+    pub word_spacing: String,
+    /// computed `line-height`
+    pub line_height: String,
+    /// computed `text-decoration-line`
+    pub text_decoration_line: String,
+    /// computed `border-top-width`
+    pub border_top_width: String,
+    /// computed `border-bottom-width`
+    pub border_bottom_width: String,
+    /// computed `border-top-color`
+    pub border_top_color: String,
+    /// computed `border-bottom-color`
+    pub border_bottom_color: String,
+    /// computed `outline-style`
+    pub outline_style: String,
+    /// computed `outline-width`
+    pub outline_width: String,
+    /// computed `outline-color`
+    pub outline_color: String,
     /// computed `font-style`
     pub font_style: FontStyle,
+    /// computed `font-family`
+    pub font_family: String,
     /// computed `text-shadow`
     pub text_shadow: String,
     /// computed `-webkit-text-stroke-width`
@@ -112,16 +148,28 @@ impl StyleRow {
             background_image: String::from(values[11]),
             font_size: String::from(values[12]),
             font_weight: parse_number("font-weight", values[13])?,
-            font_style: FontStyle::parse("font-style", values[14])?,
-            text_shadow: String::from(values[15]),
-            text_stroke_width: String::from(values[16]),
-            text_stroke_color: String::from(values[17]),
-            z_index: String::from(values[18]),
-            float: Float::parse("float", values[19])?,
-            pointer_events: PointerEvents::parse("pointer-events", values[20])?,
-            content: String::from(values[21]),
-            width: String::from(values[22]),
-            height: String::from(values[23]),
+            letter_spacing: String::from(values[14]),
+            word_spacing: String::from(values[15]),
+            line_height: String::from(values[16]),
+            text_decoration_line: String::from(values[17]),
+            border_top_width: String::from(values[18]),
+            border_bottom_width: String::from(values[19]),
+            border_top_color: String::from(values[20]),
+            border_bottom_color: String::from(values[21]),
+            outline_style: String::from(values[22]),
+            outline_width: String::from(values[23]),
+            outline_color: String::from(values[24]),
+            font_style: FontStyle::parse("font-style", values[25])?,
+            font_family: String::from(values[26]),
+            text_shadow: String::from(values[27]),
+            text_stroke_width: String::from(values[28]),
+            text_stroke_color: String::from(values[29]),
+            z_index: String::from(values[30]),
+            float: Float::parse("float", values[31])?,
+            pointer_events: PointerEvents::parse("pointer-events", values[32])?,
+            content: String::from(values[33]),
+            width: String::from(values[34]),
+            height: String::from(values[35]),
         })
     }
 
@@ -143,7 +191,19 @@ impl StyleRow {
             background_image: String::new(),
             font_size: String::new(),
             font_weight: f64::NAN,
+            letter_spacing: String::new(),
+            word_spacing: String::new(),
+            line_height: String::new(),
+            text_decoration_line: String::new(),
+            border_top_width: String::new(),
+            border_bottom_width: String::new(),
+            border_top_color: String::new(),
+            border_bottom_color: String::new(),
+            outline_style: String::new(),
+            outline_width: String::new(),
+            outline_color: String::new(),
             font_style: FontStyle::Uncomputed,
+            font_family: String::new(),
             text_shadow: String::new(),
             text_stroke_width: String::new(),
             text_stroke_color: String::new(),

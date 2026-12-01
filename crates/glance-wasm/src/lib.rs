@@ -9,7 +9,9 @@ mod convert;
 mod standards;
 
 use glance_a11y::RunOptions;
-use glance_a11y::host::{Host, HostError, MediaState, Pseudo, Rect, ScrollBox, Viewport};
+use glance_a11y::host::{
+    Host, HostError, InlineDeclaration, MediaState, Pseudo, Rect, ScrollBox, StyleSheets, Viewport,
+};
 use glance_a11y::snapshot::{NodeId, Snapshot};
 use glance_a11y::style::StyleRow;
 use wasm_bindgen::prelude::*;
@@ -32,8 +34,16 @@ extern "C" {
     fn scroll(this: &JsHost, node: u32) -> Result<Vec<f64>, JsValue>;
     #[wasm_bindgen(method, catch)]
     fn media(this: &JsHost, node: u32) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = linkUrl)]
+    fn link_url(this: &JsHost, node: u32) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch)]
     fn viewport(this: &JsHost) -> Result<Vec<f64>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = inlineStyle)]
+    fn inline_style(this: &JsHost, node: u32) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = styleSheets)]
+    fn style_sheets(this: &JsHost) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = selectAll)]
+    fn select_all(this: &JsHost, selector: &str, scope: i32) -> Result<Vec<u32>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = pseudoContent)]
     fn pseudo_content(this: &JsHost, node: u32, pseudo: u8) -> Result<String, JsValue>;
 }
@@ -90,9 +100,40 @@ impl Host for WasmHost<'_> {
         let v = self.0.viewport().map_err(js_err("viewport"))?;
         convert::viewport(&v)
     }
+    fn inline_style(
+        &mut self,
+        node: NodeId,
+        out: &mut Vec<InlineDeclaration>,
+    ) -> Result<(), HostError> {
+        let joined = self.0.inline_style(node.0).map_err(js_err("inlineStyle"))?;
+        convert::inline_style(&joined, out)
+    }
+    fn style_sheets(&mut self) -> Result<StyleSheets, HostError> {
+        let json = self.0.style_sheets().map_err(js_err("styleSheets"))?;
+        convert::style_sheets(&json)
+    }
+    fn select_all(
+        &mut self,
+        selector: &str,
+        scope: Option<NodeId>,
+        out: &mut Vec<NodeId>,
+    ) -> Result<(), HostError> {
+        let scope = scope
+            .map_or(Ok(-1), |n| i32::try_from(n.0))
+            .map_err(|_| HostError::new("selectAll", "scope row out of range"))?;
+        let v = self
+            .0
+            .select_all(selector, scope)
+            .map_err(js_err("selectAll"))?;
+        out.extend(v.into_iter().map(NodeId));
+        Ok(())
+    }
     fn media(&mut self, node: NodeId) -> Result<MediaState, HostError> {
         let v = self.0.media(node.0).map_err(js_err("media"))?;
         convert::media_state(&v)
+    }
+    fn link_url(&mut self, node: NodeId) -> Result<String, HostError> {
+        self.0.link_url(node.0).map_err(js_err("linkUrl"))
     }
 }
 

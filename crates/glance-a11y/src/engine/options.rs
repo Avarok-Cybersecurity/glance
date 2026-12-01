@@ -61,6 +61,10 @@ pub struct RunOptions {
     pub absolute_paths: bool,
     /// Groups that keep every node; `None` keeps every node of every group.
     pub result_types: Option<Vec<ResultGroup>>,
+    /// Fast mode (the `fast` run option): a rule or fact may trade exactness for speed, but
+    /// only by missing a finding or reporting it as incomplete, never by adding a violation.
+    /// Every trade is listed in conformance/fast/trades.json; `false` is exact mode.
+    pub fast: bool,
 }
 
 impl RunOptions {
@@ -110,6 +114,7 @@ impl RunOptions {
             xpath: false,
             absolute_paths: false,
             result_types: None,
+            fast: false,
         })
     }
 }

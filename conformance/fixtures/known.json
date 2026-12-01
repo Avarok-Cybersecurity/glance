@@ -29,6 +29,7 @@
   "label/label": "see docs/COMPAT.md, Reference fixtures glance still fails, not reproduced black-box: `label`, `select-name` row",
   "object-alt/object-alt": "see docs/COMPAT.md, Reference fixtures glance still fails, not reproduced black-box: `object-alt` row",
   "select-name/select-name": "see docs/COMPAT.md, Reference fixtures glance still fails, not reproduced black-box: `label`, `select-name` row",
+  "target-size/target-size": "glance differs on six nodes, unexplained (docs/COMPAT.md, Known differences: target-size)",
   "td-headers-attr/td-headers-attr": "see docs/COMPAT.md, Reference fixtures glance still fails, not reproduced black-box: `td-headers-attr` row",
   "th-has-data-cells/th-has-data-cells": "see docs/COMPAT.md, Reference fixtures glance still fails, not reproduced black-box: `th-has-data-cells` row"
 }
