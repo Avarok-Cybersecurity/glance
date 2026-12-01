@@ -6,7 +6,8 @@
 //   GLANCE_HAR_DIR=<phase-0 HARs> node conformance/real-pages/run.mjs [--page <id>]... [--rule <id>]...
 //     [--lines <n>] [--dump <dir>]
 // --dump writes each engine's raw results to <dir>/<page>.<engine>.json for closer reading.
-// Exit 1 when any rule disagrees.
+// Each node difference is tallied by kind (nodes.mjs kindOf) and judged against known.json
+// (known.mjs): exit 1 on a kind not listed, a count that changed, or a listed kind now gone.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -14,7 +15,8 @@ import { chromium } from 'playwright';
 import { PAGES } from '../../bench/phase0/pages.mjs';
 import { commonRules } from '../../bench/whole/measure.mjs';
 import { openSeededWorkload } from '../../bench/whole/open.mjs';
-import { compareResults } from './nodes.mjs';
+import { judge } from './known.mjs';
+import { compareResults, kinds } from './nodes.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const require = createRequire(resolve(ROOT, 'package.json'));
@@ -46,8 +48,9 @@ async function resultsOf(browser, id, common) {
   return out;
 }
 
+const KNOWN = JSON.parse(readFileSync(resolve(import.meta.dirname, 'known.json'), 'utf8')).known;
 const browser = await chromium.launch();
-let disagreeing = 0;
+const found = [];
 try {
   const common = await commonRules(browser, [SOURCES.reference, SOURCES.glance]);
   for (const id of pages) {
@@ -61,9 +64,15 @@ try {
       for (const l of r.lines.slice(0, maxLines)) console.log(`    ${l}`);
       if (r.lines.length > maxLines) console.log(`    ... ${r.lines.length - maxLines} more`);
     }
-    disagreeing += rules.length;
+    for (const k of kinds(ref, ours, onlyRules)) {
+      console.log(`  KIND ${k.rule} "${k.kind}": ${k.count}`);
+      found.push({ page: id, ...k });
+    }
   }
 } finally {
   await browser.close();
 }
-process.exit(disagreeing === 0 ? 0 : 1);
+const failures = judge(found, KNOWN, pages, onlyRules);
+for (const f of failures) console.log(`KNOWN ${f}`);
+console.log(`known differences: ${failures.length === 0 ? 'all listed, none stale' : `${failures.length} problem(s)`}`);
+process.exit(failures.length === 0 ? 0 : 1);

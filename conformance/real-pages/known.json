@@ -1,0 +1,17 @@
+{
+  "$comment": "Node differences left on the recorded pages (conformance/real-pages/run.mjs, each engine on a fresh seeded load): per page and rule, each kind (nodes.mjs kindOf) with its node count. known.mjs fails an unlisted kind, a changed count and a listed kind that agrees now. Each reason cites its docs/COMPAT-REAL-PAGES.md row.",
+  "known": [
+    {"page": "wiki-ww2", "rule": "link-in-text-block", "kind": "incomplete bgOverlap / passes", "count": 406, "reason": "docs/COMPAT-REAL-PAGES.md, link-in-text-block, row `bgOverlap`"},
+    {"page": "wiki-ww2", "rule": "link-in-text-block", "kind": "incomplete elmPartiallyObscuring / passes", "count": 51, "reason": "docs/COMPAT-REAL-PAGES.md, link-in-text-block, row `bgOverlap`"},
+    {"page": "wiki-ww2", "rule": "link-in-text-block", "kind": "incomplete bgImage / passes", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, link-in-text-block, row `bgOverlap`"},
+    {"page": "wiki-ww2", "rule": "link-in-text-block", "kind": "passes, checks link-in-text-block-style / link-in-text-block,link-in-text-block-style", "count": 506, "reason": "docs/COMPAT-REAL-PAGES.md, link-in-text-block, row colour check undecided, style passes"},
+    {"page": "whatwg-parsing", "rule": "link-in-text-block", "kind": "passes, checks link-in-text-block-style / link-in-text-block,link-in-text-block-style", "count": 3, "reason": "docs/COMPAT-REAL-PAGES.md, link-in-text-block, row colour check undecided, style passes"},
+    {"page": "mdn-elements", "rule": "target-size", "kind": "passes / violations", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
+    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-offset / target-size,target-offset", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
+    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-size / target-size,target-offset", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
+    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, checks target-size,target-offset / target-size", "count": 2, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
+    {"page": "mdn-elements", "rule": "target-size", "kind": "passes, node fields", "count": 2, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row non-target covers"},
+    {"page": "wiki-ww2", "rule": "target-size", "kind": "passes, node fields", "count": 5, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row `large`"},
+    {"page": "wiki-ww2", "rule": "target-size", "kind": "violations, node fields", "count": 1, "reason": "docs/COMPAT-REAL-PAGES.md, target-size, row related-node order"}
+  ]
+}

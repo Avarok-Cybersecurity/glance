@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><title>a block, an out-of-flow box or a br inside a link does not cut the run</title>
+<style>.ps::before{content:"a"}.sr{display:block;position:absolute;clip:rect(1px,1px,1px,1px);width:1px;height:1px;overflow:hidden}</style></head>
+<body>
+<p><a id="i1" href="#x" style="color:#333;text-decoration:none"><span style="display:block">the link</span></a> some words after it</p>
+<p><a id="i2" class="ps" href="#x" style="color:#333;text-decoration:none"><span class="sr">Jump up to: </span></a>. Retrieved 15 May</p>
+<p><a id="i3" href="#x" style="color:#333;text-decoration:none">ab<br>cd</a> some words after it</p>
+<p>some words before it and more <span role="button" tabindex="0" style="opacity:0"><span style="display:block">b</span></span><a id="i4" href="#x" style="color:#333;text-decoration:none">the link</a></p>
+<p>some words before it and more <span role="tooltip"><span style="display:block">b</span></span><a id="i5" href="#x" style="color:#333;text-decoration:none">the link</a></p>
+</body></html>
