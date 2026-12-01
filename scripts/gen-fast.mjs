@@ -1,5 +1,5 @@
 // Generates the fast-mode text from conformance/fast/trades.json, the only list of trades: the
-// "Fast mode" section of docs/COMPAT.md and the disclaimer in README.md and
+// fast-mode page docs/COMPAT-FAST.md and the disclaimer in README.md and
 // docs/spec/options-run.md, each between its markers. Usage: node scripts/gen-fast.mjs [--check]
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -16,7 +16,7 @@ function inject(rel, marker, body) {
   out.add(rel, between(text, `<!-- ${marker}:begin (${GEN}) -->`, `<!-- ${marker}:end -->`, body, rel));
 }
 
-inject('docs/COMPAT.md', 'fast', compatSection(trades));
-inject('README.md', 'fast', disclaimer(trades, '[docs/COMPAT.md](docs/COMPAT.md#fast-mode)'));
-inject('docs/spec/options-run.md', 'fast', disclaimer(trades, '[COMPAT.md](../COMPAT.md#fast-mode)'));
+inject('docs/COMPAT-FAST.md', 'fast', compatSection(trades));
+inject('README.md', 'fast', disclaimer(trades, '[docs/COMPAT-FAST.md](docs/COMPAT-FAST.md)'));
+inject('docs/spec/options-run.md', 'fast', disclaimer(trades, '[COMPAT-FAST.md](../COMPAT-FAST.md)'));
 out.finish();
