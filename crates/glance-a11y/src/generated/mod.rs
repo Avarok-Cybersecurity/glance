@@ -4,5 +4,6 @@
 pub mod rules_meta;
 pub mod snapshot_columns;
 pub mod snapshot_tables;
+pub mod style_groups;
 pub mod style_keywords;
 pub mod style_row;

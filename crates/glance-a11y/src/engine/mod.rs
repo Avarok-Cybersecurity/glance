@@ -53,11 +53,13 @@ pub fn run(
     options: &RunOptions,
 ) -> Result<RunOutput, EngineError> {
     let selected = dispatch::select(options)?;
-    let page = Page::new(snap, host).run_in(
-        options.initiator,
-        options.in_focus_order,
-        options.host_shown,
-    );
+    let page = Page::new(snap, host)
+        .run_in(
+            options.initiator,
+            options.in_focus_order,
+            options.host_shown,
+        )
+        .fast_mode(options.fast);
     let evals = dispatch::walk(&page, &selected);
     Ok(aggregate::results(&page, &selected, evals, options))
 }

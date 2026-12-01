@@ -18,12 +18,12 @@ pub fn text_color(
     font_size: f64,
     stroke_em_min: f64,
 ) -> Result<Rgba, CheckError> {
-    let s = page.style(n, Pseudo::None)?;
-    let stroke = px(&s.text_stroke_width).unwrap_or(0.0);
+    let s = page.style(n, Pseudo::None);
+    let stroke = px(s.text_stroke_width()?).unwrap_or(0.0);
     if stroke > 0.0 && stroke >= stroke_em_min * font_size {
-        return color_of(&s.text_stroke_color);
+        return color_of(s.text_stroke_color()?);
     }
-    color_of(&s.color)
+    color_of(s.color()?)
 }
 
 /// The product of the element's and its flattened ancestors' `opacity`, stopping before
@@ -35,7 +35,7 @@ pub fn opacity_until(page: &Page<'_>, n: NodeId, until: Option<NodeId>) -> Resul
         if Some(a) == until {
             break;
         }
-        o *= page.style(a, Pseudo::None)?.opacity;
+        o *= page.style(a, Pseudo::None).opacity()?;
     }
     Ok(o)
 }

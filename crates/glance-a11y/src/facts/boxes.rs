@@ -61,8 +61,8 @@ fn indexed(page: &Page<'_>, n: NodeId) -> Result<Option<Rect>, HostError> {
     if is_hidden_for_everyone(page, n)? {
         return Ok(None);
     }
-    let s = page.style(n, Pseudo::None)?;
-    if s.display == Display::Contents {
+    let s = page.style(n, Pseudo::None);
+    if s.display()? == Display::Contents {
         return Ok(None);
     }
     let r = page.border_box(n)?;

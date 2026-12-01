@@ -107,21 +107,21 @@ fn rect_painted(page: &Page<'_>, n: NodeId, r: Rect) -> Result<bool, HostError> 
         return Ok(false);
     }
     for a in core::iter::once(n).chain(snap.ancestors(n)) {
-        let s = page.style(a, Pseudo::None)?;
+        let s = page.style(a, Pseudo::None);
         let clips = hides_overflow;
-        if !(clips(s.overflow_x) || clips(s.overflow_y)) {
+        if !(clips(s.overflow_x()?) || clips(s.overflow_y()?)) {
             continue;
         }
         let b = page.border_box(a)?;
         // A tiny hidden-overflow box hides its text however it overlaps (probed: x-clip-tiny;
         // `clip` or one axis does not: x-clip-tiny-clip, -overflow-x-only). The element's own
         // overflow clips its own text too.
-        if hides_as_tiny_box(s, b) {
+        if hides_as_tiny_box(s, b)? {
             return Ok(false);
         }
         let out_x = r.x >= b.right() || r.right() <= b.x;
         let out_y = r.y >= b.bottom() || r.bottom() <= b.y;
-        if (clips(s.overflow_x) && out_x) || (clips(s.overflow_y) && out_y) {
+        if (clips(s.overflow_x()?) && out_x) || (clips(s.overflow_y()?) && out_y) {
             return Ok(false);
         }
     }
@@ -144,8 +144,8 @@ pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<b
     if !has_own_box(page, n)? {
         return Ok(false);
     }
-    let style = page.style(n, Pseudo::None)?;
-    if px(&style.font_size).is_some_and(|v| v <= 0.0) {
+    let style = page.style(n, Pseudo::None);
+    if px(style.font_size()?).is_some_and(|v| v <= 0.0) {
         return Ok(false);
     }
     let snap = page.snapshot();
@@ -175,13 +175,13 @@ pub fn text_is_painted(page: &Page<'_>, n: NodeId, subject: Subject) -> Result<b
 /// scale(0.04)` or a `0.5px` width makes it: incomplete, with no message key (probed:
 /// x-scale-zero, x-collapsed-subpixel). The box, when it is one.
 pub fn collapsed_box(page: &Page<'_>, n: NodeId) -> Result<Option<Rect>, HostError> {
-    let s = page.style(n, Pseudo::None)?;
-    if s.display == crate::style::Display::Inline {
+    let s = page.style(n, Pseudo::None);
+    if s.display()? == crate::style::Display::Inline {
         return Ok(None);
     }
     let sized = |v: &str| px(v).is_some_and(|v| v > 0.0);
     let b = page.border_box(n)?;
-    Ok((sized(&s.width) && sized(&s.height) && (b.width < 1.0 || b.height < 1.0)).then_some(b))
+    Ok((sized(s.width()?) && sized(s.height()?) && (b.width < 1.0 || b.height < 1.0)).then_some(b))
 }
 
 /// True when the node sits in a closed `details` outside its first `summary` child: laid out,

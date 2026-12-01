@@ -111,15 +111,15 @@ struct Styling {
 }
 
 fn styling(page: &Page<'_>, p: NodeId) -> Result<Styling, CheckError> {
-    let s = page.style(styled_node(page, p)?, Pseudo::None)?;
+    let s = page.style(styled_node(page, p)?, Pseudo::None);
     let px = s
-        .font_size
+        .font_size()?
         .strip_suffix("px")
         .and_then(|v| v.trim().parse::<f64>().ok())
         .ok_or_else(|| CheckError::new("TypeError", "p-as-heading: font-size is not in px"))?;
     Ok(Styling {
-        weight: s.font_weight,
-        italic: s.font_style == FontStyle::Italic,
+        weight: s.font_weight()?,
+        italic: s.font_style()? == FontStyle::Italic,
         size: libm::floor(px),
     })
 }

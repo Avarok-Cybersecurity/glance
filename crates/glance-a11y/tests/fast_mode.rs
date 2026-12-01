@@ -53,3 +53,13 @@ fn with_no_trades_fast_and_exact_runs_are_identical() {
     opts.fast = true;
     assert_eq!(run(&opts), exact);
 }
+
+#[test]
+fn a_page_is_exact_unless_the_run_is_fast() {
+    let (b, _) = page(None);
+    let snap = b.build();
+    let mut host = ReplayHost::new().with_default_style();
+    let exact = glance_a11y::page::Page::new(&snap, &mut host);
+    assert!(!exact.fast());
+    assert!(exact.fast_mode(true).fast());
+}

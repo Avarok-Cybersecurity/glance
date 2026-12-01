@@ -60,7 +60,7 @@ pub(crate) fn content(page: &Page<'_>, n: NodeId, walk: Walk) -> Result<String, 
             out.push(' ');
         } else {
             let text = element_text(page, c, walk.child())?;
-            if is_inline_level(page.style(c, Pseudo::None)?.display) {
+            if is_inline_level(page.style(c, Pseudo::None).display()?) {
                 out.push_str(&text);
             } else {
                 out.push(' ');

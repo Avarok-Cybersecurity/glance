@@ -40,16 +40,16 @@ pub(super) fn contains(r: Rect, x: f64, y: f64) -> bool {
 }
 
 pub(super) fn is_scroller(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
-    let s = page.style(n, Pseudo::None)?;
+    let s = page.style(n, Pseudo::None);
     let scrolls = |o: Overflow| matches!(o, Overflow::Auto | Overflow::Scroll);
-    Ok(scrolls(s.overflow_x) || scrolls(s.overflow_y))
+    Ok(scrolls(s.overflow_x()?) || scrolls(s.overflow_y()?))
 }
 
 /// Fixed-position boxes, and everything inside them, never take part (cases #82, #83).
 pub(super) fn in_fixed_layer(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
     let snap = page.snapshot();
     for a in core::iter::once(n).chain(snap.ancestors(n)) {
-        if snap.is_element(a) && page.style(a, Pseudo::None)?.position == Position::Fixed {
+        if snap.is_element(a) && page.style(a, Pseudo::None).position()? == Position::Fixed {
             return Ok(true);
         }
     }
@@ -59,8 +59,8 @@ pub(super) fn in_fixed_layer(page: &Page<'_>, n: NodeId) -> Result<bool, HostErr
 /// Whether the text or an ancestor paints a box at all. `pointer-events: none` does not hide
 /// them from the rule (cases x-pe-none*), though it hides them from the page's hit test.
 fn hittable(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> {
-    let s = page.style(n, Pseudo::None)?;
-    Ok(s.visibility == Visibility::Visible && s.display != crate::style::Display::Contents)
+    let s = page.style(n, Pseudo::None);
+    Ok(s.visibility()? == Visibility::Visible && s.display()? != crate::style::Display::Contents)
 }
 
 /// The ancestors hit at the point, the scroll containers it had to be scrolled through, and
@@ -98,8 +98,8 @@ fn clipped_away(page: &Page<'_>, c: NodeId, n: NodeId, x: f64, y: f64) -> Result
         if a == n || snap.ancestors(n).any(|b| b == a) {
             return Ok(false);
         }
-        let s = page.style(a, Pseudo::None)?;
-        let clips = s.overflow_x != Overflow::Visible || s.overflow_y != Overflow::Visible;
+        let s = page.style(a, Pseudo::None);
+        let clips = s.overflow_x()? != Overflow::Visible || s.overflow_y()? != Overflow::Visible;
         if clips && !contains(page.border_box(a)?, x, y) {
             return Ok(true);
         }
@@ -129,7 +129,7 @@ fn candidates(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Vec<NodeId>,
             continue;
         }
         let inside = snap.ancestors(c).any(|a| a == n);
-        let unhittable = page.style(c, Pseudo::None)?.pointer_events == PointerEvents::None;
+        let unhittable = page.style(c, Pseudo::None).pointer_events()? == PointerEvents::None;
         if inside && (own_content || unhittable) {
             continue;
         }
@@ -149,7 +149,7 @@ fn on_screen(page: &Page<'_>, x: f64, y: f64) -> Result<bool, HostError> {
 /// Whether a candidate's own boxes hold the point: an inline element's fragments, not its
 /// bounding box (a wrapped link's box spans lines it does not paint on).
 fn holds(page: &Page<'_>, c: NodeId, x: f64, y: f64) -> Result<bool, HostError> {
-    if page.style(c, Pseudo::None)?.display != crate::style::Display::Inline {
+    if page.style(c, Pseudo::None).display()? != crate::style::Display::Inline {
         return Ok(true);
     }
     Ok(page.client_rects(c)?.iter().any(|&r| contains(r, x, y)))
@@ -186,7 +186,7 @@ pub fn stack_at(page: &Page<'_>, n: NodeId, x: f64, y: f64) -> Result<Stack, Hos
         // (x-pe-none-cover).
         for &c in &others {
             if !kept.contains(&c)
-                && page.style(c, Pseudo::None)?.pointer_events == PointerEvents::None
+                && page.style(c, Pseudo::None).pointer_events()? == PointerEvents::None
             {
                 kept.push(c);
             }

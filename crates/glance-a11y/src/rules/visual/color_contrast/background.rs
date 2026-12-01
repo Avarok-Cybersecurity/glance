@@ -51,8 +51,11 @@ pub(super) fn color_of(v: &str) -> Result<Rgba, CheckError> {
 
 /// Whether a box paints a background colour or image.
 fn paints(page: &Page<'_>, e: NodeId) -> Result<bool, CheckError> {
-    let s = page.style(e, Pseudo::None)?;
-    Ok(!color_of(&s.background_color)?.is_transparent() || s.background_image.trim() != "none")
+    let s = page.style(e, Pseudo::None);
+    Ok(
+        !color_of(s.background_color()?)?.is_transparent()
+            || s.background_image()?.trim() != "none",
+    )
 }
 
 fn is_ancestor_or_self(page: &Page<'_>, a: NodeId, n: NodeId) -> bool {
@@ -113,9 +116,9 @@ impl Walk {
         if is_replaced(page, e) {
             return Ok(Some(Step::Unknown("imgNode", alloc::vec![e])));
         }
-        let s = page.style(e, Pseudo::None)?;
+        let s = page.style(e, Pseudo::None);
         let b = page.border_box(e)?;
-        if s.position != Position::Static {
+        if s.position()? != Position::Static {
             return Ok((!covers(b, self.own)).then(|| Step::Unknown("bgOverlap", Vec::new())));
         }
         Ok((paints(page, e)? && !covers(b, self.text))
@@ -132,8 +135,8 @@ impl Walk {
         if is_replaced(page, e) {
             return Ok(Step::Unknown("imgNode", alloc::vec![e]));
         }
-        let s = page.style(e, Pseudo::None)?;
-        let image = s.background_image.trim();
+        let s = page.style(e, Pseudo::None);
+        let image = s.background_image()?.trim();
         if image != "none" && !image.is_empty() {
             let key = if image.contains("gradient(") {
                 "bgGradient"
@@ -145,7 +148,7 @@ impl Walk {
             related.push(e);
             return Ok(Step::Unknown(key, related));
         }
-        let raw = color_of(&s.background_color)?;
+        let raw = color_of(s.background_color()?)?;
         let c = raw.with_opacity(opacity(page, e)?);
         if !c.is_transparent() {
             self.layers.push((raw, e));
@@ -211,7 +214,7 @@ pub fn background(
     // listed (x-opacity-groups).
     let mut listed = walk.layers.len();
     for (i, &(c, e)) in walk.layers.iter().enumerate() {
-        if c.with_opacity(page.style(e, Pseudo::None)?.opacity)
+        if c.with_opacity(page.style(e, Pseudo::None).opacity()?)
             .is_opaque()
         {
             listed = i + 1;

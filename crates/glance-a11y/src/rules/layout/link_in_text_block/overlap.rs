@@ -23,8 +23,8 @@ fn positioned<'p>(page: &'p Page<'_>) -> Result<&'p Vec<(NodeId, Rect)>, HostErr
             if !snap.is_element(n) {
                 continue;
             }
-            let s = page.style(n, Pseudo::None)?;
-            if s.position != Position::Static && s.visibility == Visibility::Visible {
+            let s = page.style(n, Pseudo::None);
+            if s.position()? != Position::Static && s.visibility()? == Visibility::Visible {
                 let r = page.border_box(n)?;
                 if r.width > 0.0 && r.height > 0.0 {
                     out.push((n, r));
@@ -46,7 +46,7 @@ pub(super) fn overlapped(page: &Page<'_>, n: NodeId) -> Result<bool, HostError> 
         let snap = page.snapshot();
         let mut in_positioned = false;
         for a in core::iter::once(n).chain(snap.ancestors(n)) {
-            if snap.is_element(a) && page.style(a, Pseudo::None)?.position != Position::Static {
+            if snap.is_element(a) && page.style(a, Pseudo::None).position()? != Position::Static {
                 in_positioned = true;
                 break;
             }
