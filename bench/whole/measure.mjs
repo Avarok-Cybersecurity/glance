@@ -1,18 +1,37 @@
 // One sample of a whole run, and the statistics over samples. Pure apart from the Playwright
 // page it is handed: no file, network or clock reads of its own beyond the page's timers.
 
-/** docs/design/07-bench.md 7.2, plus `full`: every rule the engine lists (axe.getRules()), and
+/** docs/design/07-bench.md 7.2, plus `full`: every rule the engine lists (axe.getRules()),
  * `common`: runOnly the rules both engines list, the one configuration that runs the same rule
- * set under both (the others run what each engine implements; rule counts are recorded). */
-export const CONFIGS = ['citadel-tags', 'default', 'full', 'common'];
+ * set under both (the others run what each engine implements; rule counts are recorded), and
+ * `common-fast`: `common` in glance's fast mode, measured under glance only. */
+export const CONFIGS = ['citadel-tags', 'default', 'full', 'common', 'common-fast'];
 export const CITADEL_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 export const ENGINES = ['axe-core', 'glance'];
 
-/** Runs in the page: axe.run under `config`, timed with performance.now(), with counts only. */
-export async function runInPage({ config, tags, common }) {
-  const ids = config === 'common' ? common : window.axe.getRules().map((r) => r.ruleId);
-  const options = config === 'citadel-tags' ? { runOnly: { type: 'tag', values: tags } }
-    : config === 'default' ? {} : { runOnly: { type: 'rule', values: ids } };
+const known = (config) => {
+  if (!CONFIGS.includes(config)) throw new Error(`unknown configuration ${config}`);
+};
+
+/** The engines a configuration measures: axe-core has no fast mode, so not under common-fast. */
+export function enginesFor(config) {
+  known(config);
+  return config === 'common-fast' ? ['glance'] : ENGINES;
+}
+
+/** The axe.run options of `config`, given the tag list, the common rule ids and the engine's
+ * own rule ids (`all`). */
+export function runOptions(config, { tags, common, all }) {
+  known(config);
+  if (config === 'citadel-tags') return { runOnly: { type: 'tag', values: tags } };
+  if (config === 'default') return {};
+  if (config === 'full') return { runOnly: { type: 'rule', values: all } };
+  const options = { runOnly: { type: 'rule', values: common } };
+  return config === 'common-fast' ? { ...options, fast: true } : options;
+}
+
+/** Runs in the page: axe.run with `options`, timed with performance.now(), with counts only. */
+export async function runInPage({ options }) {
   const t = performance.now();
   const res = await window.axe.run(document, options);
   const ms = performance.now() - t;
@@ -30,7 +49,8 @@ export async function sample(page, source, config, common) {
   const t = performance.now();
   await page.evaluate(source);
   const injectMs = performance.now() - t;
-  const run = await page.evaluate(runInPage, { config, tags: CITADEL_TAGS, common });
+  const all = await page.evaluate(() => window.axe.getRules().map((r) => r.ruleId));
+  const run = await page.evaluate(runInPage, { options: runOptions(config, { tags: CITADEL_TAGS, common, all }) });
   return { injectMs, runMs: run.ms, rules: run.rules, nodes: run.nodes, elements: run.elements };
 }
 

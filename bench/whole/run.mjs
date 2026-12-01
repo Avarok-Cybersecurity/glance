@@ -9,7 +9,7 @@ import { appendFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { WORKLOADS } from '../pages.mjs';
 import { ATTEMPTS, LOAD_MAX, REPS, SOURCES, load1, machineFields, outFile, quiet, requiredEnv } from './env.mjs';
-import { CONFIGS, ENGINES, commonRules, sample, summarise } from './measure.mjs';
+import { CONFIGS, ENGINES, commonRules, enginesFor, sample, summarise } from './measure.mjs';
 import { openWorkload } from './open.mjs';
 
 const { harDir: HAR_DIR, model: MODEL } = requiredEnv();
@@ -22,10 +22,11 @@ const machine = machineFields(browser, MODEL);
 const OUT = outFile('whole');
 
 async function cell(id, config) {
-  const samples = { 'axe-core': [], glance: [] };
+  const engines = enginesFor(config);
+  const samples = Object.fromEntries(engines.map((e) => [e, []]));
   const loads = [load1()];
   for (let rep = 0; rep <= REPS; rep++) {
-    const order = rep % 2 ? [...ENGINES].reverse() : ENGINES;
+    const order = rep % 2 ? [...engines].reverse() : engines;
     for (const engine of order) {
       const { context, page } = await openWorkload(browser, id, HAR_DIR);
       const s = await sample(page, SOURCES[engine], config, COMMON);
@@ -48,7 +49,7 @@ try {
     }
     const { samples, loads } = result;
     const valid = Math.max(...loads) <= LOAD_MAX;
-    for (const engine of ENGINES) {
+    for (const engine of enginesFor(config)) {
       const line = { date: new Date().toISOString(), workload: id, config, engine, ...summarise(samples[engine]),
         load1: { start: loads[0], end: loads[loads.length - 1], max: Math.max(...loads) }, valid, ...machine };
       appendFileSync(OUT, JSON.stringify(line) + '\n');
