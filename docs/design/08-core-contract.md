@@ -65,6 +65,8 @@ pub trait Host {
     fn scroll(&mut self, node: NodeId) -> Result<ScrollBox, HostError>;
     fn viewport(&mut self) -> Result<Viewport, HostError>;
     fn pseudo_content(&mut self, node: NodeId, pseudo: Pseudo) -> Result<String, HostError>;
+    fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
+    fn link_url(&mut self, node: NodeId) -> Result<String, HostError>;
     // Extended by rule agents with one method per new fact; each is documented in the trait.
 }
 ```

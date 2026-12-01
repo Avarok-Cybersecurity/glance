@@ -87,7 +87,12 @@ fn with_cover(position: &str) -> (Snapshot, NodeId, NodeId, ReplayHost) {
 #[test]
 fn a_box_above_the_text_is_a_background_overlap() {
     let (snap, p, cover, mut host) = with_cover("absolute");
-    host.hits = Some(vec![cover, p, NodeId(2), NodeId(0)]);
+    let page_box = rect(0.0, 0.0, 1280.0, 900.0);
+    host.paint = Some(
+        [cover, p, NodeId(2), NodeId(0)]
+            .map(|n| (n.0, page_box))
+            .to_vec(),
+    );
     let r = run(&snap, &mut host);
     assert_eq!(r["result"], "cantTell");
     assert_eq!(data(&r, "incomplete")["messageKey"], "bgOverlap");

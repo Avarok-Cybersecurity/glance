@@ -67,9 +67,23 @@ button at left x, top y, size w×h (px). Shorthand: `ts{W×H}` = target-size dat
 
 ## Ambiguities
 
-1. "Inline in a sentence" detection: a checkbox in a label with text is NA (#58), list links are
-   tested (#40); the precise test (block ancestor text length, display type) is not pinned down.
+1. "Inline in a sentence" detection: pinned by case 94 (part 1, Applicability 3).
 2. Content overflowing a target (#41, #53) never produced a distinct messageKey; WCAG's spacing
    exception was reproduced only through the offset model.
 3. Why a target under another (#09 with `z-index:-1`) counts as obscured while the covering
    target's size is not reduced by it: consistent with "only elements painted above reduce".
+
+## Conformance cases 86–96 (black-box, 2026-11-30)
+
+| Case | Pins |
+|---|---|
+| 86-nested-targets | a widget that is all of a link's content is not its neighbour nor its cover |
+| 87-nested-in-text | the same, inside running text |
+| 88-same-destination | links to one resolved URL ignore each other; empty, `#` and `javascript:` links do not |
+| 89-small-inside-big | a small target on a big one: pruned pieces and the descendant-cover rule |
+| 90-worst-free-piece, 91-best-free-piece | which piece the size check measures |
+| 92-edge-and-circle | circle versus edge for small and large neighbours; every centre of the unpruned splitting |
+| 93-wrapped-inline | a wrapped link measures from, and is measured to, its line boxes |
+| 94-inline-own-line | the inline exception is decided between `<br>`s, not per soft line |
+| 95-target-roles | composite roles, `tabpanel`, and `<svg>` subtrees are not targets |
+| 96-every-cover | a wholly covered target relates every cover, in document order |
