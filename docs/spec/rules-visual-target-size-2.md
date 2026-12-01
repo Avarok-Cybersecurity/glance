@@ -91,3 +91,5 @@ button at left x, top y, size w×h (px). Shorthand: `ts{W×H}` = target-size dat
 | 98-content-overflow-not-counted | hidden, transparent, clipped-away, zero-area, text and off-page content does not count |
 | 99-content-overflow-precedence | a large free target passes; overflow outranks `obscured` and `partiallyObscured`; a lone target passes on spacing; untabbable lists both checks |
 | 100-content-overflow-cells | the 200px cells, the one-pixel end rule, and the fixed layer |
+| 101-large | ten times the minimum both ways passes as `large` before covers, neighbours, overflow and the tab order; one-decimal rounding; partly off screen still counts |
+| 102-large-options | the `large` threshold follows `minSize` and `minOffset` separately |
