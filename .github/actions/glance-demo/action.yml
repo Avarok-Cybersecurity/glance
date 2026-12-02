@@ -1,0 +1,35 @@
+name: Build glance and test the live demo
+description: >-
+  Builds the wasm core and dist/glance.min.js, which the site's live comparison (demo/addon.mjs)
+  serves, installs the site generator, and runs the generator's and the demo's tests, the browser
+  test included (nothing loads before the click; both engines find no violation with the dialog open).
+runs:
+  using: composite
+  steps:
+    - name: Install the toolchain pinned in rust-toolchain.toml
+      shell: bash
+      run: rustup toolchain install
+    - name: Install wasm-bindgen (the crate pins the exact CLI version)
+      uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+      with:
+        tool: wasm-bindgen@0.2.129
+    - name: Build glance (wasm core and JS bundle)
+      shell: bash
+      env:
+        CARGO_BUILD_JOBS: "4"
+      run: npm ci --no-audit --no-fund && npm run build
+    - name: Install the site generator (marked, smol-toml and the self-hosted fonts)
+      shell: bash
+      run: npm ci --prefix site --no-audit --no-fund --ignore-scripts
+    - name: Site generator tests
+      shell: bash
+      run: npm test --prefix site
+    - name: Live demo tests (fetches axe-core's tarball and checks its pinned integrity)
+      shell: bash
+      run: node --test "demo/test/*.test.mjs"
+    - name: Live demo in Chromium, on the built site under its own CSP
+      shell: bash
+      run: |
+        npx playwright install --with-deps chromium
+        node site/build.mjs
+        node --test "demo/test/browser/*.test.mjs"

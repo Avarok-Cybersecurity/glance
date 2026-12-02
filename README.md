@@ -80,12 +80,17 @@ In a page directly: `<script src="glance.min.js"></script>`, then
 
 Change where the script comes from; nothing that runs in the page changes.
 
-```js
-const { source } = require('@avarok/glance'); // was: require('axe-core')
+```diff
+- const { source } = require('axe-core');
++ const { source } = require('@avarok/glance');
 ```
 
 The page still sees `window.axe`, and `axe.run`, `axe.configure` and the rest take the same
-arguments. Differences a migrating user can hit (full list: [docs/COMPAT.md](docs/COMPAT.md)):
+arguments.
+
+### Differences a migrating user can hit
+
+The full list is in [docs/COMPAT.md](docs/COMPAT.md).
 
 | Area | axe-core 4.14.1 | glance |
 |---|---|---|
@@ -138,7 +143,7 @@ that motivated the design, which measured only the reference, is in
 
 ### How it compares
 
-| | glance | axe-core 4.14.1 |
+| Aspect | glance | axe-core 4.14.1 |
 |---|---|---|
 | API | `window.axe`, as axe-core 4.14.1 | `window.axe` |
 | Rules | <!-- RULES --> ([COMPAT.md](docs/COMPAT.md)) | the full set |

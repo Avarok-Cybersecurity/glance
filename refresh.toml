@@ -1,0 +1,108 @@
+# site/build.mjs reads this file; GeoHarness never does. It holds every value the site template
+# cannot derive from package.json, geoharness.toml or a data file the repository commits. The
+# template's reference is site/README.md, "refresh.toml".
+
+# The root also holds a Cargo.toml workspace; the site describes the npm package.
+manifest = "package.json"
+
+# The live, click-to-load comparison of axe-core and glance (docs/design/09-live-demo.md).
+addon = "demo/addon.mjs"
+
+contact = "contact@avarok.net"
+
+docsDirs = ["docs", "docs/design"]
+
+docsDescription = "The {name} documentation: compatibility with {replaces.name} {replaces.version} rule by rule and member by member, the design, the core contract and the benchmark method."
+
+homeCards = ["How it works", "What this does not prove"]
+
+[replaces]
+name = "axe-core"
+version = "4.14.1"
+license = "MPL-2.0"
+
+[software]
+programmingLanguage = ["TypeScript", "JavaScript", "Rust", "WebAssembly"]
+applicationSubCategory = "Accessibility testing engine"
+
+# The brand's amber (assets/palette.json "accent"). Light is one step darker than palette.json's
+# #b45309, which measures 4.36-4.49:1 on the glass panels over the orbs (the build needs 4.5:1).
+[accent]
+light = "#92400e"
+dark = "#fbbf24"
+
+[hero]
+headline = "A drop-in replacement for {replaces.name}, with its rules in Rust and WebAssembly."
+lede = "An accessibility testing engine with the window.axe interface of axe-core 4.14.1: the same calls, options and results object. One walk of the page feeds a Rust core compiled to WebAssembly. MIT OR Apache-2.0."
+actions = [
+  { label = "Get started", href = "/#quick-start" },
+  { label = "Compatibility", href = "/docs/compat/" },
+]
+migration = [
+  "// migrating is one line",
+  "- const { source } = require('axe-core');",
+  "+ const { source } = require('@avarok/glance');",
+  "",
+  "await page.addScriptTag({ content: source });",
+  "const results = await page.evaluate(() => axe.run());",
+]
+
+# The speed-up cards state the range across every recorded page, read through bench/charts.json
+# and bench/whole/readme.mjs speedRange(), the function the README's range comes from (site test
+# test/readme-range.test.mjs holds them equal). Exact mode under `common` (the same rules in both
+# engines) is the headline; fast mode, glance's alone, has its own card and its own range.
+[[stats]]
+label = "faster than axe-core, same rules (exact mode)"
+sub = "across {pages}, from a small app to Wikipedia"
+[stats.range]
+charts = "bench/charts.json"
+module = "bench/whole/readme.mjs"
+ours = "common"
+
+[[stats]]
+label = "faster in fast mode (may report incomplete)"
+sub = "across {pages}, fast mode against axe-core"
+[stats.range]
+charts = "bench/charts.json"
+module = "bench/whole/readme.mjs"
+ours = "common-fast"
+
+[[stats]]
+label = "axe-core interface"
+sub = "window.axe, same options, same results object"
+value = "4.14.1"
+
+# A separate measurement, not the headline: warm axe.run with each engine in its own iframe under
+# the site's CSP (bench/browser/run.mjs, the harness the live demo runs).
+[bench]
+file = "bench/browser/results/chromium.jsonl"
+key = "engine"
+where = { page = "large", phase = "warm" }
+metric = "ms"
+title = "A separate measurement: warm axe.run in an iframe, large documentation page, Chromium"
+caption = "Not the headline numbers above: median of {runs} warm runs per engine on an {cpu} in Chromium {chromium}, same rules, each engine in its own iframe, one at a time, as the live demo runs them. Raw data is committed; the chart is generated from it."
+unit = "milliseconds per run, lower is better"
+rows = [
+  { match = "glance", label = "glance 0.1.0", ours = true },
+  { match = "axe-core", label = "axe-core 4.14.1", ours = false },
+]
+
+[[nav]]
+label = "Docs"
+href = "/docs/"
+
+[[nav]]
+label = "Live demo"
+href = "/#live"
+
+[[nav]]
+label = "Compatibility"
+href = "/docs/compat/"
+
+[[nav]]
+label = "GitHub"
+href = "{repo}"
+
+[[nav]]
+label = "npm"
+href = "{registry}"

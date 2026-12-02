@@ -166,10 +166,30 @@ Negative controls (break, watch it fail, restore with a fresh mtime, `cmp` again
 - 2026-11-29: docs/spec/ (A, B, C: 48 files, about 5,950 lines) committed before any
   implementation file exists (git history shows the order).
 
+## Phase 7 — browser measurement for the live demo (2026-11-30)
+`node bench/browser/run.mjs` (bench/browser/results/chromium.jsonl): the demo's own harness
+(demo/harness.mjs) under the site's CSP, Chromium 159.0.8154.6 (Playwright 1.65.1), Apple M3 Max,
+Node 22.23.2, machine load 7-10 (other agents running). 9 iterations, a new browser context each
+(real fetch every cold load), each engine in its own fresh iframe, random order, same 64 rules
+(rules.json `implemented`); warm = 7 rounds per iteration (63 runs). Medians, ms:
+
+| Page | Elements | Phase | axe-core 4.14.1 | glance 0.1.0 |
+|---|---|---|---|---|
+| small app page | 295 | download + start-up | 35.9 | 5.6 |
+| | | first run | 29.2 | 24.5 |
+| | | warm run | 20.6 | 6.1 |
+| docs/*.md, docs/design, docs/spec rendered | 20,560 | download + start-up | 181.6 | 110.0 |
+| | | first run | 441.3 | 233.4 |
+| | | warm run | 397.5 | 204.4 |
+
+Equivalence: same violation and incomplete rule ids and failing targets on both pages, every
+iteration (passes are not part of the check; counts were equal here: 0 · 19 · 1 and 0 · 22 · 1).
+Decision: glance is faster warm and cold on both pages → the demo
+ships (demo/addon.mjs). Phase 5 replaces these with the full benchmark.
+
 ## Open
-- Phase 7: live in-browser comparison per references/live-demo.md (owner rule 2026-11-29),
-  plan in docs/design/09-live-demo.md. Measure in bench/browser/ first; no demo if glance loses
-  on the warm path. Small and large page both shown.
+- Phase 7: site, live demo and site.yml on branch launch-infra; gate = dry-run job green on the
+  PR's first run.
 - Phase 4 build (started 2026-11-29). Implementers (clean side, Opus, brief:
   docs/design/implementer-brief.md): V = vertical slice (schema, engine, wasm, JS API, harness,
   3 rules) on branch slice; T = ARIA tables, colour maths, language tags on branch
