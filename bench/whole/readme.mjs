@@ -3,7 +3,7 @@
 // them between the README's `bench-<name>` markers. The headline is exact mode under `common`
 // (the one configuration that runs the same rules under both engines); fast mode, glance's
 // alone, is a separate column and never the headline.
-import { ms } from './chart.mjs';
+import { cells, ms } from './chart.mjs';
 
 const ratio = (axe, glance) => axe.run_ms.median / glance.run_ms.median;
 
@@ -17,13 +17,24 @@ function rows(c) {
   });
 }
 
-function range(rs) {
-  if (rs.length === 0) throw new Error('no workload has both engines under common');
-  const xs = rs.map((r) => ratio(r.axe, r.glance));
+/** axe-core under common over glance under `config`, for each workload that has both. */
+const ratios = (c, config) => c.workloads.flatMap((w) => {
+  const axe = c.get(w, 'common', 'axe-core');
+  const glance = c.get(w, config, 'glance');
+  return axe === undefined || glance === undefined ? [] : [ratio(axe, glance)];
+});
+
+function rangeOf(c, config) {
+  const xs = ratios(c, config);
+  if (xs.length === 0) throw new Error(`no workload has axe-core under common and glance under ${config}`);
   const lo = Math.min(...xs).toFixed(1);
   const hi = Math.max(...xs).toFixed(1);
-  return lo === hi ? `${lo}×` : `${lo}–${hi}×`;
+  return { range: lo === hi ? `${lo}×` : `${lo}–${hi}×`, pages: xs.length };
 }
+
+/** The speed-up range over the pages measured, records in: exact mode (`common`) is the README's
+ * headline; the site's stat cards read both modes through here, so they state the same range. */
+export const speedRange = (records, config) => rangeOf(cells(records), config);
 
 const shield = (s) => encodeURIComponent(s.replace(/-/g, '--').replace(/_/g, '__'));
 
@@ -54,7 +65,7 @@ function summary(c, rs) {
 /** The README blocks by marker name. */
 export function readmeBlocks(c) {
   const rs = rows(c);
-  const r = range(rs);
+  const r = rangeOf(c, 'common').range;
   const pages = `${rs.length} recorded page${rs.length === 1 ? '' : 's'}`;
   return {
     badge: `[![axe.run speed](https://img.shields.io/badge/axe.run-${shield(`${r} faster than axe-core`)}-5b21b6.svg?style=flat-square)](#benchmarks)`,

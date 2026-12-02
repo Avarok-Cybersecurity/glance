@@ -1,0 +1,103 @@
+name: Release
+
+# Publishes @avarok/glance to npm when a GitHub release is published, with npm trusted
+# publishing: the registry accepts a short-lived credential minted from this workflow's GitHub
+# OIDC identity, so no npm token is stored anywhere, and the version gets a provenance statement.
+#
+# One-time setup (owner):
+# - GitHub environment `npm`: deployment tags matching `v*` only, no required reviewer.
+# - npmjs.com, after the first publish: @avarok/glance → Settings → Trusted publishing →
+#   GitHub Actions: organization Avarok-Cybersecurity, repository glance, workflow release.yml,
+#   environment npm.
+# The tag policy and the tag-equals-version check below are the gate.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_BUILD_JOBS: 4
+  CARGO_TERM_COLOR: always
+
+jobs:
+  publish:
+    name: verify, build, test, publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Trusted publishing needs npm 11.5.1 or newer; Node 24.22.2 ships npm 11.19.1.
+          node-version: 24.22.2
+          registry-url: https://registry.npmjs.org
+      - name: The tag, package.json and Cargo.toml name one version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./package.json').version")
+          cargo=$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' Cargo.toml | head -1)
+          echo "tag ${GITHUB_REF_NAME}, package.json ${pkg}, Cargo.toml ${cargo}"
+          if [ "$GITHUB_REF_TYPE" != tag ] || [ "$GITHUB_REF_NAME" != "v${pkg}" ] || [ "$tag" != "$cargo" ]; then
+            echo "::error::release tag ${GITHUB_REF_NAME} does not match package.json ${pkg} and Cargo.toml ${cargo}"
+            exit 1
+          fi
+          npm_version=$(npm --version)
+          if [ "$(printf '%s\n' 11.5.1 "$npm_version" | sort -V | head -1)" != 11.5.1 ]; then
+            echo "::error::npm ${npm_version} is older than 11.5.1 and cannot use trusted publishing"
+            exit 1
+          fi
+          if npm view "@avarok/glance@${pkg}" version >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::@avarok/glance@${pkg} is already on npm (published by hand); nothing to publish"
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        if: steps.version.outputs.already == 'false'
+        run: rustup toolchain install
+      - name: Install wasm-bindgen (the crate pins the exact CLI version)
+        if: steps.version.outputs.already == 'false'
+        uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+        with:
+          tool: wasm-bindgen@0.2.129
+      - if: steps.version.outputs.already == 'false'
+        run: npm ci
+      - name: Build the wasm core and the JS bundle
+        if: steps.version.outputs.already == 'false'
+        run: npm run build
+      - if: steps.version.outputs.already == 'false'
+        run: npm run typecheck
+      - name: Rust tests
+        if: steps.version.outputs.already == 'false'
+        run: cargo test --locked
+      - name: Chromium for the browser tests and the differential suite
+        if: steps.version.outputs.already == 'false'
+        run: npx playwright install --with-deps chromium
+      - name: Unit and browser tests
+        if: steps.version.outputs.already == 'false'
+        run: npm test -- --maxWorkers=4
+      - name: Differential suite against axe-core 4.14.1
+        if: steps.version.outputs.already == 'false'
+        run: node conformance/differential/run.mjs
+      - name: The tarball holds exactly the intended files
+        if: steps.version.outputs.already == 'false'
+        run: node scripts/check-pack.mjs --self-test && node scripts/check-pack.mjs
+      - name: Publish with provenance (trusted publishing, no token)
+        if: steps.version.outputs.already == 'false'
+        run: npm publish --access public --provenance

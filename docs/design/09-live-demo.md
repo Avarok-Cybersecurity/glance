@@ -1,8 +1,8 @@
 # 9. Live in-browser comparison (site, phase 7)
 
-Owner's standing rule of 2026-11-29: when the original and the refresh both run in a browser,
-the site ships a live comparison that loads nothing until the visitor clicks. Both engines
-run in the page, so glance qualifies.
+Project rule of 2026-11-29: when the reference and glance both run in a browser, the site
+ships a live comparison that loads nothing until the visitor clicks. Both engines run in the
+page, so glance qualifies.
 
 ## 9.1 Measure first (bench/browser/)
 - Chromium via Playwright; same input; each engine on its own fresh copy of the page; one at a

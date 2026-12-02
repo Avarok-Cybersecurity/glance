@@ -1,12 +1,43 @@
 {
   "name": "@avarok/glance",
   "version": "0.1.0",
-  "private": true,
   "description": "An accessibility engine with the axe-core 4.14.1 interface; rules run in Rust compiled to WebAssembly.",
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "axe-core",
+    "wcag",
+    "wai-aria",
+    "accessibility-testing",
+    "playwright",
+    "webassembly",
+    "wasm",
+    "rust"
+  ],
+  "homepage": "https://glance.avarok.net",
+  "bugs": {
+    "url": "https://github.com/Avarok-Cybersecurity/glance/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Avarok-Cybersecurity/glance.git"
+  },
+  "author": "Avarok Cybersecurity",
   "license": "MIT OR Apache-2.0",
   "main": "dist/index.cjs",
   "types": "dist/index.d.ts",
-  "files": ["dist/", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "files": [
+    "dist/glance.js",
+    "dist/glance.min.js",
+    "dist/index.cjs",
+    "dist/index.d.ts",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "gen": "node scripts/gen-schema.mjs && node scripts/gen-rules.mjs && node scripts/gen-fast.mjs",
     "gen:check": "node scripts/gen-schema.mjs --check && node scripts/gen-rules.mjs --check && node scripts/gen-fast.mjs --check",
@@ -17,6 +48,7 @@
     "test": "vitest run",
     "differential": "node conformance/differential/run.mjs",
     "check:lines": "node scripts/check-lines.mjs",
+    "check:pack": "node scripts/check-pack.mjs",
     "fast-subset": "node conformance/fast/run.mjs"
   },
   "devDependencies": {

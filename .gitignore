@@ -7,3 +7,6 @@ bench/phase0/har/
 dist/
 js/wasm-pkg/
 conformance/differential/out/
+site/dist/
+site/node_modules/
+demo/.build/

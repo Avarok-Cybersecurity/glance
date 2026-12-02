@@ -3,7 +3,7 @@
 // replaced in place (a block between lines, a table cell within its line).
 import { describe, expect, it } from 'vitest';
 import { cells } from './chart.mjs';
-import { fill, readmeBlocks } from './readme.mjs';
+import { fill, readmeBlocks, speedRange } from './readme.mjs';
 
 const stat = (m) => ({ median: m, samples: [m] });
 const line = (workload, engine, run, extra = {}) => ({
@@ -31,6 +31,13 @@ describe('README benchmark blocks', () => {
     expect(s).toContain('| wiki-ww2 | 293 | 1000 | 400 | 2.50× | 250 | 4.00× |');
     expect(s).toContain('| mdn-elements | 293 | 300 | 150 | 2.00× | — | — |');
     expect(readmeBlocks(cells([...both, fast])).faq).toContain('2.0–2.5×');
+  });
+  it('gives the exact and the fast-mode range from the records, the exact one being what the README states', () => {
+    const fast = [line('wiki-ww2', 'glance', 250, { config: 'common-fast' }), line('mdn-elements', 'glance', 100, { config: 'common-fast' })];
+    expect(speedRange([...both, ...fast], 'common')).toEqual({ range: '2.0–2.5×', pages: 2 });
+    expect(speedRange([...both, ...fast], 'common-fast')).toEqual({ range: '3.0–4.0×', pages: 2 });
+    expect(readmeBlocks(cells(both))['speed-glance']).toContain(`${speedRange(both, 'common').range} faster`);
+    expect(() => speedRange(both, 'common-fast')).toThrow(/no workload has axe-core under common and glance under common-fast/);
   });
   it('replaces a block between its lines and a cell within its line, and fails on missing markers', () => {
     const text = 'a\n<!-- bench-x:begin (g) -->\nold\n<!-- bench-x:end -->\n| <!-- bench-y:begin (g) -->old<!-- bench-y:end --> |\n';
