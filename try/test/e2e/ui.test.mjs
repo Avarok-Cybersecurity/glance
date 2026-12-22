@@ -21,7 +21,7 @@ const requested = [];
 
 before(async () => {
   mkdirSync(SHOTS, { recursive: true });
-  tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000, slowPaths: [], slowMs: 0 });
+  tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000, slowPaths: [], slowMs: 0, persist: false });
   browser = await chromium.launch();
 });
 after(async () => {

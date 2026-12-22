@@ -1,24 +1,14 @@
-// A rendered page kept for TRY.snapshot.ttlSeconds in the Cache API of the data centre that
-// rendered it: the inert HTML, its images and the thumbnail. Every path handed to the page carries
+// A rendered page kept for TRY.snapshot.ttlSeconds (snapshot-store.ts): the inert HTML, its
+// images and the thumbnail. Every path handed to the page carries
 // the scan's token (token.ts). Nothing else is stored, and nothing outlives the TTL.
-import { TRY } from '../core/config.js';
 import { assetMap } from './assets.js';
 import type { Rendered } from './browser.js';
 import { rewriteSnapshot } from './rewrite.js';
 
-/** Where snapshots live (SBIO): the Cache API in the Worker. */
+/** Where snapshots live (SBIO): a Durable Object per scan in the Worker (snapshot-store.ts). */
 export interface Store {
   put(key: string, res: Response): Promise<void>;
   match(key: string): Promise<Response | undefined>;
-}
-
-/** Keys are URLs on this site's own origin under a path no route answers, so a key can never be requested. */
-export function cacheStore(cache: Cache, origin: string): Store {
-  const url = (key: string): string => `${origin}/try/api/_snapshot/${key}`;
-  return {
-    put: (key, res) => cache.put(url(key), res),
-    match: (key) => cache.match(url(key)),
-  };
 }
 
 export const paths = Object.freeze({
@@ -38,7 +28,7 @@ const IMAGE_TYPE = /^image\/[a-z0-9.+-]+$/;
 const MAX_LINKS = 2000;
 
 function stored(body: BodyInit, contentType: string): Response {
-  return new Response(body, { headers: { 'Content-Type': contentType, 'Cache-Control': `max-age=${TRY.snapshot.ttlSeconds}` } });
+  return new Response(body, { headers: { 'Content-Type': contentType } });
 }
 
 /** Rewrites and stores one rendered page; returns the absolute links found in it. */

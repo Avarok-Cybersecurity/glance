@@ -5,25 +5,13 @@
 //   node site/build.mjs && node --test try/test/e2e/api.test.mjs
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
-import { startTryNow } from './harness.mjs';
-
-// Each test calls from its own address, so the per-address rate limit of one test never touches another.
-let lastIp = 0;
-function api(tn) {
-  const IP = { 'CF-Connecting-IP': `198.51.100.${++lastIp}` };
-  const JSON_POST = { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'empty', ...IP };
-  return {
-    render: (url, crawl = null, headers = {}) => fetch(`${tn.origin}/try/api/render`, { method: 'POST', headers: { ...JSON_POST, ...headers }, body: JSON.stringify({ url, crawl }) }),
-    crawl: (url, pages, turnstile = 'XXXX.DUMMY.TOKEN.XXXX') => fetch(`${tn.origin}/try/api/crawl`, { method: 'POST', headers: JSON_POST, body: JSON.stringify({ url, pages, turnstile }) }),
-    get: (path, headers = {}) => fetch(`${tn.origin}${path}`, { headers: { ...IP, ...headers } }),
-  };
-}
+import { client as api, startTryNow } from './harness.mjs';
 
 describe('with Turnstile configured and budget to spare', () => {
   let tn;
   let a;
   before(async () => {
-    tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000, slowPaths: [], slowMs: 0 });
+    tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000, slowPaths: [], slowMs: 0, persist: false });
   });
   beforeEach(() => {
     a = api(tn);
@@ -145,7 +133,7 @@ describe('fail closed', () => {
   let tn;
   let a;
   before(async () => {
-    tn = await startTryNow({ turnstile: false, monthlySeconds: 1, slowPaths: [], slowMs: 0 });
+    tn = await startTryNow({ turnstile: false, monthlySeconds: 1, slowPaths: [], slowMs: 0, persist: false });
   });
   beforeEach(() => {
     a = api(tn);
@@ -176,7 +164,7 @@ describe('the free limit', () => {
   let a;
   before(async () => {
     // One browser second a month: the first render uses it (charged in whole seconds, at least one).
-    tn = await startTryNow({ turnstile: true, monthlySeconds: 1, slowPaths: [], slowMs: 0 });
+    tn = await startTryNow({ turnstile: true, monthlySeconds: 1, slowPaths: [], slowMs: 0, persist: false });
   });
   beforeEach(() => {
     a = api(tn);

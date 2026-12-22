@@ -22,10 +22,14 @@
   "durable_objects": {
     "bindings": [
       { "name": "BUDGET", "class_name": "BrowserBudget" },
-      { "name": "CRAWLS", "class_name": "CrawlLedger" }
+      { "name": "CRAWLS", "class_name": "CrawlLedger" },
+      { "name": "SNAPSHOTS", "class_name": "SnapshotStore" }
     ]
   },
-  "migrations": [{ "tag": "try-now-v1", "new_sqlite_classes": ["BrowserBudget", "CrawlLedger"] }],
+  "migrations": [
+    { "tag": "try-now-v1", "new_sqlite_classes": ["BrowserBudget", "CrawlLedger"] },
+    { "tag": "try-now-v2", "new_sqlite_classes": ["SnapshotStore"] }
+  ],
   // Per visitor address, per Cloudflare location. A crawl's pages count against SCAN_LIMIT too.
   "ratelimits": [
     { "name": "SCAN_LIMIT", "namespace_id": "47101", "simple": { "limit": 40, "period": 60 } },

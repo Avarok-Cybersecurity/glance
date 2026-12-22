@@ -19,8 +19,12 @@ live in `try/src/core/config.ts`. The deployment config is `wrangler.jsonc`.
 3. The Worker returns three things. The first is a sanitized snapshot of the rendered DOM:
    form state, adopted and constructed stylesheets, and open shadow roots are serialized, and
    every script is removed. The second is a webp screenshot at about 320 px. The third is
-   the page's same-origin links. Snapshot and screenshot are kept for 30 minutes in the
-   Worker's cache, under HMAC tokens bound to the scan.
+   the page's same-origin links. Snapshot and screenshot are kept for 30 minutes in a
+   Durable Object of their own (`SnapshotStore`, SQLite, values in chunks under the 2 MB row
+   limit, deleted by an alarm at the expiry), under HMAC tokens bound to the scan. A Durable
+   Object, not the Cache API: a cache put is per data centre, need not be visible to the next
+   request and may be evicted at any time, and in production a frame answered 410 right
+   after its render.
 4. The page loads the snapshot into an iframe with `sandbox="allow-scripts"` and no
    allow-same-origin, so the frame has an opaque origin. The frame's CSP is
    `default-src 'none'` with two nonce'd scripts: glance (`/demo/glance.min.js`, with the
@@ -210,8 +214,6 @@ Limits that remain:
   copied. Inner frames are aborted.
 - Closed shadow roots are invisible to the serializer. They are invisible to a live scan
   too.
-- Snapshots are kept in the Cache API, which is per data centre. A scan whose frame request
-  reaches another data centre gets 410 and is started again.
 - Sites that block datacentre browsers, or that need a login, render as the block page or
   the login page.
 
@@ -227,5 +229,5 @@ Limits that remain:
 - **Token key**: generated in CI on every deploy (`openssl rand -hex 32`) and set with
   `wrangler secret bulk`.
 - **Durable Objects**: `BrowserBudget` and `CrawlLedger` (SQLite-backed, migration tag
-  `try-now-v1`).
+  `try-now-v1`), `SnapshotStore` (migration tag `try-now-v2`).
 - **Rate limits**: namespaces 47101 and 47102.

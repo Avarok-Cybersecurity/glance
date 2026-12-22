@@ -56,8 +56,10 @@ export const REDIRECTS = {
   'shop.example/loop': 'https://shop.example/loop',
 };
 
-/** `slowPaths`: fixture paths answered only after `slowMs`, so a test can see a run in progress. */
-export async function startTryNow({ turnstile, monthlySeconds, slowPaths, slowMs }) {
+/** `slowPaths`: fixture paths answered only after `slowMs`, so a test can see a run in progress.
+ *  `persist`: false, or a directory the bindings' data (Durable Objects, cache) is kept in, so a
+ *  second instance can start on the first one's data. */
+export async function startTryNow({ turnstile, monthlySeconds, slowPaths, slowMs, persist }) {
   const outbound = [];
   const handle = async (request) => {
     const url = new URL(request.url);
@@ -88,11 +90,24 @@ export async function startTryNow({ turnstile, monthlySeconds, slowPaths, slowMs
   const worker = await startWorker({
     config: join(ROOT, 'wrangler.jsonc'),
     bindings,
-    dev: { outboundService: handle, server: { hostname: '127.0.0.1', port: 0 }, inspector: false, persist: false, watch: false, logLevel: 'warn' },
+    dev: { outboundService: handle, server: { hostname: '127.0.0.1', port: 0 }, inspector: false, persist, watch: false, logLevel: 'warn' },
   });
   await worker.ready;
   const origin = (await worker.url).origin;
   return { origin, outbound, dispose: () => worker.dispose() };
+}
+
+let lastIp = 0;
+/** Calls to the Worker as this site's page makes them, each client from its own address, so the
+ *  per-address rate limit of one test never touches another. */
+export function client(tn) {
+  const IP = { 'CF-Connecting-IP': `198.51.100.${++lastIp}` };
+  const JSON_POST = { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'empty', ...IP };
+  return {
+    render: (url, crawl = null, headers = {}) => fetch(`${tn.origin}/try/api/render`, { method: 'POST', headers: { ...JSON_POST, ...headers }, body: JSON.stringify({ url, crawl }) }),
+    crawl: (url, pages, turnstile = 'XXXX.DUMMY.TOKEN.XXXX') => fetch(`${tn.origin}/try/api/crawl`, { method: 'POST', headers: JSON_POST, body: JSON.stringify({ url, pages, turnstile }) }),
+    get: (path, headers = {}) => fetch(`${tn.origin}${path}`, { headers: { ...IP, ...headers } }),
+  };
 }
 
 export { ROOT, dirname };

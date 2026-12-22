@@ -15,7 +15,7 @@ let tn;
 let browser;
 
 before(async () => {
-  tn = await startTryNow({ turnstile: false, monthlySeconds: 36_000, slowPaths: [], slowMs: 0 });
+  tn = await startTryNow({ turnstile: false, monthlySeconds: 36_000, slowPaths: [], slowMs: 0, persist: false });
   browser = await chromium.launch();
 });
 after(async () => {

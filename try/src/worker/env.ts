@@ -4,11 +4,13 @@
 // keys the crawl is refused (the single-page scan still works).
 import type { BrowserBudget } from './budget.js';
 import type { CrawlLedger } from './ledger.js';
+import type { SnapshotStore } from './snapshot-store.js';
 
 export interface Env {
   BROWSER: Fetcher;
   BUDGET: DurableObjectNamespace<BrowserBudget>;
   CRAWLS: DurableObjectNamespace<CrawlLedger>;
+  SNAPSHOTS: DurableObjectNamespace<SnapshotStore>;
   SCAN_LIMIT: RateLimit;
   CRAWL_LIMIT: RateLimit;
   /** Browser seconds Try now may use per calendar month (UTC) before it answers "busy". */
