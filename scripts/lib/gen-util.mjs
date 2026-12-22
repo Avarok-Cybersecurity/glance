@@ -63,7 +63,14 @@ export function between(text, begin, end, body, file) {
   return `${text.slice(0, i + begin.length)}\n${body}\n${text.slice(j)}`;
 }
 
-export const snake = (s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`).replace(/-/g, '_');
+/** `text` with every inline `<!-- name:begin ... -->…<!-- name:end -->` span's body set to `body`. */
+export function inlineAll(text, name, body, file) {
+  const span = new RegExp(`(<!-- ${name}:begin [^>]*-->)[^<]*(<!-- ${name}:end -->)`, 'g');
+  if (!span.test(text)) throw new Error(`${file}: no inline ${name} markers`);
+  return text.replace(span, (_, begin, end) => `${begin}${body}${end}`);
+}
+
+export const snake =(s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`).replace(/-/g, '_');
 export const pascal = (s) =>
   s.replace(/(^|[-_])([a-z])/g, (_, __, c) => c.toUpperCase()).replace(/[-_]/g, '');
 export const rustStr = (s) => JSON.stringify(s);
