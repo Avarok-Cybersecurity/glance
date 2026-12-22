@@ -15,7 +15,7 @@ const demo = {
   home: { afterStats: '<section class="live" aria-label="Live">hero</section>', endOfMain: '<dialog id="demo"></dialog>' },
   script: "import('/demo/boot.mjs');",
   files: { 'demo/boot.mjs': 'demo/boot.mjs', 'demo/heic_rs_wasm_bg.wasm': 'demo/.build/heic_rs_wasm_bg.wasm' },
-  csp: { selfScripts: true, wasm: true, workers: true },
+  csp: { selfScripts: true, wasm: true, workers: true, frames: true },
 };
 const pkg = readManifest('package.json', packageJson);
 const make = (addon) => makeSite({ config, refresh: refresh(), pkg, layout: '', faces, data: benchData, addon });
@@ -59,9 +59,10 @@ test('the home page carries the add-on section after the stat cards and its dial
 test('the CSP widens only as far as the add-on asks', () => {
   const plain = headersFile({ styleHash: 'S', scriptHashes: ['T'], csp: NO_ADDON.csp, cached: [] });
   assert.match(plain, /script-src 'sha256-T'; /);
-  assert.doesNotMatch(plain, /worker-src|wasm-unsafe-eval|'self' 'sha256/);
+  assert.doesNotMatch(plain, /worker-src|frame-src|wasm-unsafe-eval|'self' 'sha256/);
   const wide = headersFile({ styleHash: 'S', scriptHashes: ['T', 'B'], csp: demo.csp, cached: [] });
   assert.match(wide, /script-src 'self' 'sha256-T' 'sha256-B' 'wasm-unsafe-eval'; /);
   assert.match(wide, /worker-src 'self'/);
+  assert.match(wide, /frame-src 'self'/);
   assert.doesNotMatch(wide, /unsafe-inline|'unsafe-eval'/);
 });

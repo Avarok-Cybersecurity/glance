@@ -154,7 +154,7 @@ export default async function addon({ root, pkg }) {
     home: { afterStats: '<section …>', endOfMain: '<dialog …>' }, // home page, inside <main>
     script: "import('/demo/boot.mjs');",   // one inline module script on the home page, by hash
     files: { 'demo/boot.mjs': 'demo/boot.mjs', 'demo/x_bg.wasm': 'demo/.build/x_bg.wasm' },
-    csp: { selfScripts: true, wasm: true, workers: true }, // 'self' scripts, 'wasm-unsafe-eval', worker-src 'self'
+    csp: { selfScripts: true, wasm: true, workers: true, frames: false }, // 'self' scripts, 'wasm-unsafe-eval', worker-src 'self', frame-src 'self'
   };
 }
 ```

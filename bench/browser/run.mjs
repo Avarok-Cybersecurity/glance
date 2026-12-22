@@ -53,8 +53,8 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 async function measure({ setup, pageId, warmRuns }) {
   const h = await import('/demo/harness.mjs');
   const records = [];
-  const frameFor = (engine) => ({ container: document.getElementById(engine.id), title: `${engine.id} sample` });
-  for await (const e of h.compare({ setup, page: setup.pages[pageId], frameFor, warmRuns })) {
+  const hostFor = (engine) => h.localHost(document.getElementById(engine.id), setup.pages[pageId], `${engine.id} sample`);
+  for await (const e of h.compare({ setup, hostFor, warmRuns })) {
     if (e.type === 'load') records.push({ engine: e.engine, phase: 'cold-load', ms: e.ms, bytes: e.bytes });
     else if (e.type === 'first') records.push({ engine: e.engine, phase: 'cold-first', ms: e.ms, violations: e.summary.violations, passes: e.summary.passes, incomplete: e.summary.incomplete });
     else if (e.type === 'warm') records.push({ engine: e.engine, phase: 'warm', round: e.round, ms: e.ms });

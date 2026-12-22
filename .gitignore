@@ -10,3 +10,6 @@ conformance/differential/out/
 site/dist/
 site/node_modules/
 demo/.build/
+try/.build/
+try/node_modules/
+.wrangler/

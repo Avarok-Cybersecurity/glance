@@ -35,3 +35,28 @@ Each pane shows the counts of violations, passes and incomplete, "download + sta
 "run" times, then the warm median; "Run again" reruns warm. An equivalence line compares rule
 ids and failing targets. The modal says the numbers were "measured on your device, one at a
 time, same page".
+
+## 9.5 A page by its address
+
+Under the sample pages, an address field starts as the address of the page the visitor is on
+(fragment removed); any public address can be entered and compared. The sample pages work
+because both engines are injected into same-origin frames holding a copy of the page; a page of
+another site cannot be framed that way (its own frame would be cross-origin, and fetching its
+HTML from the browser needs CORS). So an address takes Try now's path
+(`docs/design/11-try-now.md`), with all its guards, rate limit and monthly budget:
+
+1. `/try/compare.js` asks `/try/api/render` for the page; the cloud browser renders it and the
+   Worker stores an inert snapshot.
+2. Each engine gets a fresh frame of that snapshot in **compare mode**
+   (`/try/api/frame/<id>?t=…&mode=compare`): `sandbox="allow-scripts"`, opaque origin, a CSP
+   whose one nonce'd script (`/try/compare-frame.js`, built from `demo/remote/frame.mjs`) may
+   insert others (`'strict-dynamic'`).
+3. That script is the harness's hands inside the frame: on the parent's message it loads the
+   engine with the harness's own `loadEngine`, runs it with `runEngine` and answers with
+   `summarize`'s summary (`demo/remote/host.mjs` is the parent's side). The comparison is the
+   same `compare()` over a different engine host (`localHost` or `remoteHost`).
+
+Differences from the sample pages, stated in the dialog: the page's own scripts do not run in
+the copy (it was rendered with them), engines load without an integrity check (every load from
+an opaque origin is cross-origin, and an integrity check would need CORS), and download sizes
+are not measured (resource timing hides them across origins).
