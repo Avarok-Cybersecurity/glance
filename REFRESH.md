@@ -227,6 +227,29 @@ published. Fix without raising the limit: release.yml now requires CI's run on t
 to have succeeded (the same suites in parallel jobs) and no longer re-runs the differential
 suite. Shipped as 0.1.2.
 
+Release v0.1.2 (1a2f090, CI run 51119261124 green first): release run 51132737309 built,
+tested, signed provenance (sigstore log index 4549284245), then `npm publish` got E404: npm has
+no trusted publisher configured for @avarok/glance (0.1.0 was published by hand). Owner step:
+`npx -y npm@11.21.2 trust github @avarok/glance --file release.yml --repo
+Avarok-Cybersecurity/glance --env npm --allow-publish -y`, then re-run run 51132737309 (or cut
+0.1.3).
+
+Portfolio: career.json entry merged (tbraun96/tbraun96#13), stats pinned to fd8b5fd.
+
+Try now (owner addition, 2026-12-22): #67 (Browser Run render, SSRF guards, crawl, score,
+budget Durable Object, live comparison of any page) and #69 (snapshots in a Durable Object;
+the Cache API store answered 410 on live). Deploy of #67: green. Deploy of #69 (run
+51167222902): the Worker went live and works (live scans of example.com at 1280 and 390 px:
+render, frame and thumbnail 200; live refusals for 169.254.169.254, 127.0.0.1, [::1],
+2130706433), but the production Lighthouse gate scored /docs/design/01-interface/ performance
+99 (FCP/LCP), and the automatic rollback was refused by Cloudflare because the previous version
+predates Durable Object migration try-now-v2. Not re-run; the next push to main deploys again.
+Rollbacks across a DO migration are impossible by design: a broken Try now release must be
+fixed forward.
+
 ## Open
+- npm trusted publishing (owner command above); then 0.1.2 reaches npm.
+- Turnstile keys (crawl stays off until set): repo variable TURNSTILE_SITE_KEY, secret
+  TURNSTILE_SECRET_KEY.
 - #27 and #30 above.
 - Issue #50.
