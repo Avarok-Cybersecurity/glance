@@ -75,6 +75,7 @@ mainSelector = "main"
 "/docs/design/08-core-contract/" = ["docs/design/08-core-contract.md"]
 "/docs/design/09-live-demo/" = ["docs/design/09-live-demo.md"]
 "/docs/design/10-selectors/" = ["docs/design/10-selectors.md"]
+"/docs/design/11-try-now/" = ["docs/design/11-try-now.md"]
 "/docs/design/implementer-brief/" = ["docs/design/implementer-brief.md"]
 "/docs/design/rule-agent-brief/" = ["docs/design/rule-agent-brief.md"]
 

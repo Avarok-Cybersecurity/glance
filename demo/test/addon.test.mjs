@@ -13,7 +13,7 @@ const args = (at) => ({ root: at, config: {}, refresh: { replaces: { version: '4
 
 test('the add-on result passes the template contract and serves no page', async () => {
   const result = validateAddon(await addon(args(root)), 'demo/addon.mjs');
-  assert.deepEqual(result.csp, { selfScripts: true, wasm: true, workers: false });
+  assert.deepEqual(result.csp, { selfScripts: true, wasm: true, workers: false, frames: false });
   assert.deepEqual(Object.keys(result.files).sort(),
     ['demo/axe.min.js', 'demo/boot.mjs', 'demo/config.json', 'demo/glance.min.js', 'demo/harness.mjs']);
   assert.match(result.home.endOfMain, /data-axe-integrity="sha384-[A-Za-z0-9+/=]+"/);

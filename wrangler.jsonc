@@ -1,0 +1,41 @@
+// glance.avarok.net: the static site (site/dist, built by site/build.mjs) plus the Try now Worker
+// (try/src/worker/index.ts), which runs first only for /try/api/*. GeoHarness deploys this file
+// unchanged (adapter worker-assets, .github/workflows/site.yml) and serves it with `wrangler dev
+// --local` for the Lighthouse gate. Design: docs/design/11-try-now.md.
+{
+  "$schema": "./try/node_modules/wrangler/config-schema.json",
+  "name": "glance-site",
+  "main": "try/src/worker/index.ts",
+  // Not newer than the workerd in the wrangler GeoHarness pins (4.156.0 supports up to 2026-10-30).
+  "compatibility_date": "2026-10-30",
+  // @cloudflare/puppeteer needs the Node.js compatibility layer.
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "routes": [{ "pattern": "glance.avarok.net", "custom_domain": true }],
+  "assets": {
+    "directory": "site/dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/try/api/*"]
+  },
+  "browser": { "binding": "BROWSER" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "BUDGET", "class_name": "BrowserBudget" },
+      { "name": "CRAWLS", "class_name": "CrawlLedger" }
+    ]
+  },
+  "migrations": [{ "tag": "try-now-v1", "new_sqlite_classes": ["BrowserBudget", "CrawlLedger"] }],
+  // Per visitor address, per Cloudflare location. A crawl's pages count against SCAN_LIMIT too.
+  "ratelimits": [
+    { "name": "SCAN_LIMIT", "namespace_id": "47101", "simple": { "limit": 40, "period": 60 } },
+    { "name": "CRAWL_LIMIT", "namespace_id": "47102", "simple": { "limit": 3, "period": 60 } }
+  ],
+  "vars": {
+    // 8 of the 10 browser hours the Workers Paid plan includes each month; Try now answers "busy"
+    // beyond it. The budget alert lines fire at 50 %, 80 % and 100 % of this value.
+    "BROWSER_SECONDS_MONTHLY_LIMIT": "28800",
+    "TURNSTILE_HOSTNAME": "glance.avarok.net"
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}

@@ -44,6 +44,12 @@ first release, 0.1.0.
 - **CI** (`.github/workflows/ci.yml`): rustfmt, clippy, Rust tests, the wasm build,
   TypeScript, vitest, generated-file freshness, a 250-line file guard and the differential
   suite.
+- **Try now** (`try/`, the home page's "Try now" section): enter a URL and get a score. The
+  page is rendered in a cloud browser (Cloudflare Browser Run), then checked by glance in your
+  browser on a sandboxed snapshot. An optional crawl covers up to 100 same-site pages and
+  honours robots.txt. Results come in a sortable table with thumbnails. The Worker refuses
+  private and internal addresses at every hop, and a monthly budget caps browser time
+  (`docs/design/11-try-now.md`).
 - Repository files: README, licences, NOTICE, changelog, citation metadata, contributing
   guide, code of conduct, security policy, `llms.txt`, Dependabot, and issue and pull
   request templates.

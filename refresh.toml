@@ -5,8 +5,9 @@
 # The root also holds a Cargo.toml workspace; the site describes the npm package.
 manifest = "package.json"
 
-# The live, click-to-load comparison of axe-core and glance (docs/design/09-live-demo.md).
-addon = "demo/addon.mjs"
+# The home page's add-ons, joined by addons.mjs: the live, click-to-load comparison of axe-core and
+# glance (docs/design/09-live-demo.md) and Try now (docs/design/11-try-now.md).
+addon = "addons.mjs"
 
 contact = "contact@avarok.net"
 
@@ -94,6 +95,10 @@ href = "/docs/"
 [[nav]]
 label = "Live demo"
 href = "/#live"
+
+[[nav]]
+label = "Try now"
+href = "/#try"
 
 [[nav]]
 label = "Compatibility"

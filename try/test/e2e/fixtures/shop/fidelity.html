@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fidelity cases</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+.plain a { color: #1a1a1a; text-decoration: none; }
+.marked a { color: #0645ad; text-decoration: underline; }
+.tiny button { width: 14px; height: 14px; padding: 0; margin: 0 1px; }
+.roomy button { width: 44px; height: 44px; margin: 0 8px; }
+.over-image { background: url("/stripe.png"); color: #777; padding: 8px; }
+.sticky { position: sticky; top: 0; background: #fff; }
+.faded { opacity: 0.35; }
+.pseudo::before { content: "Before text "; color: #ddd; }
+.late { color: #bbb; }
+</style>
+</head>
+<body>
+<header class="sticky"><p>Sticky header text on white.</p></header>
+<main>
+<h1>Fidelity cases</h1>
+<p class="plain">A paragraph with <a href="/about.html">a link styled like the text</a> inside it.</p>
+<p class="marked">A paragraph with <a href="/contact.html">an underlined link</a> inside it.</p>
+<div class="tiny"><button aria-label="One">1</button><button aria-label="Two">2</button><button aria-label="Three">3</button></div>
+<div class="roomy"><button aria-label="Four">4</button><button aria-label="Five">5</button></div>
+<p class="over-image">Grey text over a background image.</p>
+<p class="faded">Text in a faded block.</p>
+<p class="pseudo">after a pseudo-element.</p>
+<label for="typed">Name</label><input id="typed">
+<div id="host-open"></div>
+<div id="host-closed"></div>
+<div style="height: 1600px"></div>
+<img src="/hero.png" loading="lazy" width="200" height="100">
+<p id="late"></p>
+</main>
+<script>
+document.getElementById('typed').value = 'typed by script';
+document.getElementById('host-open').attachShadow({ mode: 'open' }).innerHTML = '<button></button>';
+document.getElementById('host-closed').attachShadow({ mode: 'closed' }).innerHTML = '<button></button>';
+setTimeout(() => {
+  const p = document.getElementById('late');
+  p.className = 'late';
+  p.textContent = 'Added just after load.';
+}, 200);
+</script>
+</body>
+</html>

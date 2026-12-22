@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fixture Shop</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><img src="/logo.svg" alt="Fixture Shop" width="120" height="40"></header>
+<nav aria-label="Main">
+<a href="/about.html">About</a>
+<a href="/products/">Products</a>
+<a href="/contact.html">Contact</a>
+<a href="/private/admin.html">Admin</a>
+<a href="https://elsewhere.example/">Elsewhere</a>
+<a href="/brochure.pdf">Brochure</a>
+</nav>
+<main>
+<h1>Welcome</h1>
+<p class="faint">This paragraph has low contrast text.</p>
+<img src="/hero.png" width="200" height="100">
+<div id="app"></div>
+</main>
+<script>
+document.getElementById('app').innerHTML = '<button></button><p>Rendered by script</p>';
+</script>
+</body>
+</html>

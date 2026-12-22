@@ -84,6 +84,6 @@ export default async function addon({ root, refresh, pkg }) {
       [served.glance]: glanceFile,
       [served.config]: `${BUILD}/config.json`,
     },
-    csp: { selfScripts: true, wasm: true, workers: false },
+    csp: { selfScripts: true, wasm: true, workers: false, frames: false },
   };
 }

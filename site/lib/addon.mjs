@@ -7,7 +7,7 @@ import { repoFile } from './config.mjs';
 /** What a site without an add-on adds: nothing, and the CSP stays as narrow as it is. */
 export const NO_ADDON = Object.freeze({
   css: '', home: { afterStats: '', endOfMain: '' }, script: '', files: {},
-  csp: { selfScripts: false, wasm: false, workers: false },
+  csp: { selfScripts: false, wasm: false, workers: false, frames: false },
 });
 
 const text = (v) => (typeof v === 'string' ? undefined : 'must be a string (empty for none)');
@@ -20,7 +20,7 @@ const SHAPE = {
   home: { afterStats: text, endOfMain: text }, // home-page markup, inside <main>
   script: text, // one inline module script before </body> on the home page, admitted by hash
   files: 'files', // { "served/path": "repository/path" }
-  csp: { selfScripts: flag, wasm: flag, workers: flag }, // 'self' scripts, 'wasm-unsafe-eval', worker-src 'self'
+  csp: { selfScripts: flag, wasm: flag, workers: flag, frames: flag }, // 'self' scripts, 'wasm-unsafe-eval', worker-src 'self', frame-src 'self'
 };
 
 function check(shape, value, path, errors) {
