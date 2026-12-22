@@ -56,7 +56,7 @@ const state = (page) => page.evaluate(() => {
 });
 
 test('a run in motion: queued rows with spinners fill in place, a progress bar, aria-busy until done', async () => {
-  const tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000, ...SLOW });
+  const tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000, ...SLOW, persist: false });
   const { page, errors } = await openTry(browser, tn.origin, 1280, []);
   try {
     await startCrawl(page, 5);
@@ -105,7 +105,7 @@ test('a run in motion: queued rows with spinners fill in place, a progress bar, 
 
 test('the free limit: the server refuses new sessions, the crawl stops keeping what finished, and says when it resets', async () => {
   // One browser second a month: the start page uses it (charged in whole seconds, at least one).
-  const tn = await startTryNow({ turnstile: true, monthlySeconds: 1, slowPaths: [], slowMs: 0 });
+  const tn = await startTryNow({ turnstile: true, monthlySeconds: 1, slowPaths: [], slowMs: 0, persist: false });
   const { page, errors } = await openTry(browser, tn.origin, 1280, []);
   try {
     await startCrawl(page, 5);
