@@ -1,11 +1,12 @@
 // Generates, from rules.json (and, for the COMPAT agreement column, conformance/differential/
-// known.json): the Rust registry metadata, the TS types, the rule table in
-// docs/COMPAT.md (between its rules markers) and conformance/act-map.json, the table from ACT rule
-// id to the glance rules that implement it, read by the ACT runner (conformance/act/). Usage: node scripts/gen-rules.mjs [--check]
+// known.json): the Rust registry metadata, the TS types, the rule table in docs/COMPAT.md
+// (between its rules markers), the inline rule counts in README.md and docs/COMPAT.md, and
+// conformance/act-map.json, the table from ACT rule id to the glance rules that implement it,
+// read by the ACT runner (conformance/act/). Usage: node scripts/gen-rules.mjs [--check]
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { compatRow } from './lib/compat-row.mjs';
-import { Outputs, ROOT, banner, between, pascal, readJson, rustStr } from './lib/gen-util.mjs';
+import { Outputs, ROOT, banner, between, inlineAll, pascal, readJson, rustStr } from './lib/gen-util.mjs';
 
 const file = readJson('rules.json');
 const out = new Outputs('gen-rules.mjs');
@@ -131,7 +132,16 @@ function compat() {
   const real = readJson('conformance/real-pages/known.json').known;
   const rows = file.rules.map((r) => compatRow(r, known, real));
   const table = ['| Rule | Impact | Default | Status | Notes |', '|---|---|---|---|---|', ...rows].join('\n');
-  return between(text, begin, '<!-- rules:end -->', table, 'docs/COMPAT.md');
+  const counted = inlineAll(text, 'rules-count', String(implementedCount()), 'docs/COMPAT.md');
+  return between(counted, begin, '<!-- rules:end -->', table, 'docs/COMPAT.md');
+}
+
+const implementedCount = () => file.rules.filter((r) => r.implemented).length;
+
+/** README.md's inline rule counts. */
+function readme() {
+  const text = readFileSync(resolve(ROOT, 'README.md'), 'utf8');
+  return inlineAll(text, 'rules-count', String(implementedCount()), 'README.md');
 }
 
 function actMap() {
@@ -146,5 +156,6 @@ validate();
 out.add('crates/glance-a11y/src/generated/rules_meta.rs', rust());
 out.add('js/src/generated/rules.ts', ts());
 out.add('docs/COMPAT.md', compat());
+out.add('README.md', readme());
 out.add('conformance/act-map.json', actMap());
 out.finish();

@@ -7,8 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Nothing has been released yet. Everything below is on the default branch and will form the
-first release, 0.1.0.
+### Added
+
+- **Try now** (`try/`, the home page's "Try now" section): enter a URL and get a score. The
+  page is rendered in a cloud browser (Cloudflare Browser Run), then checked by glance in your
+  browser on a sandboxed snapshot. An optional crawl covers up to 100 same-site pages and
+  honours robots.txt. Results come in a sortable table with thumbnails. The Worker refuses
+  private and internal addresses at every hop, and a monthly budget caps browser time
+  (`docs/design/11-try-now.md`).
+
+## [0.1.1] - 2026-12-22
+
+The engine and the shipped script are unchanged from 0.1.0; this release corrects the
+documentation that ships with the package.
+
+### Changed
+
+- README: the status line says the package is on npm, the quick start installs it from npm, and
+  the rule counts (71) are generated from `rules.json` by `scripts/gen-rules.mjs`, which CI
+  checks; in 0.1.0 they were an unfilled placeholder and rendered empty.
+- docs/COMPAT.md: the rules section states what is implemented (the 70 WCAG A/AA rules and
+  `frame-tested`) instead of calling them planned, and notes that the W3C ACT cases run in CI.
+- llms.txt and CITATION.cff: version and npm availability.
+- Development dependencies: Playwright 1.65.2, vitest 5.1.2, @types/node 22.20.7.
+
+## [0.1.0] - 2026-12-02
+
+First release.
 
 ### Added
 
@@ -44,14 +69,21 @@ first release, 0.1.0.
 - **CI** (`.github/workflows/ci.yml`): rustfmt, clippy, Rust tests, the wasm build,
   TypeScript, vitest, generated-file freshness, a 250-line file guard and the differential
   suite.
-- **Try now** (`try/`, the home page's "Try now" section): enter a URL and get a score. The
-  page is rendered in a cloud browser (Cloudflare Browser Run), then checked by glance in your
-  browser on a sandboxed snapshot. An optional crawl covers up to 100 same-site pages and
-  honours robots.txt. Results come in a sortable table with thumbnails. The Worker refuses
-  private and internal addresses at every hop, and a monthly budget caps browser time
-  (`docs/design/11-try-now.md`).
+- **All 71 rules** of the WCAG A/AA set plus `frame-tested`, including the layout rules
+  (`target-size`, `link-in-text-block` and four more), with per-rule agreement derived from
+  the differential suite, the W3C ACT cases and recorded real pages (`docs/COMPAT.md`).
+- **Fast mode** (`axe.run(context, { fast: true })`): a glance option that may miss findings
+  or report them as incomplete, and never reports a violation exact mode would not; its trades
+  are listed in `docs/COMPAT-FAST.md` and a CI job checks the subset invariant.
+- **Benchmarks** (`bench/`): whole-run timings on five recorded pages against axe-core
+  4.14.1, raw JSONL in `bench/results/`, and the README tables and charts generated from it
+  (CI re-generates and compares).
+- **Website** (glance.avarok.net) with a live, click-to-load comparison, and a release
+  workflow that publishes to npm with trusted publishing.
 - Repository files: README, licences, NOTICE, changelog, citation metadata, contributing
   guide, code of conduct, security policy, `llms.txt`, Dependabot, and issue and pull
   request templates.
 
-[Unreleased]: https://github.com/Avarok-Cybersecurity/glance/commits/main
+[Unreleased]: https://github.com/Avarok-Cybersecurity/glance/compare/v0.1.1...main
+[0.1.1]: https://github.com/Avarok-Cybersecurity/glance/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/Avarok-Cybersecurity/glance/releases/tag/v0.1.0
