@@ -34,6 +34,7 @@ jobs:
     environment: npm
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,6 +69,26 @@ jobs:
           else
             echo "already=false" >> "$GITHUB_OUTPUT"
           fi
+      # The differential suite, the ACT cases and the fixtures run in CI on every commit, in parallel jobs.
+      # Re-running them here, one after another, outgrew this job (v0.1.1's run was cancelled at its
+      # time limit inside the differential suite). The release instead requires CI's own run on the
+      # tagged commit to have succeeded: the same jobs on the same commit, one place they are defined.
+      - name: CI passed on the tagged commit
+        if: steps.version.outputs.already == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          query="repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${GITHUB_SHA}&per_page=20"
+          state=$(gh api "$query" --jq '[.workflow_runs[] | {status, conclusion}] | if length == 0 then "none" elif any(.conclusion == "success") then "success" elif any(.status != "completed") then "running" else "failed" end')
+          echo "CI on ${GITHUB_SHA}: ${state}"
+          case "$state" in
+            success) ;;
+            running) echo "::error::CI is still running on ${GITHUB_SHA}; publish the release once it has passed"; exit 1 ;;
+            none) echo "::error::CI has no run on ${GITHUB_SHA}; release only commits CI has run on"; exit 1 ;;
+            *) echo "::error::CI failed on ${GITHUB_SHA}; nothing is published"; exit 1 ;;
+          esac
       - name: Install the toolchain pinned in rust-toolchain.toml
         if: steps.version.outputs.already == 'false'
         run: rustup toolchain install
@@ -86,15 +107,12 @@ jobs:
       - name: Rust tests
         if: steps.version.outputs.already == 'false'
         run: cargo test --locked
-      - name: Chromium for the browser tests and the differential suite
+      - name: Chromium for the browser tests
         if: steps.version.outputs.already == 'false'
         run: npx playwright install --with-deps chromium
       - name: Unit and browser tests
         if: steps.version.outputs.already == 'false'
         run: npm test -- --maxWorkers=4
-      - name: Differential suite against axe-core 4.14.1
-        if: steps.version.outputs.already == 'false'
-        run: node conformance/differential/run.mjs
       - name: The tarball holds exactly the intended files
         if: steps.version.outputs.already == 'false'
         run: node scripts/check-pack.mjs --self-test && node scripts/check-pack.mjs

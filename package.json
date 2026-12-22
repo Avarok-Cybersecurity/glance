@@ -1,6 +1,6 @@
 {
   "name": "@avarok/glance",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "An accessibility engine with the axe-core 4.14.1 interface; rules run in Rust compiled to WebAssembly.",
   "keywords": [
     "accessibility",

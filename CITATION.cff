@@ -10,7 +10,7 @@ abstract: >-
 authors:
   - given-names: "Thomas"
     family-names: "Braun"
-version: "0.1.1"
+version: "0.1.2"
 license: "MIT OR Apache-2.0"
 repository-code: "https://github.com/Avarok-Cybersecurity/glance"
 url: "https://glance.avarok.net/"

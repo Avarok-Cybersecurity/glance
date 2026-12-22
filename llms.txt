@@ -9,7 +9,7 @@
 
 Package name: @avarok/glance (npm: npm install --save-dev @avarok/glance)
 Rust crate: glance-a11y (not published)
-Version: 0.1.1
+Version: 0.1.2
 License: MIT OR Apache-2.0
 Repository: https://github.com/Avarok-Cybersecurity/glance
 Website: https://glance.avarok.net

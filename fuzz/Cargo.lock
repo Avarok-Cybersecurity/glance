@@ -57,7 +57,7 @@ dependencies = [
 
 [[package]]
 name = "glance-a11y"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "hashbrown",
  "libm",
