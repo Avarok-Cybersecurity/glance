@@ -221,6 +221,12 @@ Dependabot: #65 (npm dev deps) merged green through scripts/merge/merge-pr.sh. #
 pinned at 0.2.129 in CI and release.yml; it needs the pin moved with it. #30 (actions) is
 green but moves release.yml's pinned setup-node from v7.1.0 back to v6.5.0, so not merged.
 
+Release: v0.1.1 (GitHub release at 372a7ca) ran release.yml run 51094384262, which was
+cancelled at its 45-minute limit inside the serial differential re-run (43 min in); nothing was
+published. Fix without raising the limit: release.yml now requires CI's run on the tagged commit
+to have succeeded (the same suites in parallel jobs) and no longer re-runs the differential
+suite. Shipped as 0.1.2.
+
 ## Open
 - #27 and #30 above.
 - Issue #50.
