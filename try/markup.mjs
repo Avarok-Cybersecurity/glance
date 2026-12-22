@@ -120,10 +120,9 @@ th[aria-sort=descending] .try-sort::after { content: " ↓"; color: var(--fg); }
 .try-running progress::-moz-progress-bar { background-image: linear-gradient(-45deg, rgba(255,255,255,.35) 25%, transparent 25% 50%, rgba(255,255,255,.35) 50% 75%, transparent 75%); background-size: 24px 24px; animation: try-stripes 1s linear infinite; }
 @keyframes try-stripes { to { background-position: 24px 0; } }
 .try-spinner { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: try-spin .9s linear infinite; vertical-align: middle; flex: none; }
-.try-spinner-lg { width: 26px; height: 26px; }
 @keyframes try-spin { to { transform: rotate(360deg); } }
 .try-working { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
-.try-thumb-empty { display: flex; align-items: center; justify-content: center; }
+.try-thumb-empty { display: block; }
 .try-unscanned { color: var(--muted); }
 .try-status.try-limit { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; padding: 10px 14px; background: var(--code); }
 /* Reduced motion: site/theme.css stops every animation and transition; the spinner stands still as a

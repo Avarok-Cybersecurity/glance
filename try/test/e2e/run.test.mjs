@@ -67,11 +67,13 @@ test('a run in motion: queued rows with spinners fill in place, a progress bar, 
     assert.equal(mid.table, 'true', 'the table is busy while the run goes on');
     assert.deepEqual(mid.urls, ['https://shop.example/', 'https://shop.example/about.html', 'https://shop.example/products/', 'https://shop.example/contact.html'],
       'the start page\'s links appear as rows as soon as they are queued');
-    assert.deepEqual(mid.progress, { value: 1, max: 4, text: '1 of 4 pages', shown: true });
+    assert.deepEqual(mid.progress, { value: 1, max: 4, text: '1 of 4 pages scanned', shown: true });
     assert.ok(mid.notes.slice(1).every((n) => /^(Waiting|Scanning)$/.test(n)), `pending rows say so in words: ${mid.notes}`);
-    // Spinners are decoration: hidden from assistive technology, and turning.
+    // One spinner per waiting row, beside its words; decoration, hidden from assistive technology, and turning.
+    const shownSpinners = await page.evaluate(() => [...document.querySelectorAll('#try-table tbody tr')]
+      .map((r) => [...r.querySelectorAll('.try-spinner')].filter((s) => s.getClientRects().length > 0).length));
+    assert.deepEqual(shownSpinners, [0, 1, 1, 1]);
     const spinners = page.locator('#try-table tbody tr[aria-busy="true"] .try-spinner');
-    assert.ok(await spinners.count() >= 3);
     assert.equal(await page.locator('#try-table .try-spinner:not([aria-hidden="true"])').count(), 0);
     assert.equal(await spinners.first().evaluate((el) => getComputedStyle(el).animationName), 'try-spin');
     assert.match(await page.locator('#try-status').textContent(), /Scanned 1 page of up to 5; \d waiting\./);
@@ -89,7 +91,7 @@ test('a run in motion: queued rows with spinners fill in place, a progress bar, 
     assert.equal(end.busyRows, 0);
     assert.equal(end.done, 5);
     assert.deepEqual(end.urls.slice(0, 4), mid.urls, 'each row filled in place, and pages found later come after');
-    assert.deepEqual(end.progress, { value: 5, max: 5, text: '5 of 5 pages', shown: true });
+    assert.deepEqual(end.progress, { value: 5, max: 5, text: '5 of 5 pages scanned', shown: true });
     assert.equal(await page.locator('#try-table img.try-thumb').count(), 5);
     assert.match(await page.locator('#try-status').textContent(), /Crawl finished: 5 pages scanned/);
     await shoot(page, 'finished');
@@ -115,7 +117,8 @@ test('the free limit: the server refuses new sessions, the crawl stops keeping w
     assert.deepEqual(end.notes.slice(1), Array(3).fill('Not scanned: free limit reached'));
     assert.equal(end.busyRows, 0);
     assert.equal(end.table, 'false');
-    assert.deepEqual(end.progress, { value: 4, max: 4, text: '4 of 4 pages', shown: true });
+    assert.deepEqual(end.progress, { value: 1, max: 4, text: '1 of 4 pages scanned; 3 not scanned (free limit reached)', shown: true },
+      'only scanned pages fill the bar');
     const status = page.locator('#try-status');
     assert.match(await status.textContent(), /^Try now's free limit for this month is reached, so no new pages can be scanned for now\. It resets on 1 \w+ \d{4} at 00:00 UTC\.$/);
     assert.ok(await status.evaluate((el) => el.classList.contains('try-limit')));

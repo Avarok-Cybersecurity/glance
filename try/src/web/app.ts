@@ -12,6 +12,7 @@ import { FREE_LIMIT, type CrawlTicket } from '../core/types.js';
 import { api, ApiFailure } from './api.js';
 import { byId } from './dom.js';
 import { scanInFrame } from './frame.js';
+import { progressOf } from './rows.js';
 import { ResultsTable } from './table.js';
 import { BotCheck } from './botcheck.js';
 
@@ -135,13 +136,13 @@ class TryNow {
     this.showProgress();
   }
 
-  /** The bar: pages finished (scanned or not) of the pages listed. Not a live region: the status line speaks. */
+  /** The bar: pages scanned of the pages listed. Not a live region: the status line speaks. */
   private showProgress(): void {
-    const { size, finished } = this.#table.rows;
-    this.#ui.progressWrap.hidden = size === 0;
-    this.#ui.progress.max = Math.max(size, 1);
-    this.#ui.progress.value = finished;
-    this.#ui.progressText.textContent = `${finished} of ${plural(size, 'page')}`;
+    const p = progressOf(this.#table.rows.all);
+    this.#ui.progressWrap.hidden = this.#table.rows.size === 0;
+    this.#ui.progress.max = p.max;
+    this.#ui.progress.value = p.value;
+    this.#ui.progressText.textContent = p.text;
   }
 
   /** One page: its row goes from waiting to scanning to filled; a failure marks it (and is rethrown). */

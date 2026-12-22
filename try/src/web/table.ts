@@ -19,7 +19,7 @@ const working = (kind: 'queued' | 'scanning'): HTMLElement =>
 function pageCell(r: Row): HTMLTableCellElement {
   const thumb = r.state.kind === 'done'
     ? h('img', { src: r.state.thumbnail, alt: `Thumbnail of ${label(r)} (${r.url})`, width: '160', height: '100', loading: 'lazy', decoding: 'async', class: 'try-thumb' })
-    : h('span', { class: 'try-thumb try-thumb-empty' }, pending(r) ? h('span', { class: 'try-spinner', 'aria-hidden': 'true' }) : null);
+    : h('span', { class: 'try-thumb try-thumb-empty' });
   return h('th', { scope: 'row' }, h('div', { class: 'try-page' }, thumb,
     // A page without a title yet is named by its address alone, not twice.
     h('div', { class: 'try-page-text' }, label(r) === r.url ? null : h('span', { class: 'try-title' }, label(r)), h('a', { href: r.url, rel: 'nofollow noopener noreferrer', class: 'try-url' }, r.url))));
@@ -45,11 +45,12 @@ function doneCells(r: Row, s: Scanned): HTMLTableCellElement[] {
   ];
 }
 
-/** Cells of a row that has no results: a spinner while it waits, or why it was not scanned. */
+/** Cells of a row that has no results: one spinner and its words while it waits (in the status
+ *  cell; the other cells stay empty), or why it was not scanned. */
 function emptyCells(state: Exclude<RowState, Scanned>): HTMLTableCellElement[] {
   const note = state.kind === 'unscanned' ? h('span', { class: 'try-unscanned' }, `Not scanned: ${state.reason}`) : working(state.kind);
   return [
-    h('td', { class: 'num' }, state.kind === 'unscanned' ? '—' : h('span', { class: 'try-spinner try-spinner-lg', 'aria-hidden': 'true' })),
+    h('td', { class: 'num' }, state.kind === 'unscanned' ? '—' : ''),
     ...IMPACTS.map(() => h('td', { class: 'num try-wide' }, '')),
     h('td', { class: 'try-wide', colspan: '2' }, note),
     h('td', { class: 'try-narrow' }, note.cloneNode(true)),

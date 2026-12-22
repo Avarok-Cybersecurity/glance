@@ -54,6 +54,27 @@ export function sortRows(rows: readonly Row[], key: SortKey, dir: Direction): Ro
   });
 }
 
+export interface Progress {
+  /** Pages scanned (the bar's value) of the pages listed (its maximum). */
+  value: number;
+  max: number;
+  text: string;
+}
+
+/** The progress bar: only scanned pages fill it; pages not scanned are counted in words, with their
+ *  reason when they share one. */
+export function progressOf(rows: readonly Row[]): Progress {
+  const scanned = rows.filter((r) => r.state.kind === 'done').length;
+  const reasons = rows.flatMap((r) => (r.state.kind === 'unscanned' ? [r.state.reason] : []));
+  const page = rows.length === 1 ? 'page' : 'pages';
+  let text = `${scanned} of ${rows.length} ${page} scanned`;
+  if (reasons.length > 0) {
+    const shared = reasons.every((x) => x === reasons[0]) ? ` (${reasons[0]})` : '';
+    text += `; ${reasons.length} not scanned${shared}`;
+  }
+  return { value: scanned, max: Math.max(rows.length, 1), text };
+}
+
 /** The rows of one run, keyed by the address each was queued under. */
 export class Rows {
   readonly #rows = new Map<string, Row>();
