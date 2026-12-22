@@ -111,7 +111,7 @@ th[aria-sort=descending] .try-sort::after { content: " ↓"; color: var(--fg); }
 .try-rules li { margin: 6px 0; overflow-wrap: anywhere; }
 .try-frames { position: absolute; left: -10000px; top: 0; width: ${TRY.render.viewport.width}px; height: ${TRY.render.viewport.height}px; overflow: hidden; }
 .try-frames iframe { border: 0; background: #fff; }
-@media (max-width: 720px) { .try-intro h2 { font-size: 30px; } .try-thumb { width: 96px; height: 60px; } .try-wrap table { min-width: 720px; } }
+@media (max-width: 720px) { .try-intro h2 { font-size: 30px; } .try-thumb { width: 160px; height: 100px; } .try-page { flex-direction: column; min-width: 180px; } .try-wrap table { min-width: 760px; } }
 `;
 
 /** The inline module script: the form's first use loads /try/app.js. The script stays the form's
