@@ -21,10 +21,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   current page's; other sites are rendered through Try now's Worker and compared on that copy
   (`docs/design/09-live-demo.md`).
 
+## [0.1.2] - 2026-12-22
+
+The engine and the shipped script are unchanged from 0.1.0. This is the first release published
+by the release workflow, with npm provenance, and carries 0.1.1's documentation changes.
+
+### Changed
+
+- Release workflow: instead of re-running the differential suite one step after another, which
+  outgrew the job's time limit, it requires CI's own run on the tagged commit to have passed
+  (the same suites, run in parallel jobs) before it builds, tests and publishes.
+
 ## [0.1.1] - 2026-12-22
 
-The engine and the shipped script are unchanged from 0.1.0; this release corrects the
-documentation that ships with the package.
+Tagged on GitHub but not published to npm: the release job reached its time limit while
+re-running the differential suite. Its changes ship in 0.1.2.
 
 ### Changed
 
@@ -89,6 +100,7 @@ First release.
   guide, code of conduct, security policy, `llms.txt`, Dependabot, and issue and pull
   request templates.
 
-[Unreleased]: https://github.com/Avarok-Cybersecurity/glance/compare/v0.1.1...main
+[Unreleased]: https://github.com/Avarok-Cybersecurity/glance/compare/v0.1.2...main
+[0.1.2]: https://github.com/Avarok-Cybersecurity/glance/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Avarok-Cybersecurity/glance/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Avarok-Cybersecurity/glance/releases/tag/v0.1.0
