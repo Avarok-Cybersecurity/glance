@@ -4,7 +4,8 @@
 // One inline <script> (the theme script, lib/themescript.mjs) and one inline <style> run, each
 // allowed by its sha256 hash and nothing else: no 'unsafe-inline', no script or style files.
 // An add-on (lib/addon.mjs) adds its boot script's hash and, only if it asks, 'self' scripts,
-// 'wasm-unsafe-eval' and worker-src 'self'; never 'unsafe-inline' or 'unsafe-eval'.
+// 'wasm-unsafe-eval', worker-src 'self' and frame-src 'self' (frames of the site's own pages or
+// Worker); never 'unsafe-inline' or 'unsafe-eval'.
 // Fonts and images come only from the site; connect-src 'self' lets Lighthouse fetch /robots.txt.
 export function headersFile({ styleHash, scriptHashes, csp, cached }) {
   const scriptSrc = [...(csp.selfScripts ? ["'self'"] : []), ...scriptHashes.map((h) => `'sha256-${h}'`), ...(csp.wasm ? ["'wasm-unsafe-eval'"] : [])];
@@ -16,6 +17,7 @@ export function headersFile({ styleHash, scriptHashes, csp, cached }) {
     "font-src 'self'",
     "connect-src 'self'",
     ...(csp.workers ? ["worker-src 'self'"] : []),
+    ...(csp.frames ? ["frame-src 'self'"] : []),
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",

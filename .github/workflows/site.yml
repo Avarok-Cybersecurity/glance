@@ -3,10 +3,14 @@ name: site
 # GeoHarness (https://github.com/Avarok-Cybersecurity/geoharness) builds glance.avarok.net from README.md and
 # docs/ (site/build.mjs), writes markdown twins, llms.txt, the sitemap and robots.txt Content Signals, gates on
 # the GEO score and on 100 in all four Lighthouse categories (served locally by wrangler with the deploy's own
-# config), deploys an assets-only Cloudflare Worker on glance.avarok.net, configures the zone and verifies the
-# live site, rolling back if the live checks fail. Settings live in geoharness.toml (GeoHarness) and refresh.toml (site/build.mjs).
-# The home page carries a click-to-load live comparison with axe-core (demo/addon.mjs).
+# config), deploys the Worker in wrangler.jsonc on glance.avarok.net (static assets, plus the Try now API on
+# /try/api/*), configures the zone and verifies the live site, rolling back if the live checks fail. Settings live in
+# geoharness.toml (GeoHarness), refresh.toml (site/build.mjs) and wrangler.jsonc (the Worker and its bindings).
+# The home page carries a click-to-load live comparison with axe-core (demo/addon.mjs) and Try now (try/addon.mjs).
+# After a deploy, a new token key is generated and set as a Worker secret, with the Turnstile keys when the
+# repository has them (vars.TURNSTILE_SITE_KEY, secrets.TURNSTILE_SECRET_KEY); without them crawling says it is off.
 # Pull requests run the same pipeline with deploy: false: no secrets, no Cloudflare API call, no zone change.
+# Try now's own tests (unit, typecheck, the Worker end to end in Miniflare) run in the try-now job below.
 
 on:
   push:
@@ -40,6 +44,9 @@ jobs:
       # the action also installs and tests the site generator and tests the demo in Chromium.
       - name: Build glance, install the site generator, test the generator and the live demo
         uses: ./.github/actions/glance-demo
+      # wrangler bundles the Try now Worker (try/src/worker) from try/node_modules when it deploys or serves it.
+      - name: Install the Try now Worker's dependencies
+        run: npm ci --prefix try --no-audit --no-fund
       - name: GeoHarness (deploy)
         id: geoharness
         uses: Avarok-Cybersecurity/geoharness@86bf84fa5902d2837409bfbc1f659d4bfdbc5303 # main (Lighthouse starts from a site page, PR #14)
@@ -47,7 +54,7 @@ jobs:
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           site-path: .
-          adapter: command
+          adapter: worker-assets
           build-command: node site/build.mjs
           output-dir: site/dist
           target: workers
@@ -62,6 +69,27 @@ jobs:
           deploy: "true"
           # A build that fails the live GEO audit or the production Lighthouse gate is replaced by the previous one.
           rollback-on-failure: "true"
+      # A new key each deploy: tokens are short-lived (30 minutes), so the only cost is that scans open at the moment
+      # of a deploy must be started again. Turnstile keys are the owner's; without both, crawling stays off.
+      - name: Set the Worker's secrets (token key; Turnstile keys when configured)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          secrets="$RUNNER_TEMP/try-secrets.json"
+          TOKEN_KEY="$(openssl rand -hex 32)" node -e '
+            const s = { TOKEN_KEY: process.env.TOKEN_KEY };
+            const site = process.env.TURNSTILE_SITE_KEY, secret = process.env.TURNSTILE_SECRET_KEY;
+            if (site && secret) Object.assign(s, { TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_KEY: secret });
+            else console.log("Turnstile keys are not configured: crawling stays off (single-page scans work).");
+            require("node:fs").writeFileSync(process.argv[1], JSON.stringify(s));
+          ' "$secrets"
+          npx --prefix try wrangler secret bulk "$secrets" --config wrangler.jsonc
+          rm -f "$secrets"
       - name: Result
         env:
           GEO_SCORE: ${{ steps.geoharness.outputs.geo-score }}
@@ -88,12 +116,15 @@ jobs:
       # the action also installs and tests the site generator and tests the demo in Chromium.
       - name: Build glance, install the site generator, test the generator and the live demo
         uses: ./.github/actions/glance-demo
+      # wrangler bundles the Try now Worker (try/src/worker) from try/node_modules when it deploys or serves it.
+      - name: Install the Try now Worker's dependencies
+        run: npm ci --prefix try --no-audit --no-fund
       - name: GeoHarness (dry run, deploy false)
         id: geoharness
         uses: Avarok-Cybersecurity/geoharness@86bf84fa5902d2837409bfbc1f659d4bfdbc5303 # main (Lighthouse starts from a site page, PR #14)
         with:
           site-path: .
-          adapter: command
+          adapter: worker-assets
           build-command: node site/build.mjs
           output-dir: site/dist
           target: workers
@@ -108,3 +139,38 @@ jobs:
         env:
           GEO_SCORE: ${{ steps.geoharness.outputs.geo-score }}
         run: echo "GEO score (build) $GEO_SCORE"
+
+  try-now:
+    name: Try now (unit, typecheck, Worker end to end)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Build glance, install the site generator, test the generator and the live demo
+        uses: ./.github/actions/glance-demo
+      - name: Install the Try now Worker's dependencies
+        run: npm ci --prefix try --no-audit --no-fund
+      - name: Typecheck (Worker, page, tests)
+        run: npm run typecheck --prefix try
+      - name: Unit tests (URL guard, robots.txt, crawl, score, fetcher, interception, budget, tokens)
+        run: npx vitest run try/test/unit --maxWorkers=4
+      # The production Worker in Miniflare: Browser Run is a local Chrome, and every fetch the Worker makes is
+      # answered by the harness (try/test/e2e/harness.mjs) from fixture sites; Turnstile uses Cloudflare's test keys.
+      - name: Worker end to end (guards, page in Chromium, snapshot fidelity)
+        env:
+          TRY_SHOTS_DIR: ${{ runner.temp }}/try-now-shots
+        run: |
+          node site/build.mjs
+          node --test --test-concurrency=1 --test-force-exit try/test/e2e/api.test.mjs try/test/e2e/ui.test.mjs try/test/e2e/run.test.mjs try/test/e2e/compare.test.mjs try/test/e2e/fidelity.test.mjs
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: try-now-screenshots
+          path: ${{ runner.temp }}/try-now-shots
+          if-no-files-found: ignore

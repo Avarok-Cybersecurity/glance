@@ -59,6 +59,14 @@ Each engine runs in its own iframe holding a fresh copy of the page.</p>
 <fieldset class="live-pages"><legend>Sample page</legend>
 <label><input type="radio" name="live-page" value="small" checked> Small app page</label>
 <label><input type="radio" name="live-page" value="large"> Large documentation page</label>
+<form class="live-address" id="live-address" novalidate>
+<label for="live-url">Or a page by its address</label>
+<div class="live-address-row"><input id="live-url" name="url" type="url" inputmode="url" autocomplete="url" spellcheck="false" required aria-describedby="live-url-hint">
+<button type="submit" class="btn" id="live-url-go">Compare this page</button></div>
+<p class="live-url-hint" id="live-url-hint">Filled in with this page's address; change it to compare any public page. A page
+by its address is rendered in a cloud browser by this site's server (as Try now does), then both engines run here on that
+copy, without the page's own scripts. Its download sizes are not measured.</p>
+</form>
 </fieldset>
 <div class="live-panes">
 ${panes}
@@ -85,6 +93,10 @@ export const CSS = `
 .live-pages { border: 1px solid var(--line); border-radius: 14px; margin: 16px 0; padding: 8px 16px 12px;
   display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .live-pages label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.live-address { flex: 1 1 100%; display: grid; gap: 4px; }
+.live-address-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.live-address input { flex: 1 1 240px; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; background: var(--bg); color: var(--fg); }
+.live-url-hint { margin: 0; color: var(--muted); font-size: 14px; }
 .live-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .live-pane { border: 1px solid var(--line); border-radius: 18px; padding: 16px; min-width: 0; }
 .live-pane h3 { margin: 0 0 8px; }
