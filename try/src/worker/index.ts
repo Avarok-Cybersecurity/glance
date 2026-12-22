@@ -11,10 +11,10 @@ import { refuse } from './http.js';
 import { CrawlLedger, crawlStub } from './ledger.js';
 import { renderRoute } from './render.js';
 import { serveFrame, serveImage, serveThumbnail, type ServeDeps } from './serve.js';
-import { cacheStore } from './snapshot.js';
+import { durableStore, SnapshotStore } from './snapshot-store.js';
 import { hmacTokens } from './token.js';
 
-export { BrowserBudget, CrawlLedger };
+export { BrowserBudget, CrawlLedger, SnapshotStore };
 
 const NOT_CONFIGURED = 'Try now is not configured on this deployment yet. Please try again later.';
 
@@ -35,7 +35,7 @@ async function context(request: Request, env: Env): Promise<Ctx | Response> {
     renderer: browserRunRenderer(env.BROWSER),
     fetchDeps: () => ({ fetch: fetchFn, resolver: cachingResolver(dohResolver(fetchFn)) }),
     fetch: fetchFn,
-    store: cacheStore(caches.default, origin),
+    store: durableStore(env.SNAPSHOTS, () => Date.now()),
     budget: budgetStub(env),
     crawls: (id) => crawlStub(env, id),
     limits: { scan: env.SCAN_LIMIT, crawl: env.CRAWL_LIMIT },
