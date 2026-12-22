@@ -12,9 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Try now** (`try/`, the home page's "Try now" section): enter a URL and get a score. The
   page is rendered in a cloud browser (Cloudflare Browser Run), then checked by glance in your
   browser on a sandboxed snapshot. An optional crawl covers up to 100 same-site pages and
-  honours robots.txt. Results come in a sortable table with thumbnails. The Worker refuses
-  private and internal addresses at every hop, and a monthly budget caps browser time
+  honours robots.txt. Results come in a sortable table with thumbnails; rows appear as pages
+  are queued and fill in place, with a progress bar. The Worker refuses private and internal
+  addresses at every hop, and a monthly budget caps browser time: once it is used, the
+  Worker refuses new sessions and the page says when the free limit resets
   (`docs/design/11-try-now.md`).
+- **Live comparison of any page**: the comparison dialog takes an address, filled in with the
+  current page's; other sites are rendered through Try now's Worker and compared on that copy
+  (`docs/design/09-live-demo.md`).
 
 ## [0.1.1] - 2026-12-22
 

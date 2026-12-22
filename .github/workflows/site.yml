@@ -166,7 +166,7 @@ jobs:
           TRY_SHOTS_DIR: ${{ runner.temp }}/try-now-shots
         run: |
           node site/build.mjs
-          node --test --test-concurrency=1 try/test/e2e/api.test.mjs try/test/e2e/ui.test.mjs try/test/e2e/fidelity.test.mjs
+          node --test --test-concurrency=1 --test-force-exit try/test/e2e/api.test.mjs try/test/e2e/ui.test.mjs try/test/e2e/run.test.mjs try/test/e2e/compare.test.mjs try/test/e2e/fidelity.test.mjs
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

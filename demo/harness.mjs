@@ -117,34 +117,54 @@ export async function loadSetup(dialog) {
 }
 
 /**
- * One comparison on a sample page, as events, so the dialog and the benchmark measure the same
- * way: each engine (random order, one at a time) gets a fresh frame, a script load and a first
- * run; then `warmRuns` rounds rerun the loaded engines, each round in random order.
- * `frameFor(engine)` gives the element the engine's iframe goes in, and its title.
+ * An engine host: where one engine is loaded and run. This one is a fresh sandboxed same-origin
+ * iframe in `container` holding `page`, driven directly. demo/remote/host.mjs is the other kind, a
+ * frame of another origin driven by messages; both answer the same three calls.
  */
-export async function* compare({ setup, page, frameFor, warmRuns }) {
-  const frames = {};
-  const summaries = {};
-  for (const engine of shuffle(setup.engines)) {
-    const { container, title } = frameFor(engine);
-    const frame = await openFrame(container, page, title);
-    yield { type: 'load', engine: engine.id, ...(await loadEngine(frame, engine.src, engine.integrity)) };
-    const first = await runEngine(frame, setup.rules);
-    frames[engine.id] = frame;
-    summaries[engine.id] = summarize(first.results);
-    yield { type: 'first', engine: engine.id, ms: first.ms, summary: summaries[engine.id] };
-  }
-  yield* warmRounds({ setup, frames, summaries, warmRuns });
+export function localHost(container, page, title) {
+  let frame;
+  return {
+    async load(engine) {
+      frame = await openFrame(container, page, title);
+      return loadEngine(frame, engine.src, engine.integrity);
+    },
+    async run(rules) {
+      const { ms, results } = await runEngine(frame, rules);
+      return { ms, summary: summarize(results) };
+    },
+    async elements() {
+      return frame.contentDocument.getElementsByTagName('*').length;
+    },
+  };
 }
 
-/** `warmRuns` rounds on already-loaded frames; ends with the page size and the equivalence. */
-export async function* warmRounds({ setup, frames, summaries, warmRuns }) {
+/**
+ * One comparison, as events, so the dialog and the benchmark measure the same way: each engine
+ * (random order, one at a time) gets a fresh host (`hostFor(engine)`), a script load and a first
+ * run; then `warmRuns` rounds rerun the loaded engines, each round in random order.
+ */
+export async function* compare({ setup, hostFor, warmRuns }) {
+  const hosts = {};
+  const summaries = {};
+  for (const engine of shuffle(setup.engines)) {
+    const host = hostFor(engine);
+    yield { type: 'load', engine: engine.id, ...(await host.load(engine)) };
+    const first = await host.run(setup.rules);
+    hosts[engine.id] = host;
+    summaries[engine.id] = first.summary;
+    yield { type: 'first', engine: engine.id, ms: first.ms, summary: first.summary };
+  }
+  yield* warmRounds({ setup, hosts, summaries, warmRuns });
+}
+
+/** `warmRuns` rounds on already-loaded hosts; ends with the page size and the equivalence. */
+export async function* warmRounds({ setup, hosts, summaries, warmRuns }) {
   for (let round = 1; round <= warmRuns; round++) {
     for (const engine of shuffle(setup.engines)) {
-      const run = await runEngine(frames[engine.id], setup.rules);
+      const run = await hosts[engine.id].run(setup.rules);
       yield { type: 'warm', engine: engine.id, round, ms: run.ms };
     }
   }
-  const elements = Object.values(frames)[0].contentDocument.getElementsByTagName('*').length;
-  yield { type: 'done', frames, summaries, elements, differences: differences(summaries.axe, summaries.glance) };
+  const elements = await Object.values(hosts)[0].elements();
+  yield { type: 'done', hosts, summaries, elements, differences: differences(summaries.axe, summaries.glance) };
 }

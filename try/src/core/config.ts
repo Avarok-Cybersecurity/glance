@@ -99,7 +99,12 @@ export const TRY = Object.freeze({
   userAgent: 'GlanceTryNow/1.0 (+https://glance.avarok.net/docs/design/11-try-now/)',
 
   /** Paths on this site the scan frame loads: the engine and the runner (try/addon.mjs serves both). */
-  frameScripts: Object.freeze({ engine: '/demo/glance.min.js', runner: '/try/runner.js' }),
+  /** The scripts each kind of snapshot frame gets: `scan` is Try now's (glance and its runner);
+   *  `compare` is the live comparison's, whose runner (demo/remote/frame.mjs) loads each engine itself. */
+  frameScripts: Object.freeze({
+    scan: Object.freeze(['/demo/glance.min.js', '/try/runner.js']),
+    compare: Object.freeze(['/try/compare-frame.js']),
+  }),
 });
 
 /** Content types the scan frame may be served (the snapshot and its assets). */

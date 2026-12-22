@@ -32,6 +32,8 @@ site's own links.</p>
 <button class="btn ghost" id="try-cancel" type="button" hidden>Cancel</button></div>
 </form>
 <p id="try-status" class="try-status" role="status" aria-live="polite"></p>
+<div id="try-progress-wrap" class="try-progress" hidden><label for="try-progress">Progress</label>
+<progress id="try-progress" max="1" value="0"></progress><span id="try-progress-text"></span></div>
 <p class="try-formula">Score: <code>round(100 × (1 − W<sub>fail</sub> ÷ W<sub>total</sub>))</code>, each element
 weighted by impact: critical ${W.critical}, serious ${W.serious}, moderate ${W.moderate}, minor ${W.minor}.</p>
 <details class="try-how"><summary>How the score is calculated</summary>
@@ -53,7 +55,6 @@ assistive technology finds the rest.</p>
 <table id="try-table"><caption id="try-caption">Scanned pages. The column buttons sort the table.</caption>
 <thead><tr>${sortable('page', 'Page')}${sortable('score', 'Score')}${IMPACT_COLUMNS.map(([k, l]) => sortable(k, l, 'try-wide')).join('')}<th scope="col" class="try-wide">Top rules</th><th scope="col" class="try-wide">Details</th><th scope="col" class="try-narrow">Issues</th></tr></thead>
 <tbody></tbody></table></div>
-<ul id="try-skipped" class="try-skipped" aria-label="Pages that could not be scanned"></ul>
 <div id="try-details" class="try-details"></div>
 </div>
 <div id="try-frames" class="try-frames"></div>
@@ -104,13 +105,29 @@ th[aria-sort=descending] .try-sort::after { content: " ↓"; color: var(--fg); }
 .try-page { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; }
 .try-thumb { width: 160px; height: 100px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 8px; background: var(--code); flex: none; }
 .try-page-text { display: flex; flex-direction: column; min-width: 0; }
-.try-title { font-weight: 600; }
+.try-title { font-weight: 600; overflow-wrap: anywhere; }
 .try-url { overflow-wrap: anywhere; font-size: 14px; }
 .try-score { font-size: 24px; font-weight: 700; }
 .try-top { margin: 0; padding: 0; list-style: none; }
 .try-top li { white-space: nowrap; }
-.try-skipped { color: var(--muted); }
-.try-skipped:empty { display: none; }
+.try-progress { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; font-size: 15px; }
+.try-progress label { font-weight: 600; }
+.try-progress progress { appearance: none; width: min(360px, 100%); height: 12px; border: 0; border-radius: 6px; background: var(--code); overflow: hidden; }
+.try-progress progress::-webkit-progress-bar { background: var(--code); border-radius: 6px; }
+.try-progress progress::-webkit-progress-value { background: var(--accent); border-radius: 6px; transition: width .3s ease; }
+.try-progress progress::-moz-progress-bar { background: var(--accent); border-radius: 6px; }
+.try-running progress::-webkit-progress-value { background-image: linear-gradient(-45deg, rgba(255,255,255,.35) 25%, transparent 25% 50%, rgba(255,255,255,.35) 50% 75%, transparent 75%); background-size: 24px 24px; animation: try-stripes 1s linear infinite; }
+.try-running progress::-moz-progress-bar { background-image: linear-gradient(-45deg, rgba(255,255,255,.35) 25%, transparent 25% 50%, rgba(255,255,255,.35) 50% 75%, transparent 75%); background-size: 24px 24px; animation: try-stripes 1s linear infinite; }
+@keyframes try-stripes { to { background-position: 24px 0; } }
+.try-spinner { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: try-spin .9s linear infinite; vertical-align: middle; flex: none; }
+.try-spinner-lg { width: 26px; height: 26px; }
+@keyframes try-spin { to { transform: rotate(360deg); } }
+.try-working { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.try-thumb-empty { display: flex; align-items: center; justify-content: center; }
+.try-unscanned { color: var(--muted); }
+.try-status.try-limit { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; padding: 10px 14px; background: var(--code); }
+/* Reduced motion: site/theme.css stops every animation and transition; the spinner stands still as a
+   ring with a filled quarter, and the words beside it stay. */
 .try-detail { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 16px; }
 .try-detail h4 { margin: 0 0 4px; font-size: 20px; }
 .try-meta { color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }

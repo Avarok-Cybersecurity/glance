@@ -1,91 +1,81 @@
-// The results: one row per scanned page in a real table (row headers, column headers whose
-// buttons sort, aria-sort on the sorted column), a details section per page that each row links
-// to, and the site score above the table.
-import { TRY, type Impact } from '../core/config.js';
-import { siteScore, type PageScore } from '../core/score.js';
-import type { RuleOutcome } from '../core/types.js';
+// The results: one row per page in a real table (row headers, column headers whose buttons sort,
+// aria-sort on the sorted column). A row appears when its page is queued, with a spinner, and is
+// filled in place when the page is scanned; a details section per scanned page, which its row
+// links to; and the site score above the table.
+import type { Impact } from '../core/config.js';
+import { siteScore } from '../core/score.js';
 import { h } from './dom.js';
-
-export interface Row {
-  order: number;
-  url: string;
-  title: string;
-  thumbnail: string;
-  score: PageScore;
-  violations: readonly RuleOutcome[];
-  elements: number;
-}
-
-export type SortKey = 'order' | 'page' | 'score' | Impact;
-
-const isImpact = (v: string): v is Impact => Object.hasOwn(TRY.weights, v);
-function sortKey(value: string | undefined): SortKey {
-  if (value === 'order' || value === 'page' || value === 'score') return value;
-  if (value !== undefined && isImpact(value)) return value;
-  throw new Error(`unknown sort column "${value ?? ''}"`);
-}
-type Direction = 'ascending' | 'descending';
+import { label, pending, sortKey, sortRows, Rows, type Direction, type Row, type RowState, type Scanned, type SortKey } from './rows.js';
 
 const IMPACTS: readonly Impact[] = ['critical', 'serious', 'moderate', 'minor'];
-
-const value = (r: Row, key: SortKey): string | number | null =>
-  key === 'order' ? r.order : key === 'page' ? (r.title || r.url).toLowerCase() : key === 'score' ? r.score.score : r.score.counts[key];
-
-/** Stable sort; pages without a score go last in both directions. */
-export function sortRows(rows: readonly Row[], key: SortKey, dir: Direction): Row[] {
-  const sign = dir === 'ascending' ? 1 : -1;
-  return [...rows].sort((a, b) => {
-    const x = value(a, key);
-    const y = value(b, key);
-    if (x === null || y === null) return x === y ? a.order - b.order : x === null ? 1 : -1;
-    return (x < y ? -sign : x > y ? sign : 0) || a.order - b.order;
-  });
-}
-
-const label = (r: Row): string => r.title || r.url;
 const detailsId = (r: Row): string => `try-page-${r.order}`;
 const scoreText = (s: number | null): string => (s === null ? 'No score' : String(s));
+const WAITING = { queued: 'Waiting', scanning: 'Scanning' } as const;
 
-function rowElement(r: Row): HTMLTableRowElement {
-  const thumb = h('img', {
-    src: r.thumbnail, alt: `Thumbnail of ${label(r)} (${r.url})`, width: '160', height: '100', loading: 'lazy', decoding: 'async', class: 'try-thumb',
-  });
-  const page = h('th', { scope: 'row' }, h('div', { class: 'try-page' }, thumb,
-    h('div', { class: 'try-page-text' }, h('span', { class: 'try-title' }, label(r)), h('a', { href: r.url, rel: 'nofollow noopener noreferrer', class: 'try-url' }, r.url))));
-  const top = r.score.topRules.length === 0
-    ? h('span', { class: 'try-none' }, 'None')
-    : h('ul', { class: 'try-top' }, ...r.score.topRules.map((t) => h('li', {}, h('code', {}, t.id), ` ${t.nodes}×`)));
-  const details = (): HTMLElement => h('a', { href: `#${detailsId(r)}` }, 'Details', h('span', { class: 'sr' }, ` for ${label(r)}`));
-  // Narrow screens show one Issues cell in place of the four impact columns, top rules and details
-  // (try-wide); the CSS shows one set or the other, so the table always has one consistent set of columns.
-  const found = IMPACTS.filter((i) => r.score.counts[i] > 0);
-  const issues = h('td', { class: 'try-narrow' },
-    found.length === 0 ? h('p', { class: 'try-none' }, 'No violations')
-      : h('ul', { class: 'try-issues' }, ...found.map((i) => h('li', {}, `${r.score.counts[i]} ${i}`))),
-    details());
-  return h('tr', {}, page,
-    h('td', { class: 'num' }, h('span', { class: 'try-score' }, scoreText(r.score.score))),
-    ...IMPACTS.map((i) => h('td', { class: 'num try-wide' }, String(r.score.counts[i]))),
-    h('td', { class: 'try-wide' }, top),
-    h('td', { class: 'try-wide' }, details()),
-    issues);
+/** A spinner, hidden from assistive technology, with its words beside it for everyone. */
+const working = (kind: 'queued' | 'scanning'): HTMLElement =>
+  h('span', { class: 'try-working' }, h('span', { class: 'try-spinner', 'aria-hidden': 'true' }), WAITING[kind]);
+
+function pageCell(r: Row): HTMLTableCellElement {
+  const thumb = r.state.kind === 'done'
+    ? h('img', { src: r.state.thumbnail, alt: `Thumbnail of ${label(r)} (${r.url})`, width: '160', height: '100', loading: 'lazy', decoding: 'async', class: 'try-thumb' })
+    : h('span', { class: 'try-thumb try-thumb-empty' }, pending(r) ? h('span', { class: 'try-spinner', 'aria-hidden': 'true' }) : null);
+  return h('th', { scope: 'row' }, h('div', { class: 'try-page' }, thumb,
+    // A page without a title yet is named by its address alone, not twice.
+    h('div', { class: 'try-page-text' }, label(r) === r.url ? null : h('span', { class: 'try-title' }, label(r)), h('a', { href: r.url, rel: 'nofollow noopener noreferrer', class: 'try-url' }, r.url))));
 }
 
-function detailsElement(r: Row): HTMLElement {
+function doneCells(r: Row, s: Scanned): HTMLTableCellElement[] {
+  const details = (): HTMLElement => h('a', { href: `#${detailsId(r)}` }, 'Details', h('span', { class: 'sr' }, ` for ${label(r)}`));
+  const top = s.score.topRules.length === 0
+    ? h('span', { class: 'try-none' }, 'None')
+    : h('ul', { class: 'try-top' }, ...s.score.topRules.map((t) => h('li', {}, h('code', {}, t.id), ` ${t.nodes}×`)));
+  // Narrow screens show one Issues cell in place of the four impact columns, top rules and details
+  // (try-wide); the CSS shows one set or the other, so the table always has one consistent set of columns.
+  const found = IMPACTS.filter((i) => s.score.counts[i] > 0);
+  return [
+    h('td', { class: 'num' }, h('span', { class: 'try-score' }, scoreText(s.score.score))),
+    ...IMPACTS.map((i) => h('td', { class: 'num try-wide' }, String(s.score.counts[i]))),
+    h('td', { class: 'try-wide' }, top),
+    h('td', { class: 'try-wide' }, details()),
+    h('td', { class: 'try-narrow' },
+      found.length === 0 ? h('p', { class: 'try-none' }, 'No violations')
+        : h('ul', { class: 'try-issues' }, ...found.map((i) => h('li', {}, `${s.score.counts[i]} ${i}`))),
+      details()),
+  ];
+}
+
+/** Cells of a row that has no results: a spinner while it waits, or why it was not scanned. */
+function emptyCells(state: Exclude<RowState, Scanned>): HTMLTableCellElement[] {
+  const note = state.kind === 'unscanned' ? h('span', { class: 'try-unscanned' }, `Not scanned: ${state.reason}`) : working(state.kind);
+  return [
+    h('td', { class: 'num' }, state.kind === 'unscanned' ? '—' : h('span', { class: 'try-spinner try-spinner-lg', 'aria-hidden': 'true' })),
+    ...IMPACTS.map(() => h('td', { class: 'num try-wide' }, '')),
+    h('td', { class: 'try-wide', colspan: '2' }, note),
+    h('td', { class: 'try-narrow' }, note.cloneNode(true)),
+  ];
+}
+
+function rowElement(r: Row): HTMLTableRowElement {
+  const cells = r.state.kind === 'done' ? doneCells(r, r.state) : emptyCells(r.state);
+  return h('tr', pending(r) ? { 'aria-busy': 'true', class: 'try-pending' } : {}, pageCell(r), ...cells);
+}
+
+function detailsElement(r: Row, s: Scanned): HTMLElement {
   const hid = `${detailsId(r)}-h`;
-  const rules = r.violations.length === 0
+  const rules = s.violations.length === 0
     ? h('p', {}, 'glance found no violations on this page.')
-    : h('ul', { class: 'try-rules' }, ...r.violations.map((v) => h('li', {},
+    : h('ul', { class: 'try-rules' }, ...s.violations.map((v) => h('li', {},
       h('strong', {}, v.help), ' ', h('code', {}, v.id), ` · ${v.impact ?? 'impact not reported'} · ${v.nodes.length} element${v.nodes.length === 1 ? '' : 's'} · `,
       h('a', { href: v.helpUrl, rel: 'noopener' }, 'About this rule', h('span', { class: 'sr' }, ` (${v.id})`)))));
   return h('section', { class: 'try-detail', id: detailsId(r), 'aria-labelledby': hid },
     h('h4', { id: hid }, label(r)),
-    h('p', { class: 'try-meta' }, `${r.url} · score ${scoreText(r.score.score)} · ${r.elements.toLocaleString('en-US')} elements checked · ${r.score.incompleteNodes} to review by hand`),
+    h('p', { class: 'try-meta' }, `${r.url} · score ${scoreText(s.score.score)} · ${s.elements.toLocaleString('en-US')} elements checked · ${s.score.incompleteNodes} to review by hand`),
     rules);
 }
 
 export class ResultsTable {
-  #rows: Row[] = [];
+  readonly rows = new Rows();
   #key: SortKey = 'order';
   #dir: Direction = 'ascending';
 
@@ -103,21 +93,31 @@ export class ResultsTable {
   }
 
   clear(): void {
-    this.#rows = [];
+    this.rows.clear();
     this.#key = 'order';
     this.#dir = 'ascending';
     this.details.replaceChildren();
     this.render();
   }
 
-  add(row: Row): void {
-    this.#rows.push(row);
-    this.details.append(detailsElement(row));
+  /** Shows the table as working (aria-busy) or settled. */
+  busy(on: boolean): void {
+    this.table.setAttribute('aria-busy', String(on));
+  }
+
+  queue(url: string): void {
+    if (this.rows.queue(url)) this.render();
+  }
+
+  set(url: string, state: RowState, finalUrl: string): void {
+    const row = this.rows.set(url, state, finalUrl);
+    if (state.kind === 'done') this.details.append(detailsElement(row, state));
     this.render();
   }
 
-  get count(): number {
-    return this.#rows.length;
+  stopPending(reason: string): void {
+    this.rows.stopPending(reason);
+    this.render();
   }
 
   /** The same column again reverses the order; a new column starts ascending, scores descending. */
@@ -131,14 +131,15 @@ export class ResultsTable {
   private render(): void {
     const body = this.table.tBodies[0];
     if (body === undefined) throw new Error('the results table has no body');
-    body.replaceChildren(...sortRows(this.#rows, this.#key, this.#dir).map(rowElement));
+    body.replaceChildren(...sortRows(this.rows.all, this.#key, this.#dir).map(rowElement));
     for (const th of this.table.querySelectorAll<HTMLTableCellElement>('thead th[data-key]')) {
       if (th.dataset.key === this.#key) th.setAttribute('aria-sort', this.#dir);
       else th.removeAttribute('aria-sort');
     }
-    const site = siteScore(this.#rows.map((r) => r.score));
-    const scored = this.#rows.filter((r) => r.score.score !== null).length;
-    this.summary.textContent = this.#rows.length === 0 ? ''
+    const scanned = this.rows.scanned.flatMap((r) => (r.state.kind === 'done' ? [r.state.score] : []));
+    const site = siteScore(scanned);
+    const scored = scanned.filter((s) => s.score !== null).length;
+    this.summary.textContent = scanned.length === 0 ? ''
       : site === null ? 'No page had any checked elements, so there is no site score.'
         : `Site score ${site}: the mean of ${scored} page score${scored === 1 ? '' : 's'}.`;
   }

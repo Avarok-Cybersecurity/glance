@@ -20,6 +20,17 @@ export function monthOf(nowMs: number): string {
   return new Date(nowMs).toISOString().slice(0, 7);
 }
 
+/** When the period `monthOf(nowMs)` names ends and the budget starts again: the next month's first instant, UTC. */
+export function periodEnd(nowMs: number): number {
+  const d = new Date(nowMs);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+}
+
+/** Whether a new browser session may start as far as the monthly budget goes (`begin` decides for real). */
+export function withinBudget(state: BudgetState, nowMs: number, limitSeconds: number): boolean {
+  return current(state, nowMs).used < limitSeconds;
+}
+
 export function emptyBudget(nowMs: number): BudgetState {
   return { month: monthOf(nowMs), used: 0, leases: {}, alerted: [] };
 }

@@ -10,6 +10,7 @@ import type { Tokens } from './token.js';
 
 export interface BudgetPort {
   begin(leaseId: string, limitSeconds: number): Promise<BeginResult>;
+  withinBudget(limitSeconds: number): Promise<boolean>;
   end(leaseId: string, seconds: number, limitSeconds: number): Promise<void>;
 }
 

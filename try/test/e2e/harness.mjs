@@ -56,7 +56,8 @@ export const REDIRECTS = {
   'shop.example/loop': 'https://shop.example/loop',
 };
 
-export async function startTryNow({ turnstile, monthlySeconds }) {
+/** `slowPaths`: fixture paths answered only after `slowMs`, so a test can see a run in progress. */
+export async function startTryNow({ turnstile, monthlySeconds, slowPaths, slowMs }) {
   const outbound = [];
   const handle = async (request) => {
     const url = new URL(request.url);
@@ -69,6 +70,7 @@ export async function startTryNow({ turnstile, monthlySeconds }) {
     }
     const redirect = REDIRECTS[`${url.hostname}${url.pathname}`];
     if (redirect !== undefined) return new Response(null, { status: 302, headers: { Location: redirect } });
+    if (slowPaths.includes(url.pathname)) await new Promise((r) => setTimeout(r, slowMs));
     const dir = SITES[url.hostname];
     const file = dir === undefined ? undefined : fixtureFile(dir, url.pathname);
     if (file === undefined) return new Response('not found', { status: 404, headers: { 'Content-Type': 'text/plain' } });

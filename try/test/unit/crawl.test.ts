@@ -46,6 +46,18 @@ describe('normalizeLink', () => {
 });
 
 describe('CrawlQueue', () => {
+  it('shows as upcoming only what the cap still lets it scan, in order', () => {
+    const q = new CrawlQueue(START, 3, all);
+    expect(q.upcoming().map((u) => u.pathname)).toEqual(['/']);
+    q.next();
+    q.offer(['/a', '/b', '/c', '/d'], START);
+    expect(q.upcoming().map((u) => u.pathname)).toEqual(['/a', '/b']);
+    q.next();
+    expect(q.upcoming().map((u) => u.pathname)).toEqual(['/b']);
+    q.next();
+    expect(q.upcoming()).toEqual([]);
+  });
+
   it('walks a link graph breadth-first, start page first', () => {
     const graph: Record<string, string[]> = { '/': ['/a', '/b'], '/a': ['/a1', '/a2'], '/b': ['/b1'], '/a1': [], '/a2': [], '/b1': ['/'] };
     const q = new CrawlQueue(START, 10, all);

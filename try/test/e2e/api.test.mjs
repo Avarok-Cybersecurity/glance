@@ -1,6 +1,7 @@
 // The Worker's guards over HTTP, on the production Worker (harness.mjs): what it refuses to render,
-// what the snapshot it serves contains and how it is served, the crawl's server-side cap, and the
-// two fail-closed states (no Turnstile keys; the monthly browser budget used up).
+// what the snapshot it serves contains and how it is served (as a scan frame and as the live
+// comparison's frame), the crawl's server-side cap, the fail-closed state without Turnstile keys,
+// and the free limit (the monthly browser budget used up).
 //   node site/build.mjs && node --test try/test/e2e/api.test.mjs
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
@@ -22,7 +23,7 @@ describe('with Turnstile configured and budget to spare', () => {
   let tn;
   let a;
   before(async () => {
-    tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000 });
+    tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000, slowPaths: [], slowMs: 0 });
   });
   beforeEach(() => {
     a = api(tn);
@@ -70,7 +71,7 @@ describe('with Turnstile configured and budget to spare', () => {
     for (const h of ['set-cookie', 'access-control-allow-origin']) assert.equal(frame.headers.get(h), null, h);
     const html = await frame.text();
     const scripts = html.match(/<script\b[^>]*>/g) ?? [];
-    assert.equal(scripts.length, 2, 'only the engine and the runner');
+    assert.deepEqual(scripts.map((s) => /src="([^"]+)"/.exec(s)[1]), ['/demo/glance.min.js', '/try/runner.js'], 'only the engine and the runner');
     assert.ok(scripts.every((s) => /nonce="/.test(s)));
     assert.doesNotMatch(html, /innerHTML|\son[a-z]+=|javascript:|<link\b/i);
     assert.match(html, /<style>/);
@@ -79,6 +80,14 @@ describe('with Turnstile configured and budget to spare', () => {
     const imported = /@import url\("data:text\/css;base64,([A-Za-z0-9+/=]+)"\)/.exec(html);
     assert.ok(imported, 'the @imported sheet is inlined');
     assert.match(Buffer.from(imported[1], 'base64').toString(), /src: url\("data:font\/woff2;base64,/);
+    // The live comparison's frame of the same snapshot: its one script loads each engine itself.
+    const compareUrl = page.frame.replace('mode=scan', 'mode=compare');
+    const compare = await a.get(compareUrl, { 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'iframe' });
+    assert.equal(compare.status, 200);
+    assert.match(compare.headers.get('content-security-policy'), /script-src 'nonce-[^']+' 'strict-dynamic' 'wasm-unsafe-eval';.*sandbox allow-scripts/);
+    assert.deepEqual(((await compare.text()).match(/<script\b[^>]*>/g) ?? []).map((s) => /src="([^"]+)"/.exec(s)[1]), ['/try/compare-frame.js']);
+    const noMode = await a.get(page.frame.replace('&mode=scan', ''), { 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'iframe' });
+    assert.equal(noMode.status, 400);
     const thumb = await a.get(page.thumbnail, { 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'image' });
     assert.equal(thumb.status, 200);
     assert.equal(thumb.headers.get('content-type'), 'image/webp');
@@ -88,12 +97,15 @@ describe('with Turnstile configured and budget to spare', () => {
   test('a snapshot path is useless without its token, with another token, or from another site', async () => {
     const page = await (await a.render('https://shop.example/about.html')).json();
     const other = await (await a.render('https://shop.example/contact.html')).json();
-    const [path, token] = page.frame.split('?t=');
-    const otherToken = other.frame.split('?t=')[1];
+    const frame = new URL(page.frame, tn.origin);
+    const token = frame.searchParams.get('t');
+    const otherToken = new URL(other.frame, tn.origin).searchParams.get('t');
     const dest = { 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'iframe' };
-    assert.equal((await a.get(path, dest)).status, 403);
-    assert.equal((await a.get(`${path}?t=${otherToken}`, dest)).status, 403);
-    assert.equal((await a.get(`${path}?t=${token.slice(0, -2)}AA`, dest)).status, 403);
+    const withToken = (t) => `${frame.pathname}?mode=scan${t === null ? '' : `&t=${encodeURIComponent(t)}`}`;
+    assert.equal((await a.get(withToken(null), dest)).status, 403);
+    assert.equal((await a.get(withToken(otherToken), dest)).status, 403);
+    assert.equal((await a.get(withToken(`${token.slice(0, -2)}AA`), dest)).status, 403);
+    assert.equal((await a.get(withToken(token), dest)).status, 200, 'the same request with its own token is served');
     assert.equal((await a.get(page.frame, { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Dest': 'iframe' })).status, 403);
     assert.equal((await a.get(page.frame, { 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'document' })).status, 403);
     assert.equal((await a.render('https://shop.example/', null, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
@@ -104,7 +116,11 @@ describe('with Turnstile configured and budget to spare', () => {
     assert.equal((await a.crawl('https://shop.example/', 101)).status, 400);
     assert.equal((await a.crawl('https://shop.example/', 0)).status, 400);
     assert.equal((await a.crawl('https://shop.example/private/admin.html', 5)).status, 403);
-    // Three crawls a minute per address, refused ones included: the next comes from another address.
+    // Three crawls a minute per address, refused ones included: refused calls alone reach the limit
+    // (within seven, as the limiter's window may turn over once), and the next comes from another address.
+    const refused = [];
+    while (refused.at(-1) !== 429 && refused.length < 7) refused.push((await a.crawl('https://shop.example/', 0)).status);
+    assert.equal(refused.at(-1), 429, `statuses: ${refused.join(', ')}`);
     assert.equal((await a.crawl('https://shop.example/', 2)).status, 429);
     a = api(tn);
     const res = await a.crawl('https://shop.example/', 2);
@@ -129,7 +145,7 @@ describe('fail closed', () => {
   let tn;
   let a;
   before(async () => {
-    tn = await startTryNow({ turnstile: false, monthlySeconds: 1 });
+    tn = await startTryNow({ turnstile: false, monthlySeconds: 1, slowPaths: [], slowMs: 0 });
   });
   beforeEach(() => {
     a = api(tn);
@@ -145,13 +161,6 @@ describe('fail closed', () => {
     assert.equal((await a.get('/try/api/challenge', { 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'iframe' })).status, 503);
   });
 
-  test('once the monthly browser budget is used, no new browser is started', async () => {
-    assert.equal((await a.render('https://shop.example/')).status, 200, 'a single page still works without Turnstile');
-    const res = await a.render('https://shop.example/about.html');
-    assert.equal(res.status, 503);
-    assert.match((await res.json()).message, /used its cloud-browser time for this month/);
-  });
-
   test('rate limits renders per address', async () => {
     const statuses = [];
     for (let i = 0; i < 45; i++) statuses.push((await a.render('https://shop.example/')).status);
@@ -159,5 +168,43 @@ describe('fail closed', () => {
     const after429 = await a.render('https://shop.example/');
     assert.equal(after429.status, 429);
     assert.equal(after429.headers.get('retry-after'), '60');
+  });
+});
+
+describe('the free limit', () => {
+  let tn;
+  let a;
+  before(async () => {
+    // One browser second a month: the first render uses it (charged in whole seconds, at least one).
+    tn = await startTryNow({ turnstile: true, monthlySeconds: 1, slowPaths: [], slowMs: 0 });
+  });
+  beforeEach(() => {
+    a = api(tn);
+  });
+  after(async () => tn?.dispose());
+
+  test('once the monthly browser budget is used, the server starts no new browser and says when it resets', async () => {
+    assert.equal((await a.render('https://shop.example/')).status, 200);
+    const before = tn.outbound.length;
+    const res = await a.render('https://shop.example/about.html');
+    assert.equal(res.status, 503);
+    const body = await res.json();
+    assert.equal(body.error, 'free-limit');
+    const now = new Date();
+    const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    const day = reset.toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+    assert.equal(body.message, `Try now's free limit for this month is reached, so no new pages can be scanned for now. It resets on ${day} at 00:00 UTC.`);
+    const retry = Number(res.headers.get('retry-after'));
+    assert.ok(Math.abs(retry - (reset.getTime() - Date.now()) / 1000) < 120, `Retry-After ${retry} counts down to the reset`);
+    // Its address is still checked (DNS), but the page itself is never fetched.
+    assert.ok(!tn.outbound.slice(before).some((l) => l.startsWith('GET https://shop.example/')), 'the refused page was never fetched');
+  });
+
+  test('a crawl is refused before it starts, before any bot-check or robots.txt call', async () => {
+    const before = tn.outbound.length;
+    const res = await a.crawl('https://shop.example/', 5);
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).error, 'free-limit');
+    assert.deepEqual(tn.outbound.slice(before), []);
   });
 });

@@ -3,6 +3,13 @@
 import type { Impact } from './config.js';
 import type { RobotsRules } from './robots.js';
 
+/** The refusal code (ApiError.error) for "the free limit is reached": the monthly browser budget is used,
+ *  or the cloud browser refused a new session for its own quota. The page stops the run on it. */
+export const FREE_LIMIT = 'free-limit';
+
+/** The kinds of snapshot frame (`mode` of /try/api/frame/:id): see TRY.frameScripts. */
+export type FrameMode = 'scan' | 'compare';
+
 /** POST /try/api/render */
 export interface RenderRequest {
   url: string;

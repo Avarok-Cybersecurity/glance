@@ -80,6 +80,7 @@ export default async function addon({ root, refresh, pkg }) {
     files: {
       'demo/boot.mjs': 'demo/boot.mjs',
       'demo/harness.mjs': 'demo/harness.mjs',
+      'demo/remote/host.mjs': 'demo/remote/host.mjs',
       [served.axe]: `${BUILD}/axe.min.js`,
       [served.glance]: glanceFile,
       [served.config]: `${BUILD}/config.json`,

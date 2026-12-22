@@ -17,7 +17,7 @@ const ENGINE = readFileSync(join(ROOT, 'dist/glance.min.js'), 'utf8');
 let tn;
 let browser;
 before(async () => {
-  tn = await startTryNow({ turnstile: false, monthlySeconds: 36_000 });
+  tn = await startTryNow({ turnstile: false, monthlySeconds: 36_000, slowPaths: [], slowMs: 0 });
   browser = await chromium.launch();
 });
 after(async () => {

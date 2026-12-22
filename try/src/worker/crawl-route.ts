@@ -11,6 +11,8 @@ import type { CrawlResponse, TryConfigResponse } from '../core/types.js';
 import type { Ctx } from './context.js';
 import { fetchFollowing, type FetchDeps } from './fetcher.js';
 import { EXPECT, clientIp, fetchMetadataRefusal, html, isRecord, json, postRefusal, readJson, refuse } from './http.js';
+import { periodEnd } from './budget-logic.js';
+import { freeLimit } from './limit.js';
 import { randomId } from './token.js';
 import { challengeCsp, challengePage, siteverify } from './turnstile.js';
 
@@ -43,6 +45,7 @@ export async function crawlRoute(request: Request, ctx: Ctx): Promise<Response> 
     return refuse(429, 'rate-limited', 'Too many crawls from your address in the last minute. Please wait a moment.', 60);
   }
   if (!ctx.turnstile.ok) return refuse(503, 'crawl-unavailable', UNAVAILABLE);
+  if (!(await ctx.budget.withinBudget(ctx.settings.monthlySeconds))) return freeLimit(periodEnd(ctx.nowMs()), ctx.nowMs());
   const body = parseBody(await readJson(request, TRY.maxRequestBytes));
   if (body === undefined) return refuse(400, 'bad-request', 'Send { url, pages, turnstile }.');
   let pages: number;

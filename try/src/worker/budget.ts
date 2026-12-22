@@ -2,7 +2,7 @@
 // alert threshold is logged once per month as one JSON line with "event":"try-now-budget", which
 // a Workers Observability alert can match (docs/design/11-try-now.md, "Cost guard").
 import { DurableObject } from 'cloudflare:workers';
-import { begin, emptyBudget, end, type BeginResult, type BudgetState } from './budget-logic.js';
+import { begin, emptyBudget, end, withinBudget, type BeginResult, type BudgetState } from './budget-logic.js';
 import type { Env } from './env.js';
 
 const KEY = 'state';
@@ -16,6 +16,10 @@ export class BrowserBudget extends DurableObject<Env> {
     const next = begin(await this.load(), Date.now(), limitSeconds, leaseId);
     await this.ctx.storage.put(KEY, next.state);
     return next.result;
+  }
+
+  async withinBudget(limitSeconds: number): Promise<boolean> {
+    return withinBudget(await this.load(), Date.now(), limitSeconds);
   }
 
   async end(leaseId: string, seconds: number, limitSeconds: number): Promise<void> {

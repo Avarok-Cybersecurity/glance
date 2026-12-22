@@ -1,6 +1,7 @@
 // GET routes that serve a stored snapshot: the frame document, its images and the thumbnail.
 // Each checks the scan token and the browser's fetch metadata first.
 import { TRY } from '../core/config.js';
+import type { FrameMode } from '../core/types.js';
 import { EXPECT, bytes, fetchMetadataRefusal, html, refuse } from './http.js';
 import { keys, type Store } from './snapshot.js';
 import { ID_PATTERN, type Tokens } from './token.js';
@@ -22,11 +23,14 @@ function nonce(): string {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
 }
 
-/** The policy of the scan frame: no script but the two this Worker adds, nothing loaded from elsewhere. */
-export function frameCsp(n: string): string {
+const isMode = (v: string | null): v is FrameMode => v === 'scan' || v === 'compare';
+
+/** The policy of a snapshot frame: no script but the ones this Worker adds (for `compare`, also the
+ *  engine scripts its runner inserts, hence 'strict-dynamic'), nothing loaded from elsewhere. */
+export function frameCsp(n: string, mode: FrameMode): string {
   return [
     "default-src 'none'",
-    `script-src 'nonce-${n}' 'wasm-unsafe-eval'`,
+    `script-src 'nonce-${n}'${mode === 'compare' ? " 'strict-dynamic'" : ''} 'wasm-unsafe-eval'`,
     // The page's own styles, inlined; styles run no code, and the frame can load nothing they name.
     "style-src 'unsafe-inline' data:",
     // 'self' is the frame's URL origin (this site), although the sandbox makes the document's origin opaque.
@@ -43,14 +47,17 @@ export function frameCsp(n: string): string {
 export async function serveFrame(request: Request, id: string, deps: ServeDeps): Promise<Response> {
   const bad = fetchMetadataRefusal(request, EXPECT.frame);
   if (bad !== undefined) return bad;
-  if (!(await authorised(new URL(request.url), id, deps))) return refuse(403, 'token', GONE);
+  const url = new URL(request.url);
+  const mode = url.searchParams.get('mode');
+  if (!isMode(mode)) return refuse(400, 'mode', 'A frame is served with mode=scan or mode=compare.');
+  if (!(await authorised(url, id, deps))) return refuse(403, 'token', GONE);
   const doc = await deps.store.match(keys.document(id));
   if (doc === undefined) return refuse(410, 'expired', GONE);
   const n = nonce();
   // Paths, not URLs: they resolve against the frame's own address, which is this site's.
-  const scripts = `<script nonce="${n}" src="${TRY.frameScripts.engine}"></script><script nonce="${n}" src="${TRY.frameScripts.runner}"></script>`;
+  const scripts = TRY.frameScripts[mode].map((src) => `<script nonce="${n}" src="${src}"></script>`).join('');
   const withRunner = new HTMLRewriter().onDocument({ end: (end) => void end.append(scripts, { html: true }) }).transform(doc);
-  return html(withRunner.body ?? '', frameCsp(n), 0);
+  return html(withRunner.body ?? '', frameCsp(n, mode), 0);
 }
 
 export async function serveImage(request: Request, id: string, n: string, deps: ServeDeps): Promise<Response> {

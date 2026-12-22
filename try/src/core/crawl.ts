@@ -99,6 +99,11 @@ export class CrawlQueue {
     this.#seen.add(key(url));
   }
 
+  /** The pages that will be scanned next, in order: the queue up to what the cap still allows. */
+  upcoming(): readonly URL[] {
+    return this.#queue.slice(0, Math.max(0, this.#cap - this.#taken));
+  }
+
   get taken(): number {
     return this.#taken;
   }

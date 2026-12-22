@@ -5,17 +5,13 @@
 // results showing, glance and axe-core (run as a black box) find no violation on the page.
 //   node site/build.mjs && node --test try/test/e2e/ui.test.mjs
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
-import { ROOT, startTryNow } from './harness.mjs';
+import { audit, misfits, openTry, SHOTS } from './browser.mjs';
+import { startTryNow } from './harness.mjs';
 
-// Where the 390 px and 1280 px screenshots go: TRY_SHOTS_DIR (CI uploads it), else the OS temp
-// directory, because a screenshot is evidence for a reviewer, not a test input.
-const SHOTS = process.env.TRY_SHOTS_DIR ?? join(tmpdir(), 'try-now-shots');
-const ENGINES = { glance: 'site/dist/demo/glance.min.js', 'axe-core': 'site/dist/demo/axe.min.js' };
 // Generous: wrangler's local Chrome renders each page, then glance checks it in the page.
 const SCAN_MS = 120_000;
 
@@ -25,7 +21,7 @@ const requested = [];
 
 before(async () => {
   mkdirSync(SHOTS, { recursive: true });
-  tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000 });
+  tn = await startTryNow({ turnstile: true, monthlySeconds: 36_000, slowPaths: [], slowMs: 0 });
   browser = await chromium.launch();
 });
 after(async () => {
@@ -33,57 +29,10 @@ after(async () => {
   await tn?.dispose();
 });
 
-async function open(width) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: 'light' });
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('request', (r) => requested.push(new URL(r.url()).pathname));
-  await page.goto(`${tn.origin}/#try`, { waitUntil: 'load' });
-  return { page, errors };
-}
+const open = (width) => openTry(browser, tn.origin, width, requested);
 
 const rows = (page) => page.locator('#try-table tbody tr');
 
-/** Every displayed caption, header and data cell (box and content) that does not lie within both the
- *  viewport and the table region's visible box, plus how far the region scrolls sideways. */
-const misfits = (page) => page.evaluate(() => {
-  const vw = document.documentElement.clientWidth;
-  const region = document.querySelector('.try-wrap').getBoundingClientRect();
-  const lo = Math.max(0, region.left) - 0.5;
-  const hi = Math.min(vw, region.right) + 0.5;
-  const fits = (r) => r.width === 0 || (r.left >= lo && r.right <= hi);
-  const bad = [];
-  for (const cell of document.querySelectorAll('#try-table caption, #try-table th, #try-table td')) {
-    if (cell.getClientRects().length === 0) continue; // not displayed in this layout
-    // What is drawn: text (screen-reader-only text excepted, clipped to nothing by design) and images.
-    const shown = [];
-    const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
-    for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
-      if (n instanceof HTMLImageElement) shown.push(n.getBoundingClientRect());
-      else if (n.nodeType === Node.TEXT_NODE && n.textContent.trim() !== '' && n.parentElement.closest('.sr') === null) {
-        const text = document.createRange();
-        text.selectNodeContents(n);
-        shown.push(...text.getClientRects());
-      }
-    }
-    if (!fits(cell.getBoundingClientRect()) || !shown.every(fits)) bad.push(`${cell.tagName.toLowerCase()}: ${cell.textContent.trim().slice(0, 40)}`);
-  }
-  const wrap = document.querySelector('.try-wrap');
-  return { bad, sideways: wrap.scrollWidth - wrap.clientWidth };
-});
-
-async function audit(page) {
-  const found = {};
-  for (const [name, file] of Object.entries(ENGINES)) {
-    await page.evaluate(readFileSync(join(ROOT, file), 'utf8'));
-    found[name] = await page.evaluate(async () => {
-      const r = await window.axe.run(document, { iframes: false });
-      return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
-    });
-  }
-  return found;
-}
 
 test('nothing of Try now loads before the form is used', async () => {
   const from = requested.length;
@@ -107,7 +56,7 @@ test('one page: rendered in the cloud browser, checked here, scored, with a thum
   await page.fill('#try-url', 'shop.example');
   await page.press('#try-url', 'Enter');
   await page.locator('#try-cancel').waitFor({ state: 'visible', timeout: 10_000 });
-  await rows(page).first().waitFor({ timeout: SCAN_MS });
+  await rows(page).first().locator('.try-score').waitFor({ timeout: SCAN_MS });
   await page.waitForFunction(() => /Scanned 1 page/.test(document.getElementById('try-status').textContent));
   assert.equal(await rows(page).count(), 1);
   const score = Number(await rows(page).first().locator('.try-score').textContent());
@@ -178,7 +127,7 @@ test('390 px: the section and its results fit the phone layout, with no violatio
   const { page, errors } = await open(390);
   await page.fill('#try-url', 'https://shop.example/');
   await page.click('#try-start');
-  await rows(page).first().waitFor({ timeout: SCAN_MS });
+  await rows(page).first().locator('.try-score').waitFor({ timeout: SCAN_MS });
   await page.locator('#try-cancel').waitFor({ state: 'hidden', timeout: SCAN_MS });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.equal(overflow, 0, 'the page does not scroll sideways');

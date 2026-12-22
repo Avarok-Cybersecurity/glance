@@ -6,6 +6,7 @@
 import puppeteer, { type Browser, type HTTPRequest, type Page } from '@cloudflare/puppeteer';
 import { TRY } from '../core/config.js';
 import type { FetchDeps } from './fetcher.js';
+import { BrowserQuota, isQuotaRefusal } from './limit.js';
 import { answer, newInterceptState, type Captured, type PausedRequest } from './intercept.js';
 import { SERIALIZE_DOM, type Serialized } from './serialize.js';
 
@@ -89,7 +90,14 @@ async function capture(browser: Browser, url: URL, deps: FetchDeps): Promise<Ren
 export function browserRunRenderer(binding: Fetcher): Renderer {
   return {
     async render(url, deps) {
-      const browser = await puppeteer.launch(binding, { guardrails: { allowedDomains: [] } });
+      let browser: Browser;
+      try {
+        browser = await puppeteer.launch(binding, { guardrails: { allowedDomains: [] } });
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : String(e);
+        if (isQuotaRefusal(reason)) throw new BrowserQuota(reason);
+        throw e;
+      }
       try {
         return await capture(browser, url, deps);
       } finally {

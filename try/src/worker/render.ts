@@ -7,14 +7,12 @@ import { checkUrl } from '../core/guard.js';
 import type { CrawlTicket, RenderResponse } from '../core/types.js';
 import type { Ctx } from './context.js';
 import { RenderRefused } from './browser.js';
+import { periodEnd } from './budget-logic.js';
+import { BrowserQuota, freeLimit } from './limit.js';
 import { clientIp, isRecord, json, postRefusal, readJson, refuse } from './http.js';
 import { paths, storeSnapshot } from './snapshot.js';
 import { ID_PATTERN, randomId } from './token.js';
 
-const BUSY = {
-  budget: 'Try now has used its cloud-browser time for this month. Please try again later.',
-  busy: 'Try now is busy right now. Please try again in a minute.',
-} as const;
 
 function parseBody(v: unknown): { url: string; crawl: CrawlTicket | null } | undefined {
   if (!isRecord(v) || typeof v.url !== 'string' || v.url.length > TRY.fetch.maxUrlLength) return undefined;
@@ -56,12 +54,14 @@ export async function renderRoute(request: Request, ctx: Ctx): Promise<Response>
 
   const lease = randomId();
   const begun = await ctx.budget.begin(lease, ctx.settings.monthlySeconds);
-  if (!begun.ok) return refuse(503, begun.reason, BUSY[begun.reason], begun.reason === 'busy' ? 30 : 3600);
+  if (!begun.ok && begun.reason === 'budget') return freeLimit(periodEnd(ctx.nowMs()), ctx.nowMs());
+  if (!begun.ok) return refuse(503, 'busy', 'Try now is busy right now. Please try again in a minute.', 30);
   const started = ctx.nowMs();
   let rendered;
   try {
     rendered = await ctx.renderer.render(verdict.url, deps);
   } catch (e) {
+    if (e instanceof BrowserQuota) return freeLimit(null, ctx.nowMs());
     if (e instanceof RenderRefused) return refuse(422, 'unreachable', `This page could not be scanned: ${e.reason}.`);
     console.error(JSON.stringify({ event: 'try-now-render-error', message: e instanceof Error ? e.message : String(e) }));
     return refuse(502, 'render-failed', 'The cloud browser could not render this page. Please try again.');

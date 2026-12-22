@@ -22,7 +22,7 @@ export function cacheStore(cache: Cache, origin: string): Store {
 }
 
 export const paths = Object.freeze({
-  frame: (id: string, token: string) => `/try/api/frame/${id}?t=${encodeURIComponent(token)}`,
+  frame: (id: string, token: string) => `/try/api/frame/${id}?t=${encodeURIComponent(token)}&mode=scan`,
   image: (id: string, n: number, token: string) => `/try/api/asset/${id}/${n}?t=${encodeURIComponent(token)}`,
   thumbnail: (id: string, token: string) => `/try/api/thumb/${id}?t=${encodeURIComponent(token)}`,
 });

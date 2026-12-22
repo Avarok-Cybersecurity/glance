@@ -27,8 +27,17 @@ live in `try/src/core/config.ts`. The deployment config is `wrangler.jsonc`.
    wasm inlined) and the runner (`/try/runner.js`). The runner waits for load and fonts,
    runs `axe.run(document)`, and posts the results to the parent. The parent accepts a
    message only from that frame's window.
-5. The page scores the results (11.5) and adds a row to the table: thumbnail, score,
-   violations by impact, top rules, and a link to the details.
+5. The page scores the results (11.5) and fills the page's row in the table: thumbnail,
+   score, violations by impact, top rules, and a link to the details.
+
+**While it runs.** A row appears as soon as its page is queued (as many as the page cap still
+allows), with a spinner and the word "Waiting" or "Scanning", and is filled in place when the
+page is done, or marked "Not scanned: <reason>". A progress bar counts finished pages of the
+pages listed. The table and each pending row are `aria-busy="true"` until they settle; the
+spinners are `aria-hidden`, the words beside them are their text equivalent, and the status
+line (a polite live region) is updated once per finished page, not per tick. With
+`prefers-reduced-motion: reduce`, the spinners and the bar's stripes stand still and the
+words stay.
 
 An opaque origin cannot read cross-origin CSS, so stylesheets are inlined as `<style>`.
 `@import` chains become `data:text/css` URLs, up to three levels deep. Fonts become `data:`
@@ -124,8 +133,17 @@ each extra browser.
 - A lease that is never returned, for example if the Worker was evicted, is charged its
   full 120 s.
 - At or above `BROWSER_SECONDS_MONTHLY_LIMIT` (wrangler.jsonc vars, required, no default),
-  renders answer 503 "busy, try again later". With six browsers already open, they answer
-  503 too.
+  the free limit is reached: the Durable Object refuses every new browser session, and a new
+  crawl is refused before its bot check or robots.txt fetch (`withinBudget`). Both answer 503
+  `{"error":"free-limit"}` with a message naming the reset, the first instant of the next
+  calendar month UTC (`periodEnd`, derived from the same `monthOf` that counts the month), and
+  a `Retry-After` counting down to it (`worker/limit.ts`).
+- Browser Run's own refusal to start a session (HTTP 429, a quota or time limit) is the free
+  limit too, with no known reset: "try again later".
+- The page recognises `free-limit`: a crawl in progress starts no further page, keeps every
+  finished row, marks the pending ones "Not scanned: free limit reached", and shows the
+  message. The page only reports; the Worker decides.
+- With six browsers already open, renders answer 503 "busy, try again in a minute".
 - The configured limit is 28,800 s (8 h), below the included 10 h. At most 6 browsers run
   at once, below the 10 that concurrency billing allows for free.
 
