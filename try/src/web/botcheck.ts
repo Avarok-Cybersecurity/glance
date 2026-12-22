@@ -13,6 +13,8 @@ export class BotCheck {
       const data: unknown = event.data;
       if (!isObject(data) || data.type !== 'glance-try-turnstile') return;
       this.#token = typeof data.token === 'string' ? data.token : null;
+      // Once passed, the widget has nothing more to show: it folds away, and comes back if the token expires.
+      this.#frame.hidden = this.#token !== null;
       this.note.textContent = this.#token !== null ? 'Bot check passed. You can start the crawl.'
         : data.failed === true ? 'The bot check could not run. Reload the page to try again.' : 'The bot check expired. Complete it again.';
     });
@@ -40,12 +42,11 @@ export class BotCheck {
     this.note.textContent = '';
   }
 
-  /** The token, consumed: the next crawl needs a fresh check, so the widget is loaded again. */
+  /** The token, consumed: the next crawl needs a fresh check, which mount() loads when it is asked for. */
   take(): string {
     const token = this.#token;
     if (token === null) throw new Error('Complete the bot check first.');
     this.unmount();
-    this.mount();
     return token;
   }
 }

@@ -55,11 +55,20 @@ function rowElement(r: Row): HTMLTableRowElement {
   const top = r.score.topRules.length === 0
     ? h('span', { class: 'try-none' }, 'None')
     : h('ul', { class: 'try-top' }, ...r.score.topRules.map((t) => h('li', {}, h('code', {}, t.id), ` ${t.nodes}×`)));
+  const details = (): HTMLElement => h('a', { href: `#${detailsId(r)}` }, 'Details', h('span', { class: 'sr' }, ` for ${label(r)}`));
+  // Narrow screens show one Issues cell in place of the four impact columns, top rules and details
+  // (try-wide); the CSS shows one set or the other, so the table always has one consistent set of columns.
+  const found = IMPACTS.filter((i) => r.score.counts[i] > 0);
+  const issues = h('td', { class: 'try-narrow' },
+    found.length === 0 ? h('p', { class: 'try-none' }, 'No violations')
+      : h('ul', { class: 'try-issues' }, ...found.map((i) => h('li', {}, `${r.score.counts[i]} ${i}`))),
+    details());
   return h('tr', {}, page,
     h('td', { class: 'num' }, h('span', { class: 'try-score' }, scoreText(r.score.score))),
-    ...IMPACTS.map((i) => h('td', { class: 'num' }, String(r.score.counts[i]))),
-    h('td', {}, top),
-    h('td', {}, h('a', { href: `#${detailsId(r)}` }, 'Details', h('span', { class: 'sr' }, ` for ${label(r)}`))));
+    ...IMPACTS.map((i) => h('td', { class: 'num try-wide' }, String(r.score.counts[i]))),
+    h('td', { class: 'try-wide' }, top),
+    h('td', { class: 'try-wide' }, details()),
+    issues);
 }
 
 function detailsElement(r: Row): HTMLElement {

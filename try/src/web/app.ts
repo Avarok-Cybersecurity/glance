@@ -95,6 +95,7 @@ class TryNow {
         return this.invalid(message(e));
       }
       if (this.#bot.token === null) {
+        this.#bot.mount();
         this.#ui.crawlNote.textContent = 'Complete the bot check first; crawling starts after it.';
         return;
       }

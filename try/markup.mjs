@@ -5,7 +5,7 @@ import { TRY } from './src/core/config.ts';
 
 const W = TRY.weights;
 const IMPACT_COLUMNS = [['critical', 'Critical'], ['serious', 'Serious'], ['moderate', 'Moderate'], ['minor', 'Minor']];
-const sortable = (key, label) => `<th scope="col" data-key="${key}"><button type="button" class="try-sort">${label}</button></th>`;
+const sortable = (key, label, cls = '') => `<th scope="col" data-key="${key}"${cls ? ` class="${cls}"` : ''}><button type="button" class="try-sort">${label}</button></th>`;
 
 export function tryMarkup() {
   return `<section class="try" id="try" aria-labelledby="try-h">
@@ -32,17 +32,13 @@ site's own links.</p>
 <button class="btn ghost" id="try-cancel" type="button" hidden>Cancel</button></div>
 </form>
 <p id="try-status" class="try-status" role="status" aria-live="polite"></p>
+<p class="try-formula">Score: <code>round(100 × (1 − W<sub>fail</sub> ÷ W<sub>total</sub>))</code>, each element
+weighted by impact: critical ${W.critical}, serious ${W.serious}, moderate ${W.moderate}, minor ${W.minor}.</p>
 <details class="try-how"><summary>How the score is calculated</summary>
-<p>Every element glance checks counts by the impact of its rule: critical ${W.critical}, serious ${W.serious},
-moderate ${W.moderate}, minor ${W.minor}.</p>
-<p class="try-formula"><code>score = round(100 × (1 − W<sub>fail</sub> ÷ W<sub>total</sub>))</code></p>
 <p>W<sub>fail</sub> is the weight of the elements that fail a rule; W<sub>total</sub> adds the weight of
 those that pass. Elements glance cannot decide, listed as "to review by hand", count in neither. A page
 with any failure scores at most 99; a page with nothing checked has no score. The site score is the mean
 of the page scores, each page counting the same.</p>
-<p>The score is an automated check. It is not a statement of legal compliance or of WCAG conformance:
-automated rules find only some accessibility problems, and testing with people, keyboards and assistive
-technology finds the rest.</p>
 </details>
 <p class="try-privacy">The address is sent to this site's server, which loads the page in a Cloudflare
 cloud browser. The rendered copy is kept for ${TRY.snapshot.ttlSeconds / 60} minutes so this page can check it, then discarded.</p>
@@ -50,9 +46,12 @@ cloud browser. The rendered copy is kept for ${TRY.snapshot.ttlSeconds / 60} min
 <div class="glass panel try-results" id="try-results" hidden>
 <h3 class="try-results-h">Results</h3>
 <p id="try-summary" class="try-summary"></p>
+<p id="try-disclaimer" class="try-disclaimer">An automated score, not a statement of legal compliance or of WCAG
+conformance: automated rules find only some accessibility problems, and testing with people, keyboards and
+assistive technology finds the rest.</p>
 <div class="table try-wrap" role="region" aria-labelledby="try-caption" tabindex="0">
 <table id="try-table"><caption id="try-caption">Scanned pages. The column buttons sort the table.</caption>
-<thead><tr>${sortable('page', 'Page')}${sortable('score', 'Score')}${IMPACT_COLUMNS.map(([k, l]) => sortable(k, l)).join('')}<th scope="col">Top rules</th><th scope="col">Details</th></tr></thead>
+<thead><tr>${sortable('page', 'Page')}${sortable('score', 'Score')}${IMPACT_COLUMNS.map(([k, l]) => sortable(k, l, 'try-wide')).join('')}<th scope="col" class="try-wide">Top rules</th><th scope="col" class="try-wide">Details</th><th scope="col" class="try-narrow">Issues</th></tr></thead>
 <tbody></tbody></table></div>
 <ul id="try-skipped" class="try-skipped" aria-label="Pages that could not be scanned"></ul>
 <div id="try-details" class="try-details"></div>
@@ -63,6 +62,7 @@ cloud browser. The rendered copy is kept for ${TRY.snapshot.ttlSeconds / 60} min
 
 export const TRY_CSS = `
 .try { display: none; padding: 72px 0 0; position: relative; }
+.try [hidden] { display: none !important; }
 .js .try { display: block; }
 .try-intro h2 { font-size: 40px; font-weight: 600; margin: 0 0 12px; line-height: 1.2; }
 .try-intro > p, .try-how p { max-width: 760px; }
@@ -83,12 +83,18 @@ export const TRY_CSS = `
 .try-botcheck:empty { display: none; }
 .try-form button[disabled] { opacity: .6; cursor: progress; }
 .try-status { font-weight: 600; }
-.try-how { margin: 16px 0; } .try-how summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
-.try-formula code { font-size: 1em; }
+.try-formula { margin: 16px 0 0; max-width: 760px; } .try-formula code { font-size: 1em; }
+.try-how { margin: 8px 0 16px; } .try-how summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; }
+.try-how summary::-webkit-details-marker { display: none; }
+.try-how summary::before { content: "▸"; color: var(--accent); } .try-how[open] summary::before { content: "▾"; }
+.try-disclaimer { color: var(--muted); font-size: 15px; max-width: 760px; margin: 0 0 16px; }
 .try-results { margin-top: 24px; }
 .try-results-h { margin: 0 0 8px; font-size: 28px; }
 .try-summary { font-size: 20px; font-weight: 600; }
 .try-wrap table { min-width: 900px; }
+.try-narrow { display: none; }
+.try-issues { margin: 0; padding: 0; list-style: none; font-size: 14px; } .try-issues li { white-space: nowrap; }
+.try-narrow .try-issues, .try-narrow .try-none { margin: 0 0 6px; }
 .try-wrap caption { text-align: left; padding: .6rem .8rem; color: var(--muted); font-size: 14px; }
 .try-wrap .num { text-align: right; font-variant-numeric: tabular-nums; }
 .try-sort { font: inherit; font-weight: 600; color: var(--fg); background: none; border: 0; padding: 4px 2px; min-height: 44px; cursor: pointer; text-align: left; white-space: nowrap; }
@@ -111,7 +117,15 @@ th[aria-sort=descending] .try-sort::after { content: " ↓"; color: var(--fg); }
 .try-rules li { margin: 6px 0; overflow-wrap: anywhere; }
 .try-frames { position: absolute; left: -10000px; top: 0; width: ${TRY.render.viewport.width}px; height: ${TRY.render.viewport.height}px; overflow: hidden; }
 .try-frames iframe { border: 0; background: #fff; }
-@media (max-width: 720px) { .try-intro h2 { font-size: 30px; } .try-thumb { width: 160px; height: 100px; } .try-page { flex-direction: column; min-width: 180px; } .try-wrap table { min-width: 760px; } }
+@media (max-width: 720px) {
+  .try-intro h2 { font-size: 30px; }
+  .try-wrap table { min-width: 0; width: 100%; }
+  .try-wide { display: none; } .try-narrow { display: table-cell; }
+  .try-wrap th, .try-wrap td { padding: 10px 8px; vertical-align: top; }
+  .try-page { flex-direction: column; gap: 6px; }
+  .try-thumb { width: 96px; height: 60px; }
+  .try-score { font-size: 20px; }
+}
 `;
 
 /** The inline module script: the form's first use loads /try/app.js. The script stays the form's
