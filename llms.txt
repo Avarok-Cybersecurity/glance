@@ -7,9 +7,9 @@
 > docs/COMPAT.md lists. A collector reads the page once into a snapshot, and the
 > rules run over it in a Rust core compiled to WebAssembly, embedded in one injectable script.
 
-Package name: @avarok/glance (not yet published to npm; build from source)
+Package name: @avarok/glance (npm: npm install --save-dev @avarok/glance)
 Rust crate: glance-a11y (not published)
-Version: 0.1.0 (unreleased)
+Version: 0.1.1
 License: MIT OR Apache-2.0
 Repository: https://github.com/Avarok-Cybersecurity/glance
 Website: https://glance.avarok.net

@@ -24,7 +24,13 @@ MPL-2.0 (file copyleft) → **full clean room** (references/clean-room.md §1).
 | 1 | licence verdict recorded; spec committed before implementation | green | docs/spec/, this file |
 | 2 | name free; contrast script passes | green | Phase 2 sections below |
 | 3 | every public function maps to a COMPAT row | green | docs/COMPAT.md, docs/DESIGN.md, docs/design/01-08 |
-| 4 | reference-derived suites pass; CI green on first run of final commit | in progress | branches slice, tables |
+| 4 | reference-derived suites pass; CI green on first run of final commit | green | main fd8b5fd: differential, ACT, reference fixtures, fast-mode subset all green (#45 merged 464a852) |
+| 5 | headline ≥ 2× the reference, raw JSONL committed | green | bench/results/whole-2026-12-01.jsonl: wiki-ww2 3.03×, whatwg 2.64×, stress 2.51×, mdn 2.29×, app-small 1.42× (stated in README) |
+| 6 | repo checklist complete | green | 2026-12-22 audit below |
+| 7 | site dry run green; site live | green | glance.avarok.net 200 (/, llms.txt, sitemap.xml, index.md); #26 |
+| 8 | release.yml: OIDC, `v*`-only environment, tag ↔ version check | green | .github/workflows/release.yml; environment `npm` tag policy `v*` |
+| 9 | career.json entry | see 2026-12-22 audit | |
+| 10 | launch | public repo, v0.1.0 on npm (2026-12-02) | 0.1.1 via the workflow: 2026-12-22 audit |
 
 ## Phase 0 — black-box profile (2026-11-29)
 Machine: this Mac (darwin, Node 22.23.2), Playwright 1.65.1, Chrome Headless Shell 159.0.8154.6,
@@ -187,16 +193,34 @@ iteration (passes are not part of the check; counts were equal here: 0 · 19 · 
 Decision: glance is faster warm and cold on both pages → the demo
 ships (demo/addon.mjs). Phase 5 replaces these with the full benchmark.
 
+## Audit and close-out (2026-12-22)
+State found:
+- main = v0.1.0 tag = fd8b5fd. 0.1.0 was published to npm by hand on 2026-12-02 (the release
+  run 46798946324 found it on npm and skipped); its four dist files are byte-identical to a
+  build of fd8b5fd. No provenance on 0.1.0.
+- #45 fixture fixes: merged (464a852). speed-move (#54) and speed-4 fast trades (#55): merged.
+- Benchmarks: README, bench/results/whole.md and the charts come from
+  whole-2026-12-01.jsonl, measured at 1b553a2. `git diff 1b553a2 fd8b5fd -- crates js
+  rules.json` is empty, so they are main's numbers; no re-run needed.
+- Stale: README status ("not released yet"), the README's three `<!-- RULES -->`
+  placeholders (an unfilled template marker, rendered empty on GitHub, npm and the site),
+  COMPAT.md's rules prose ("All 70 are planned", ACT "still to be wired"), llms.txt,
+  CHANGELOG (no release section), the ledger row. No career.json entry.
+- Open issue #50 (aria-command-name on svg/math role=button) is a documented difference.
+
+Speed: stopping rule. The headline gate holds (≥2× on the four large and medium pages). On
+floor-2026-12-01.jsonl the unavoidable page read is 13–34% of glance's exact run (mdn 27.5 of
+122.9 ms, wiki 197.9 of 578.8, whatwg 153.2 of 562.8, stress 136.4 of 569, app-small 4.9 of
+38.8), so rule evaluation still has headroom in principle, but the last structural A/Bs
+(speed-3 follow-ups, allocator swap to talc) each moved the run by less than 3% or not at all
+(ledger, 2026-12-01). Further exact-mode work needs a new mechanism, not tuning; it is out of
+scope for the 0.1 line. Small pages stay at 1.4× and the README says so.
+
+Dependabot: #65 (npm dev deps) merged green through scripts/merge/merge-pr.sh. #27
+(wasm-bindgen 0.2.130) is red: the wasm build and the site dry run fail, because the CLI is
+pinned at 0.2.129 in CI and release.yml; it needs the pin moved with it. #30 (actions) is
+green but moves release.yml's pinned setup-node from v7.1.0 back to v6.5.0, so not merged.
+
 ## Open
-- Phase 7: site, live demo and site.yml on branch launch-infra; gate = dry-run job green on the
-  PR's first run.
-- Phase 4 build (started 2026-11-29). Implementers (clean side, Opus, brief:
-  docs/design/implementer-brief.md): V = vertical slice (schema, engine, wasm, JS API, harness,
-  3 rules) on branch slice; T = ARIA tables, colour maths, language tags on branch
-  tables. Both merged (T into main locally; V's slice plus CI fix PR #1, CI green
-  on first run). F = shared facts + image-alt, button-name (PR #5, green first run, merged).
-  Running 2026-11-29: A2 (rest of JS API, frames) on `api`; rule agents r-aria (14), r-names (16),
-  r-struct (28), r-contrast (color-contrast + speed), r-select (target fidelity). Queued: r-visual
-  (target-size, link-in-text-block, avoid-inline-spacing, css-orientation-lock,
-  scrollable-region-focusable, meta-viewport).
-- Repo: github.com/Avarok-Cybersecurity/glance, PRIVATE, created 2026-11-29.
+- #27 and #30 above.
+- Issue #50.
