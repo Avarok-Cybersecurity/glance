@@ -46,7 +46,8 @@ export async function hmacTokens(key: Uint8Array<ArrayBuffer>): Promise<Tokens> 
       const expires = Number(m[1]);
       if (!(expires > nowSeconds)) return false;
       const mac = fromB64url(m[2] ?? '');
-      if (mac === undefined) return false;
+      // One spelling per MAC: the last character's two spare bits must be zero.
+      if (mac === undefined || b64url(mac.buffer) !== m[2]) return false;
       // subtle.verify compares in constant time.
       return crypto.subtle.verify('HMAC', k, mac, message(kind, id, expires, bound));
     },

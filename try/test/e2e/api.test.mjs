@@ -119,7 +119,8 @@ describe('with Turnstile configured and budget to spare', () => {
     const third = await a.render('https://shop.example/team.html', crawl.ticket);
     assert.equal(third.status, 409);
     assert.match((await third.json()).message, /limit of 2 pages/);
-    const forged = { ...crawl.ticket, token: crawl.ticket.token.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')) };
+    // The MAC's first character: every bit of it counts (the last one carries two spare bits).
+    const forged = { ...crawl.ticket, token: crawl.ticket.token.replace(/\.(.)/, (_, c) => `.${c === 'A' ? 'B' : 'A'}`) };
     assert.equal((await a.render('https://shop.example/', forged)).status, 403);
   });
 });

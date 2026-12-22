@@ -84,7 +84,12 @@ describe('tokens', () => {
     expect(await t.verify('crawl', 'abc', token, 1, [])).toBe(false);
     expect(await t.verify('scan', 'abd', token, 1, [])).toBe(false);
     expect(await t.verify('scan', 'abc', token.replace(/^2000/, '9999'), 1, [])).toBe(false);
-    expect(await t.verify('scan', 'abc', `${token.slice(0, -1)}${token.endsWith('A') ? 'B' : 'A'}`, 1, [])).toBe(false);
+    expect(await t.verify('scan', 'abc', token.replace(/\.(.)/, (_, c: string) => `.${c === 'A' ? 'B' : 'A'}`), 1, [])).toBe(false);
+    // The last character carries two spare bits: a second spelling of the same MAC is refused too.
+    const last = token.at(-1) ?? '';
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const twin = alphabet[(alphabet.indexOf(last) & ~3) | ((alphabet.indexOf(last) + 1) & 3)] ?? '';
+    expect(await t.verify('scan', 'abc', `${token.slice(0, -1)}${twin}`, 1, [])).toBe(false);
     expect(await (await hmacTokens(new Uint8Array(32).fill(8))).verify('scan', 'abc', token, 1, [])).toBe(false);
   });
 
