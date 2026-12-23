@@ -19,10 +19,14 @@ because their own rules (button-name, link-name, label, select-name…) cover th
 `<textarea role=textbox>`, `<input type=checkbox role=switch>`, `<button role=switch>`,
 `<button role=tab>`. Not excluded: `<a role=link>` without href, `<progress role=progressbar>`.
 
+An SVG `svg` element is never selected, whatever its role, nested in another `svg` or not; its
+descendants (`rect`, `g`…) are (observed, black-box: conformance/cases/aria-command-name/
+23-svg-button.html, 25-svg-math-other-roles.html, for all seven rules).
+
 ### Name checks (any)
 | Check | Passes when | data on failure |
 |---|---|---|
-| `has-visible-text` | the element's subtree text (AccName "name from content": rendered text, `img` alt, `svg` title, open shadow content; hidden and aria-hidden text excluded) is non-empty after whitespace trimming | null |
+| `has-visible-text` | the element's subtree text (AccName "name from content": rendered text, `img` alt, `svg` title, open shadow content; hidden and aria-hidden text excluded) is non-empty after whitespace trimming. A MathML `math` root always fails it, whatever its content; its descendants (`mrow`, `mi`…) do not (observed, black-box: conformance/cases/aria-command-name/24-math-button.html) | null |
 | `aria-label` | `aria-label` is non-empty after trimming | null |
 | `aria-labelledby` | `aria-labelledby` references at least one element whose computed text is non-empty | null |
 | `non-empty-title` | `title` is non-empty after trimming | `{messageKey:"noAttr"}` when absent, `{messageKey:"emptyAttr"}` when empty or whitespace |

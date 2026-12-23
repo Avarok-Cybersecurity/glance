@@ -76,7 +76,7 @@ fresh). A rule is **same** once it agrees 100% with the reference in the differe
 | `area-alt` | critical | yes | **same** | differential suite: every case agrees; ACT c487ae: departures in COMPAT-ACT.md |
 | `aria-allowed-attr` | critical | yes | **same** | differential suite: every case agrees; ACT 5c01ea: departures in COMPAT-ACT.md |
 | `aria-braille-equivalent` | serious | yes | **same** | differential suite: every case agrees; no ACT rule |
-| `aria-command-name` | serious | yes | **differs** | differential suite: 6 known differences on 1 case (conformance/differential/known.json, see Known differences); ACT 97a4e1: departures in COMPAT-ACT.md |
+| `aria-command-name` | serious | yes | **same** | differential suite: every case agrees; ACT 97a4e1: departures in COMPAT-ACT.md |
 | `aria-conditional-attr` | serious | yes | **same** | differential suite: every case agrees; ACT 5c01ea: departures in COMPAT-ACT.md |
 | `aria-deprecated-role` | minor | yes | **same** | differential suite: every case agrees; ACT 674b10: departures in COMPAT-ACT.md |
 | `aria-hidden-body` | critical | yes | **same** | differential suite: every case agrees; no ACT rule |
@@ -175,16 +175,6 @@ Still text far off the left of the page, inside a box that reaches the screen, i
 known difference. An example is a `marquee` with `scrollamount="0"` at `left:-9999px` that
 stretches to the viewport's right edge. The reference passes the text, while glance finds it
 not applicable because its text box lies before the page origin. No case pins it.
-
-## Known differences: aria-command-name
-
-Case `aria-command-name/22-math-svg-button` (listed in conformance/differential/known.json, in
-every mode). Not fixed yet: issue #50.
-
-| Row | Node | Reference | glance |
-|---|---|---|---|
-| `<svg role=button>` | `<svg role="button" aria-label="s" tabindex="0">` | not applicable | passes (`aria-label`) |
-| `<math role=button>` | `<math role="button" aria-label="m" tabindex="0">` | passes, lists `aria-label` | passes, lists `has-visible-text` and `aria-label` |
 
 ## Known differences: target-size
 

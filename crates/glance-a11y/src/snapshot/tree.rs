@@ -56,8 +56,13 @@ impl Snapshot {
 
     /// True for an HTML-namespace element with this local name.
     pub fn is_html(&self, n: NodeId, tag: &str) -> bool {
+        self.is_element_in(n, NS_HTML, tag)
+    }
+
+    /// True for an element in namespace `ns` with this local name.
+    pub fn is_element_in(&self, n: NodeId, ns: u8, tag: &str) -> bool {
         self.is_element(n)
-            && self.namespace(n) == NS_HTML
+            && self.namespace(n) == ns
             && self.strings.is(self.tables.nodes.tag[n.idx()], tag)
     }
 
