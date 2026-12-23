@@ -61,7 +61,7 @@ jobs:
           project-name: glance-site
           domains: glance.avarok.net
           lighthouse: "true"
-          lighthouse-max-urls: "20"
+          lighthouse-max-urls: "25"
           geo-min-score: "90"
           # Zone-wide: avarok.net serves other hosts too. Exactly geo.avarok.net's choice on the same zone, so this
           # deploy changes no zone setting; the ones that would change every site on avarok.net stay off.
@@ -131,7 +131,7 @@ jobs:
           project-name: glance-site
           domains: glance.avarok.net
           lighthouse: "true"
-          lighthouse-max-urls: "20"
+          lighthouse-max-urls: "25"
           geo-min-score: "90"
           extra-optimizations: all -bot_fight_mode -ai_bots_protection -email_obfuscation -rocket_loader
           deploy: "false"
