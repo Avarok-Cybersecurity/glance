@@ -49,7 +49,7 @@ jobs:
         run: npm ci --prefix try --no-audit --no-fund
       - name: GeoHarness (deploy)
         id: geoharness
-        uses: Avarok-Cybersecurity/geoharness@7f8240ed8f04c0c5120ed63c4ccac7357bc92003 # main (Lighthouse: performance 99, a missing URL measured 6 more times, PR #17)
+        uses: Avarok-Cybersecurity/geoharness@19fab449203736796f1b25e43f217ff40d3efbfb # main (the live check waits until the new build holds for 3 rounds, PR #20)
         with:
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -121,7 +121,7 @@ jobs:
         run: npm ci --prefix try --no-audit --no-fund
       - name: GeoHarness (dry run, deploy false)
         id: geoharness
-        uses: Avarok-Cybersecurity/geoharness@7f8240ed8f04c0c5120ed63c4ccac7357bc92003 # main (Lighthouse: performance 99, a missing URL measured 6 more times, PR #17)
+        uses: Avarok-Cybersecurity/geoharness@19fab449203736796f1b25e43f217ff40d3efbfb # main (the live check waits until the new build holds for 3 rounds, PR #20)
         with:
           site-path: .
           adapter: worker-assets
