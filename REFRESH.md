@@ -30,7 +30,7 @@ MPL-2.0 (file copyleft) → **full clean room** (references/clean-room.md §1).
 | 7 | site dry run green; site live | green | glance.avarok.net 200 (/, llms.txt, sitemap.xml, index.md); #26 |
 | 8 | release.yml: OIDC, `v*`-only environment, tag ↔ version check | green | .github/workflows/release.yml; environment `npm` tag policy `v*` |
 | 9 | career.json entry | see 2026-12-22 audit | |
-| 10 | launch | public repo, v0.1.0 on npm (2026-12-02) | 0.1.1 via the workflow: 2026-12-22 audit |
+| 10 | launch | public repo; 0.1.2 on npm via trusted publishing with provenance (2026-12-23) | release run 51132737309 attempt 2; site run 51363746190 |
 
 ## Phase 0 — black-box profile (2026-11-29)
 Machine: this Mac (darwin, Node 22.23.2), Playwright 1.65.1, Chrome Headless Shell 159.0.8154.6,
@@ -194,7 +194,14 @@ not a regression. GeoHarness #17 (7f8240e): performance bar 99, and a URL that m
 more runs judged on the median of 9; glance #74 pins it, #75 audits all 21 pages. Green deploy
 of main: run 51238398500 (d6472c8). #50 fixed in #73 (aria-command-name now same).
 
+Published (2026-12-23): the owner configured npm trusted publishing and the Turnstile keys.
+Release run 51132737309 (attempt 2) published @avarok/glance@0.1.2 with a SLSA v1 provenance
+attestation (sigstore log index 4567501452); `npm audit signatures` verifies it and `latest` is
+0.1.2. Site run 51363746190 redeployed main and set the Worker's Turnstile secrets;
+/try/api/config reports crawl available, and a crawl with a bad token is refused (403
+bot-check). Live: the Turnstile widget renders in Chromium and WebKit at 1280 and 390 px; it
+asks automated browsers for an interactive check, which was not solved, so a live crawl was not
+run end to end from here.
+
 ## Open
-- npm trusted publishing (owner command above); then 0.1.2 reaches npm.
-- Turnstile keys (crawl stays off until set): repo variable TURNSTILE_SITE_KEY, secret
-  TURNSTILE_SECRET_KEY.
+- None.
