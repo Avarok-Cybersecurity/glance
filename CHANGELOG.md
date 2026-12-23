@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   current page's; other sites are rendered through Try now's Worker and compared on that copy
   (`docs/design/09-live-demo.md`).
 
+### Fixed
+
+- The seven ARIA widget name rules (`aria-command-name` and the rest) no longer select an SVG
+  `svg` element, whatever its role, and `has-visible-text` fails on a MathML `math` root, as
+  axe-core 4.14.1 does. `aria-command-name` now agrees with it on every differential case
+  (#50).
+
 ## [0.1.2] - 2026-12-22
 
 The engine and the shipped script are unchanged from 0.1.0. This is the first release published
