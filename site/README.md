@@ -4,7 +4,7 @@ Every Avarok project site (`<name>.avarok.net`) is built by this directory, copi
 unchanged into the project's repository as `site/`. It turns `README.md`, the markdown under
 `docs/` and the project's committed benchmark results into static pages in the **glass theme**;
 GeoHarness then adds markdown twins, `llms.txt`, the sitemap and `robots.txt`, gates the result
-(GEO score, Lighthouse 100 in all four categories) and deploys it.
+(GEO score, Lighthouse 99 in performance and 100 in the other three categories) and deploys it.
 
 Nothing in this directory names a project. Every project-specific value comes from the package
 manifest, `geoharness.toml`, `refresh.toml` or a data file the repository commits, and a missing
@@ -172,7 +172,7 @@ dependencies and the font devDependencies) and runs its tests, then hands the bu
 ```yaml
 - run: npm ci --prefix site --no-audit --no-fund --ignore-scripts
 - run: npm test --prefix site
-- uses: Avarok-Cybersecurity/geoharness@86bf84fa5902d2837409bfbc1f659d4bfdbc5303
+- uses: Avarok-Cybersecurity/geoharness@7f8240ed8f04c0c5120ed63c4ccac7357bc92003
   with:
     site-path: .
     adapter: command
