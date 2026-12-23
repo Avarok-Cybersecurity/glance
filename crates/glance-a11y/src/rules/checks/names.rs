@@ -6,6 +6,7 @@ use serde_json::json;
 use super::{attr_message_key, tri};
 use crate::engine::rule::{Check, CheckError, CheckOptions, CheckOutcome, Tri};
 use crate::facts::name::{aria_label, labelledby_text, subtree_text};
+use crate::generated::snapshot_columns::NS_MATHML;
 use crate::page::Page;
 use crate::snapshot::NodeId;
 
@@ -39,16 +40,21 @@ fn non_empty_title(
     })
 }
 
+/// A MathML `math` root has no visible text, whatever its content (observed, black-box:
+/// conformance/cases/aria-command-name/24-math-button.html); aria-required-children still
+/// reads its content as text.
 fn has_visible_text(
     page: &Page<'_>,
     n: NodeId,
     _: &CheckOptions,
 ) -> Result<CheckOutcome, CheckError> {
-    Ok(tri(!subtree_text(page, n)?.is_empty()))
+    let math_root = page.snapshot().is_element_in(n, NS_MATHML, "math");
+    Ok(tri(!math_root && !subtree_text(page, n)?.is_empty()))
 }
 
 /// Passes when the element's content gives text (name from content of the element itself:
-/// AT-visible text, `alt` of images, `<title>` of svgs, open shadow content). Data null.
+/// AT-visible text, `alt` of images, `<title>` of svgs, open shadow content; never on a MathML
+/// `math` root). Data null.
 pub const HAS_VISIBLE_TEXT: Check = Check {
     id: "has-visible-text",
     evaluate: has_visible_text,
