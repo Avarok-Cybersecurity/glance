@@ -1,0 +1,37 @@
+# TEMPORARY measurement job, not for merge: runs the production Lighthouse gate's configuration
+# (GeoHarness 86bf84f: @lhci/cli 0.16.1, default mobile preset, simulated throttling, blankPage = first
+# audited URL) against the live site, 10 runs per URL, on three independent runners, and uploads the
+# per-run scores and timings.
+name: lighthouse variance (temporary)
+on:
+  pull_request:
+    paths: [".github/workflows/lh-variance.yml", ".github/lh-variance/**"]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Collect
+        working-directory: .github/lh-variance
+        run: |
+          google-chrome --version
+          npx --yes --package=@lhci/cli@0.16.1 -- lhci collect --config=lighthouserc.json
+      - name: Summarise
+        working-directory: .github/lh-variance
+        run: node summarise.mjs .lighthouseci > summary-${{ matrix.rep }}.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lh-variance-${{ matrix.rep }}
+          path: .github/lh-variance/summary-${{ matrix.rep }}.json

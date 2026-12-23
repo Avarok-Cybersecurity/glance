@@ -1,0 +1,33 @@
+{
+  "ci": {
+    "collect": {
+      "url": [
+        "https://glance.avarok.net/docs/compat-act/",
+        "https://glance.avarok.net/docs/compat-fast/",
+        "https://glance.avarok.net/docs/compat-fixtures/",
+        "https://glance.avarok.net/docs/compat-real-pages/",
+        "https://glance.avarok.net/docs/compat/",
+        "https://glance.avarok.net/docs/design/01-interface/",
+        "https://glance.avarok.net/docs/design/02-architecture/",
+        "https://glance.avarok.net/docs/design/03-speed/",
+        "https://glance.avarok.net/docs/design/04-proof/",
+        "https://glance.avarok.net/docs/design/05-plan/",
+        "https://glance.avarok.net/docs/design/06-reference-profile/",
+        "https://glance.avarok.net/docs/design/07-bench/",
+        "https://glance.avarok.net/docs/design/08-core-contract/",
+        "https://glance.avarok.net/docs/design/09-live-demo/",
+        "https://glance.avarok.net/docs/design/10-selectors/",
+        "https://glance.avarok.net/docs/design/11-try-now/",
+        "https://glance.avarok.net/docs/design/implementer-brief/",
+        "https://glance.avarok.net/docs/design/",
+        "https://glance.avarok.net/docs/design/rule-agent-brief/",
+        "https://glance.avarok.net/docs/",
+        "https://glance.avarok.net/"
+      ],
+      "numberOfRuns": 10,
+      "settings": {
+        "blankPage": "https://glance.avarok.net/docs/compat-act/"
+      }
+    }
+  }
+}
