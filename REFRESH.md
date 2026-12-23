@@ -186,9 +186,15 @@ predates Durable Object migration try-now-v2. Not re-run; the next push to main 
 Rollbacks across a DO migration are impossible by design: a broken Try now release must be
 fixed forward.
 
+Follow-ups (2026-12-23): #30 merged (actions bumps; no setup-node downgrade after dependabot's
+rebase). #27 superseded by #71 (crate and the three CLI pins move together). Production
+Lighthouse: 630 runs of the gate's configuration on GitHub runners (run 51204447853) scored
+performance 100 in 82%, 99 in 17%, 98 in 1%, on every page, with identical requests: variance,
+not a regression. GeoHarness #17 (7f8240e): performance bar 99, and a URL that misses gets 6
+more runs judged on the median of 9; glance #74 pins it, #75 audits all 21 pages. Green deploy
+of main: run 51238398500 (d6472c8). #50 fixed in #73 (aria-command-name now same).
+
 ## Open
 - npm trusted publishing (owner command above); then 0.1.2 reaches npm.
 - Turnstile keys (crawl stays off until set): repo variable TURNSTILE_SITE_KEY, secret
   TURNSTILE_SECRET_KEY.
-- #27 and #30 above.
-- Issue #50.
