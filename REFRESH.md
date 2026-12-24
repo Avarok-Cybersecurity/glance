@@ -10,7 +10,7 @@ Project name **glance** (npm `@avarok/glance`, Rust crate `glance-a11y`, repo Av
 
 ## Licence verdict
 MPL-2.0 (file copyleft) → **full clean room** (references/clean-room.md §1).
-- Implementer: this agent (software-refresher). It never opens axe-core's implementation, rule,
+- Implementer: the lead agent. It never opens axe-core's implementation, rule,
   check or locale source. Phase 0 only injected `require('axe-core').source` into a page and
   observed outputs and its own `performanceTimer` console lines (black box).
 - Spec agents: three separate Opus agents (A: API, options, results, concepts; B: ARIA, name and
