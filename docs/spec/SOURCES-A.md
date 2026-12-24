@@ -1,4 +1,4 @@
-# Sources for spec agent A (API, options, results, metadata, concepts)
+# Sources for spec author A (API, options, results, metadata, concepts)
 
 Retrieval date for every online source: **2026-11-29**. Nothing under `lib/` or `locales/` of the
 axe-core repository, no source map and no GitHub blob view of implementation code was opened;
@@ -95,4 +95,4 @@ Each script builds its pages inline; the inputs are described so they can be rec
 | `lang.mjs` | `html lang`, `p lang` and `xml:lang` with ~30 values through the language rules | concepts-focus-lang |
 | `std.mjs` | `axe.utils.getStandards()` summarised as one row per role/attribute (flags only) | `out-std.json`; concepts-aria-tables |
 
-Other scripts in that directory belong to spec agents B and C (`SOURCES-B.md`, `SOURCES-C.md`).
+Other scripts in that directory belong to spec authors B and C (`SOURCES-B.md`, `SOURCES-C.md`).

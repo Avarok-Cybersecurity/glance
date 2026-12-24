@@ -34,7 +34,7 @@ The reference's repository has per-rule integration fixtures (HTML plus expected
 results). They are MPL-licensed: CI fetches them at the pinned tag v4.14.1 at job time
 and runs them against glance through our own runner. They are never committed, and
 glance's implementers read only the pass/fail lines and assertion messages, never the
-fixture source (clean-room protocol, REFRESH.md).
+fixture source (the clean-room rule in CONTRIBUTING.md).
 
 Calibration. The runner's own choices are checked by running every fixture under the
 reference too (black box). glance runs only the fixtures whose rule it implements (60 of 97;
@@ -89,7 +89,7 @@ inherent in `docs/COMPAT.md`.
 
 Every new check is shown to fail: one rule broken on purpose (a role table entry
 removed, a contrast threshold changed), the differential and ACT jobs seen to go red,
-then restored. The record lives in REFRESH.md.
+then restored.
 
 ## 4.6 Benchmarks
 

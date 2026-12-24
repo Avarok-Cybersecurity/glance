@@ -1,8 +1,8 @@
-# Sources used by spec agent B (ARIA, name and form rules)
+# Sources used by spec author B (ARIA, name and form rules)
 
 Retrieval date for every entry: 2026-11-29. "Fetched" means the document was downloaded and read
 in this session; "cited" means the published standard is the normative reference for a table or
-deviation note and was consulted from the agent's existing knowledge of it, then cross-checked
+deviation note and was consulted from the author's existing knowledge of it, then cross-checked
 black box. No implementation source of axe-core (nothing under `lib/` or `locales/`, nothing in
 `axe.js`/`axe.min.js` beyond injecting it into a page) was opened.
 

@@ -2,7 +2,7 @@
 
 Notation: rules-visual-00-conventions.md. Inputs are `<body>` content in a wrapper with
 `lang="en"` and a `<title>`. Accessible-name computation and the meaning of `aria-label` /
-`aria-labelledby` checks are specified by agent B; this file records only how these rules
+`aria-labelledby` checks are specified by author B; this file records only how these rules
 combine them. Targets are the element named in the input unless noted.
 
 ## Shared checks (behaviour as seen in these rules)

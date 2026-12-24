@@ -12,7 +12,7 @@ Clean-room reminders for whoever builds the runner (from the project's clean-roo
   artifact. It lives only in the job's scratch directory and is deleted at job end.
 - Implementers do not read the fetched files. The runner prints, per fixture: the fixture's
   name, the result group, the selector that was expected or unexpected, and pass/fail. That
-  output, and nothing else, is what clean-side agents may look at.
+  output, and nothing else, is what clean-side contributors may look at.
 - The runner itself is our code, written from this chapter. It must not be adapted from the
   reference's test harness, preprocessing step or webdriver script.
 

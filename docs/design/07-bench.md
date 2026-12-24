@@ -1,6 +1,6 @@
 # 7. Benchmark method
 
-Follows the programme's benchmark rules (same machine, pinned versions, warmups, median
+Benchmark rules: same machine, pinned versions, warmups, median
 of 5, raw JSONL committed, charts generated from the JSONL).
 
 ## 7.1 Workloads

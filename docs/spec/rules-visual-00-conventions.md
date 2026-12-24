@@ -1,9 +1,9 @@
 # Rules chapters C: conventions shared by the visual and structure/media files
 
 This file defines the notation used in every `rules-visual-*.md` and `rules-structure-media-*.md`
-file written by spec agent C. Result-object semantics in general (outcome groups, how a rule's
+file written by spec author C. Result-object semantics in general (outcome groups, how a rule's
 outcome is derived from its any/all/none checks, `impact` aggregation, `relatedNodes`, the
-`error-occurred` pseudo-check) are specified by agent A in the `results-*` and `concepts-*` files;
+`error-occurred` pseudo-check) are specified by author A in the `results-*` and `concepts-*` files;
 where this chapter states such a fact it is only what was observed for these rules.
 
 ## How the black-box cases were recorded
@@ -20,7 +20,7 @@ where this chapter states such a fact it is only what was observed for these rul
 - Frame cases used `srcdoc` iframes with axe injected into every frame and `allowedOrigins:
   ['<unsafe_all_origins>']` configured in each frame; node targets inside frames are arrays such
   as `["iframe","html"]`.
-- Every HTML input in these files was written by agent C for this purpose.
+- Every HTML input in these files was written by author C for this purpose.
 
 ## Notation in the case tables
 

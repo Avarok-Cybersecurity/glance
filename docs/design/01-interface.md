@@ -2,7 +2,7 @@
 
 Reference: axe-core **4.14.1** (npm, MPL-2.0), the version installed on 2026-11-29.
 
-The interface is specified in docs/spec/, written by separate spec agents from public
+The interface is specified in docs/spec/, written by separate spec authors from public
 documentation, standards and black-box runs ([spec/SOURCES.md](../spec/SOURCES.md)). This
 chapter fixes which parts of it glance matches and in what order. Per-member status:
 [COMPAT.md](../COMPAT.md).

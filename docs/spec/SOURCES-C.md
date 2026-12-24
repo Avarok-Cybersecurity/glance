@@ -1,4 +1,4 @@
-# Sources used by spec agent C (visual, geometry, document-structure and media rules)
+# Sources used by spec author C (visual, geometry, document-structure and media rules)
 
 Retrieval date for every item: 2026-11-29. "Fetched" means the document was downloaded and
 read during this work; "cited" means it is named as the normative reference an implementer
@@ -27,7 +27,7 @@ result by the recorder and are not reproduced.
 | Source | Detail |
 |---|---|
 | axe-core 4.14.1 from npm, run in headless Chromium via Playwright 1.65.1 (Chrome Headless Shell 159), viewport 1280×900 | `tools/blackbox/record.mjs` and a throwaway batch runner under `tools/blackbox/tmp/` (same stripping of human-readable strings, plus `axe.configure` and per-frame injection) |
-| Inputs | about 520 HTML cases written by agent C, summarised in the rule chapters |
+| Inputs | about 520 HTML cases written by author C, summarised in the rule chapters |
 | `axe.getRules()` | used for rule tags only (descriptions/help discarded) |
 
 ## Standards and other public references

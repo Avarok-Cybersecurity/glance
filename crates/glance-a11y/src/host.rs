@@ -122,7 +122,7 @@ impl fmt::Display for HostError {
 }
 
 /// Lazy page facts. Each method is answered from the live page (wasm) or a recording (tests).
-/// Rule agents extend this trait with one method per new fact, documented here.
+/// Rule authors extend this trait with one method per new fact, documented here.
 pub trait Host {
     /// One group of the computed style of `node` (an element) or its pseudo-element: the
     /// group's properties in schema/styles.json.
