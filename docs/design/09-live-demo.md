@@ -13,7 +13,7 @@ page, so glance qualifies.
   can license, e.g. our own generated docs page or a CC-BY-SA page saved with attribution).
   Neither is chosen for flattering results; both are listed with element counts.
 - No demo if glance is not faster on the warm path. If warm is faster but cold is slower, show
-  both numbers. The record and the decision go in REFRESH.md.
+  both numbers.
 
 ## 9.2 Why iframes, not Web Workers
 Both engines read the live DOM, styles and layout, which a Web Worker cannot see. Each run

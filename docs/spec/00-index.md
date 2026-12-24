@@ -3,7 +3,7 @@
 Behavioural specification for an independent reimplementation (MIT OR Apache-2.0) of the
 accessibility engine axe-core 4.14.1 (MPL-2.0). Written only from public documentation, W3C
 standards and black-box runs of the published package; no implementation source was read. Each
-agent lists its sources in its `SOURCES-*.md`.
+author lists its sources in its `SOURCES-*.md`.
 
 Authors: **A** = API, options, results, metadata, concepts; **B** = ARIA, name and form rules;
 **C** = visual, structure and media rules.
@@ -20,9 +20,9 @@ documentation.
 | File | Contents |
 |---|---|
 | `00-index.md` | This index |
-| `SOURCES-A.md` | Sources for spec agent A (API, options, results, metadata, concepts) |
-| `SOURCES-B.md` | Sources used by spec agent B (ARIA, name and form rules) |
-| `SOURCES-C.md` | Sources used by spec agent C (visual, geometry, document-structure and media rules) |
+| `SOURCES-A.md` | Sources for spec author A (API, options, results, metadata, concepts) |
+| `SOURCES-B.md` | Sources used by spec author B (ARIA, name and form rules) |
+| `SOURCES-C.md` | Sources used by spec author C (visual, geometry, document-structure and media rules) |
 | `api-configure.md` | API: `axe.configure`, `axe.reset`, `axe.resetLocale` |
 | `api-frames.md` | API: frames — `runPartial`/`finishRun`, `frameMessenger`, origins, `externalAPIs` |
 | `api-reporters.md` | API: `getRules`, reporters, `version`, `source`, plugins |

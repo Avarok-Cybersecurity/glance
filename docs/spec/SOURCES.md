@@ -1,6 +1,6 @@
 # Sources of the specification
 
-docs/spec/ was written by three spec agents (A, B, C) from public documentation, published
+docs/spec/ was written by three spec authors (A, B, C) from public documentation, published
 standards and black-box runs of axe-core 4.14.1 (MPL-2.0), on 2026-11-29. None of them opened
 the reference's implementation, rule, check or locale source. Their individual source lists:
 
@@ -8,13 +8,13 @@ the reference's implementation, rule, check or locale source. Their individual s
 - [SOURCES-B.md](SOURCES-B.md): ARIA, name and form rules, and the ARIA data tables.
 - [SOURCES-C.md](SOURCES-C.md): visual, geometry, structure and media rules.
 
-Black-box inputs were HTML pages written by the spec agents. The recorder,
+Black-box inputs were HTML pages written by the spec authors. The recorder,
 tools/blackbox/record.mjs, removes every human-readable string from the reference's output
 before it is recorded.
 
 ## D. Integration fixtures chapter (`integration-fixtures.md`)
 
-Written 2026-11-29 by a fourth spec agent from public docs and issue/PR descriptions only. No
+Written 2026-11-29 by a fourth spec author from public docs and issue/PR descriptions only. No
 file under `test/` (fixtures, expected-results JSON, harness or test source) and no file under
 `lib/` was opened. Directory names and entry counts under `test/integration/` came from the
 GitHub contents API listing; no listed file was fetched.
@@ -41,7 +41,7 @@ GitHub contents API listing; no listed file was fetched.
 
 ## E. Corrections: meta-refresh upper bound, single-digit label content (2026-11-29)
 
-A fifth spec agent re-probed two behaviours with tools/blackbox/record.mjs and two throwaway
+A fifth spec author re-probed two behaviours with tools/blackbox/record.mjs and two throwaway
 drivers of the same shape (one calling `axe.configure` with check options first), all running
 the installed axe-core 4.14.1 in Playwright Chromium (playwright 1.65.1) with only the one rule
 enabled. Inputs were pages it wrote itself; no implementation, rule, check or test file was read.
@@ -56,7 +56,7 @@ enabled. Inputs were pages it wrote itself; no implementation, rule, check or te
 
 ## F. Gap G1: fixture page setup, ElementInternals, page-level rules (2026-11-30)
 
-A spec agent answered G1 (`integration-fixtures.md` §6) from public docs, PR and issue
+A spec author answered G1 (`integration-fixtures.md` §6) from public docs, PR and issue
 descriptions (prose only, no diffs) and black-box runs of the installed axe-core 4.14.1 in
 Playwright Chromium, on pages it wrote. No implementation, rule, check, locale or test file, and
 no integration fixture, was opened; fixture outcomes came from this repository's CI log, which

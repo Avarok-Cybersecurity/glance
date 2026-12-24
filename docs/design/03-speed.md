@@ -33,7 +33,7 @@ reference's timer reports and what a one-pass design costs, not from its interna
 | 300-element app page | 34 ms run (+24 ms inject) | instantiate ≤ 8 ms + run ≤ 10 ms | ≈ 2× (least certain) |
 
 The headline workload is the large documentation page. Its threshold to ship is 2×
-(REFRESH.md phase 5 gate).
+(step 5 of the [plan](05-plan.md)).
 
 ## 3.3 Risks
 

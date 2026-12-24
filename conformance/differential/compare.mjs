@@ -15,7 +15,7 @@ export function restrictToRules(results, ids) {
 }
 
 // Stack traces are compared only for presence and never printed: the reference's stack would
-// show its internals, which the clean-room rules forbid reading (implementer-brief.md).
+// show its internals, which the clean-room rules forbid reading (CONTRIBUTING.md).
 const REDACTED = new Set(['stack']);
 
 function strip(v) {

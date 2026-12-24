@@ -1,7 +1,7 @@
 # 8. Module contracts
 
 The boundaries between the pieces of glance, fixed before implementation so that separate
-agents can build them in parallel. Behaviour comes from docs/spec/; this chapter only says
+contributors can build them in parallel. Behaviour comes from docs/spec/; this chapter only says
 where each piece lives and how the pieces talk.
 
 ## 8.1 Repository layout
@@ -67,7 +67,7 @@ pub trait Host {
     fn pseudo_owners(&mut self) -> Result<Option<Vec<bool>>, HostError>;
     fn media(&mut self, node: NodeId) -> Result<MediaState, HostError>;
     fn link_url(&mut self, node: NodeId) -> Result<String, HostError>;
-    // Extended by rule agents with one method per new fact; each is documented in the trait.
+    // Extended by rule authors with one method per new fact; each is documented in the trait.
 }
 ```
 

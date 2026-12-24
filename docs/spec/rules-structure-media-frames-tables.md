@@ -78,7 +78,7 @@ EN-9.1.3.1, RGAAv4, RGAA-5.4.1` (off by default). `all: [caption-faked]`, data n
 role=presentation and plain all-`td` grids, are NA), with more than one column. **Check:**
 fails when the first row consists of a single cell spanning every column (even if a real
 `<caption>` also exists); passes otherwise. The data-table heuristic itself is shared with
-other table rules (see agent B / A concept files if specified there; observed here: a table
+other table rules (see author B / A concept files if specified there; observed here: a table
 with any `th` or a `caption` is treated as data).
 
 | # | table | out |
