@@ -140,7 +140,7 @@ and absolute target. The commands are `node conformance/selectors/probe.mjs --ha
 | Set | Elements | target | ancestry | xpath | absolute |
 |---|---|---|---|---|---|
 | HAR mdn-elements + wiki-ww2 + whatwg-parsing | 34,580 | 100% | 100% | 100% | 100% |
-| Rule agents' case pages: r-names 481, r-aria 522, r-struct 668 | 13,736 | 100% | 100% | 100% | 100% |
+| Rule authors' case pages: r-names 481, r-aria 522, r-struct 668 | 13,736 | 100% | 100% | 100% | 100% |
 | Generated, fitting set, seeds 1–200 | 16,998 | 99.75% | 100% | 99.98% | 99.81% |
 | Generated, held out, seeds 1001–1300 | 22,261 | 99.73% | 100% | 99.98% | 99.95% |
 | Generated, held out, wide (depth 3, width 12), seeds 2001–2150 | 97,341 | 99.96% | 100% | 99.99% | 99.99% |

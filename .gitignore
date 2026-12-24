@@ -13,3 +13,6 @@ demo/.build/
 try/.build/
 try/node_modules/
 .wrangler/
+
+# Private working record, kept out of the repository.
+/REFRESH*.md

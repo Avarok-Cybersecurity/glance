@@ -1,7 +1,7 @@
 # 6. Where the reference engine spends its time
 
 Measured as a black box on 2026-11-29, before any design work, to decide whether the
-project was worth starting (phase 0 gate in REFRESH.md). Raw data:
+project was worth starting (step 0 of the [plan](05-plan.md)). Raw data:
 [bench/phase0/results/phase0.jsonl](../../bench/phase0/results/phase0.jsonl); scripts in
 [bench/phase0/](../../bench/phase0/).
 
