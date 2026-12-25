@@ -163,12 +163,13 @@ jobs:
         run: npx vitest run try/test/unit --maxWorkers=4
       # The production Worker in Miniflare: Browser Run is a local Chrome, and every fetch the Worker makes is
       # answered by the harness (try/test/e2e/harness.mjs) from fixture sites; Turnstile uses Cloudflare's test keys.
-      - name: Worker end to end (guards, page in Chromium, snapshot fidelity)
+      - name: Worker end to end (guards, page in Chromium and WebKit, snapshot fidelity)
         env:
           TRY_SHOTS_DIR: ${{ runner.temp }}/try-now-shots
         run: |
+          npx playwright install --with-deps webkit
           node site/build.mjs
-          node --test --test-concurrency=1 --test-force-exit try/test/e2e/api.test.mjs try/test/e2e/ui.test.mjs try/test/e2e/run.test.mjs try/test/e2e/compare.test.mjs try/test/e2e/store.test.mjs try/test/e2e/fidelity.test.mjs
+          node --test --test-concurrency=1 --test-force-exit try/test/e2e/api.test.mjs try/test/e2e/ui.test.mjs try/test/e2e/run.test.mjs try/test/e2e/reveal.test.mjs try/test/e2e/compare.test.mjs try/test/e2e/store.test.mjs try/test/e2e/fidelity.test.mjs
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

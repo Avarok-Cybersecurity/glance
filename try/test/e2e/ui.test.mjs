@@ -75,7 +75,8 @@ test('one page: rendered in the cloud browser, checked here, scored, with a thum
   const disclaimer = page.locator('#try-disclaimer');
   assert.ok(await disclaimer.isVisible());
   assert.match(await disclaimer.textContent(), /not a statement of legal compliance or of WCAG\s+conformance/);
-  const [summaryBox, disclaimerBox] = [await page.locator('#try-summary').boundingBox(), await disclaimer.boundingBox()];
+  // Read together: the page may still be scrolling to the results.
+  const [summaryBox, disclaimerBox] = await page.evaluate(() => ['try-summary', 'try-disclaimer'].map((id) => document.getElementById(id).getBoundingClientRect().toJSON()));
   assert.ok(disclaimerBox.y > summaryBox.y && disclaimerBox.y - (summaryBox.y + summaryBox.height) < 40, 'right under the site score');
   assert.deepEqual(errors, []);
   await page.context().close();
