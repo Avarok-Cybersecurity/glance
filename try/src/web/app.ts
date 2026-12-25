@@ -10,8 +10,9 @@ import { isAllowed } from '../core/robots.js';
 import { scorePage } from '../core/score.js';
 import { FREE_LIMIT, type CrawlTicket } from '../core/types.js';
 import { api, ApiFailure } from './api.js';
-import { byId } from './dom.js';
+import { byId, h } from './dom.js';
 import { scanInFrame } from './frame.js';
+import { Reveal } from './reveal.js';
 import { progressOf } from './rows.js';
 import { ResultsTable } from './table.js';
 import { BotCheck } from './botcheck.js';
@@ -52,10 +53,13 @@ class TryNow {
     progress: byId('try-progress', HTMLProgressElement),
     progressText: byId('try-progress-text', HTMLSpanElement),
     results: byId('try-results', HTMLElement),
+    outcome: byId('try-outcome', HTMLParagraphElement),
     frames: byId('try-frames', HTMLDivElement),
   };
   readonly #table = new ResultsTable(byId('try-table', HTMLTableElement), byId('try-details', HTMLDivElement), byId('try-summary', HTMLParagraphElement));
   readonly #bot = new BotCheck(byId('try-botcheck', HTMLDivElement), this.#ui.crawlNote);
+  readonly #reveal = new Reveal({ form: this.#ui.form, progress: this.#ui.progressWrap, results: this.#ui.results, heading: byId('try-results-h', HTMLHeadingElement) });
+  readonly #startLabel = this.#ui.start.textContent;
   #running: AbortController | null = null;
 
   constructor() {
@@ -90,6 +94,7 @@ class TryNow {
 
   async start(): Promise<void> {
     if (this.#running !== null) return;
+    this.#ui.status.textContent = '';
     this.#ui.urlError.textContent = '';
     this.#ui.url.removeAttribute('aria-invalid');
     const shape = checkUrlShape(normalizeInput(this.#ui.url.value));
@@ -112,6 +117,8 @@ class TryNow {
     this.busy(true);
     this.#table.clear();
     this.#ui.results.hidden = false;
+    this.#ui.outcome.textContent = '';
+    this.#reveal.runStarted();
     this.#ui.status.classList.remove('try-limit');
     try {
       if (pages === null) await this.single(shape.url, run.signal);
@@ -121,14 +128,19 @@ class TryNow {
       this.#table.stopPending(why(e));
       this.#ui.status.textContent = isAbort(e) ? 'Cancelled.' : message(e);
       this.#ui.status.classList.toggle('try-limit', isFreeLimit(e));
+      // Said beside the results too: that is where the visitor is taken.
+      if (!isAbort(e)) this.#ui.outcome.textContent = message(e);
     } finally {
       this.#running = null;
       this.busy(false);
     }
+    // A visitor who pressed Cancel is at the form by choice.
+    if (!run.signal.aborted) this.#reveal.runEnded();
   }
 
   private busy(on: boolean): void {
     this.#ui.start.disabled = on;
+    this.#ui.start.replaceChildren(...(on ? [h('span', { class: 'try-spinner', 'aria-hidden': 'true' }), ' Scanning…'] : [this.#startLabel]));
     this.#ui.cancel.hidden = !on;
     this.#ui.form.setAttribute('aria-busy', String(on));
     this.#table.busy(on);
@@ -165,6 +177,7 @@ class TryNow {
 
   private async single(url: URL, signal: AbortSignal): Promise<void> {
     this.#table.queue(url.href);
+    this.showProgress();
     this.#ui.status.textContent = `Rendering ${url.href} in the cloud browser…`;
     await this.scan(url.href, null, signal);
     this.#ui.status.textContent = 'Scanned 1 page. The results are below.';

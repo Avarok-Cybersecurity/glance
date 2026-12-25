@@ -46,7 +46,8 @@ of the page scores, each page counting the same.</p>
 cloud browser. The rendered copy is kept for ${TRY.snapshot.ttlSeconds / 60} minutes so this page can check it, then discarded.</p>
 </div>
 <div class="glass panel try-results" id="try-results" hidden>
-<h3 class="try-results-h">Results</h3>
+<h3 class="try-results-h" id="try-results-h" tabindex="-1" aria-describedby="try-outcome try-summary">Results</h3>
+<p id="try-outcome" class="try-outcome"></p>
 <p id="try-summary" class="try-summary"></p>
 <p id="try-disclaimer" class="try-disclaimer">An automated score, not a statement of legal compliance or of WCAG
 conformance: automated rules find only some accessibility problems, and testing with people, keyboards and
@@ -75,7 +76,7 @@ export const TRY_CSS = `
 .try-form input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .try-hint, .try-privacy { color: var(--muted); font-size: 15px; margin: 6px 0 0; }
 .try-error { color: var(--del); font-weight: 600; margin: 6px 0 0; }
-.try-error:empty, .try-note:empty, .try-status:empty { display: none; }
+.try-error:empty, .try-note:empty, .try-status:empty, .try-outcome:empty { display: none; }
 .try-crawl { border: 1px solid var(--line); border-radius: 14px; padding: 8px 16px 14px; margin: 0; display: grid; gap: 8px; }
 .try-crawl legend { padding: 0 6px; font-weight: 600; }
 .try-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
@@ -89,8 +90,10 @@ export const TRY_CSS = `
 .try-how summary::-webkit-details-marker { display: none; }
 .try-how summary::before { content: "▸"; color: var(--accent); } .try-how[open] summary::before { content: "▾"; }
 .try-disclaimer { color: var(--muted); font-size: 15px; max-width: 760px; margin: 0 0 16px; }
-.try-results { margin-top: 24px; }
-.try-results-h { margin: 0 0 8px; font-size: 28px; }
+.try-results { margin-top: 24px; scroll-margin-top: 16px; }
+.try-results-h { margin: 0 0 8px; font-size: 28px; width: fit-content; }
+.try-results-h:focus { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.try-outcome { font-weight: 600; }
 .try-summary { font-size: 20px; font-weight: 600; }
 .try-wrap table { min-width: 900px; }
 .try-narrow { display: none; }
@@ -120,6 +123,7 @@ th[aria-sort=descending] .try-sort::after { content: " ↓"; color: var(--fg); }
 .try-running progress::-moz-progress-bar { background-image: linear-gradient(-45deg, rgba(255,255,255,.35) 25%, transparent 25% 50%, rgba(255,255,255,.35) 50% 75%, transparent 75%); background-size: 24px 24px; animation: try-stripes 1s linear infinite; }
 @keyframes try-stripes { to { background-position: 24px 0; } }
 .try-spinner { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: try-spin .9s linear infinite; vertical-align: middle; flex: none; }
+.btn .try-spinner { border-color: color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor; margin-right: 4px; }
 @keyframes try-spin { to { transform: rotate(360deg); } }
 .try-working { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
 .try-thumb-empty { display: block; }
@@ -146,8 +150,9 @@ th[aria-sort=descending] .try-sort::after { content: " ↓"; color: var(--fg); }
 
 /** The inline module script: the form's first use loads /try/app.js. The script stays the form's
  *  only listener: it stops every native submit (also while the module loads) and hands each submit
- *  and change to the module, so an event that arrives during the load is not lost. */
+ *  and change to the module, so an event that arrives during the load is not lost. A submit is
+ *  acknowledged at once, before the module has loaded. */
 export const TRY_SCRIPT = "const tf=document.getElementById('try-form');let tm;" +
-  "const th=(e)=>{if(e.type==='submit')e.preventDefault();(tm??=import('/try/app.js')).then((m)=>m.attach(e)).catch((x)=>{" +
+  "const th=(e)=>{if(e.type==='submit'){e.preventDefault();if(tf.getAttribute('aria-busy')!=='true')document.getElementById('try-status').textContent='Starting…';}(tm??=import('/try/app.js')).then((m)=>m.attach(e)).catch((x)=>{" +
   "document.getElementById('try-status').textContent='Try now could not load: '+x.message;});};" +
   "tf.addEventListener('submit',th);tf.addEventListener('change',th);";

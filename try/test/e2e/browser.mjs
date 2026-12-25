@@ -1,4 +1,4 @@
-// What the Chromium end-to-end tests share: opening the home page, auditing it with both engines
+// What the browser end-to-end tests share: opening the home page, auditing it with both engines
 // (axe-core as a black box) and where screenshots go.
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,6 +17,16 @@ export async function openTry(browser, origin, width, requested) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (r) => requested.push(new URL(r.url()).pathname));
+  // WebKit applies upgrade-insecure-requests to loopback too, and the harness serves plain http.
+  if (browser.browserType().name() === 'webkit') {
+    await page.route((url) => url.origin === origin, async (route) => {
+      if (route.request().resourceType() !== 'document') return route.fallback();
+      const response = await route.fetch();
+      const headers = response.headers();
+      headers['content-security-policy'] = headers['content-security-policy'].replace('upgrade-insecure-requests', '');
+      return route.fulfill({ response, headers });
+    });
+  }
   await page.goto(`${origin}/#try`, { waitUntil: 'load' });
   return { page, errors };
 }

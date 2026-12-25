@@ -43,6 +43,11 @@ line (a polite live region) is updated once per finished page, not per tick. Wit
 `prefers-reduced-motion: reduce`, the spinners and the bar's stripes stand still and the
 words stay.
 
+**When it ends.** Finished or failed, the results scroll into view and focus moves to their
+heading, which is described by the site score or by the reason the run stopped. With reduced
+motion the jump is instant. A visitor who has scrolled the form out of view, focused something
+outside it, typed in it again or pressed Cancel is left where they are.
+
 An opaque origin cannot read cross-origin CSS, so stylesheets are inlined as `<style>`.
 `@import` chains become `data:text/css` URLs, up to three levels deep. Fonts become `data:`
 URLs, since a font load from an opaque origin would need CORS, which the Worker never sends.
