@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are queued and fill in place, with a progress bar. The Worker refuses private and internal
   addresses at every hop, and a monthly budget caps browser time: once it is used, the
   Worker refuses new sessions and the page says when the free limit resets
-  (`docs/design/11-try-now.md`).
+  (`docs/design/11-try-now.md`). When a run ends, the results scroll into view and take focus.
 - **Live comparison of any page**: the comparison dialog takes an address, filled in with the
   current page's; other sites are rendered through Try now's Worker and compared on that copy
   (`docs/design/09-live-demo.md`).
