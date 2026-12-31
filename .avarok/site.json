@@ -1,6 +1,6 @@
 {
   "generated": "Generated from city.yaml in https://github.com/Avarok-Cybersecurity/avarok-map. Do not edit; open a pull request there.",
-  "generated_from": "bb4caf1c5529cec5c02b4af560e28f649f3e5d39",
+  "generated_from": "c13c9f51a757a20c969df9d59c7add398379e9d7",
   "identity": {
     "category": {
       "id": "copyleft",
@@ -104,6 +104,13 @@
       "tagline": "geohashes for Python"
     },
     {
+      "headline": "3.14× faster than inferno 0.12.8 from perf output to the finished flame graph, with identical output",
+      "id": "flintstack",
+      "name": "flintstack",
+      "site": "https://flintstack.avarok.net",
+      "tagline": "flame graphs"
+    },
+    {
       "headline": "LLM inference engine in pure Rust and CUDA, with an OpenAI-compatible server",
       "id": "atlas",
       "name": "atlas",
@@ -200,29 +207,29 @@
     {
       "benchmark": {
         "headline": "axe.run 1.4–3.0× faster under the same rules, exact mode",
-        "source": "https://github.com/Avarok-Cybersecurity/glance/blob/7f4e2a1158f075e477e8881da720a30032928f47/README.md"
+        "source": "https://github.com/Avarok-Cybersecurity/glance/blob/af598657cb42dd477c04d44193487eb7f23b5faf/README.md"
       },
       "license": "MPL-2.0",
       "name": "axe-core",
       "reasons_obsoleted": [
         {
           "kind": "license",
-          "source": "https://github.com/Avarok-Cybersecurity/glance/blob/7f4e2a1158f075e477e8881da720a30032928f47/README.md",
+          "source": "https://github.com/Avarok-Cybersecurity/glance/blob/af598657cb42dd477c04d44193487eb7f23b5faf/README.md",
           "text": "MIT OR Apache-2.0; axe-core is MPL-2.0"
         },
         {
           "kind": "speed",
-          "source": "https://github.com/Avarok-Cybersecurity/glance/blob/7f4e2a1158f075e477e8881da720a30032928f47/README.md",
+          "source": "https://github.com/Avarok-Cybersecurity/glance/blob/af598657cb42dd477c04d44193487eb7f23b5faf/README.md",
           "text": "axe.run 1.4–3.0× faster than axe-core 4.14.1 under the same rules"
         },
         {
           "kind": "api-compat",
-          "source": "https://github.com/Avarok-Cybersecurity/glance/blob/7f4e2a1158f075e477e8881da720a30032928f47/README.md",
+          "source": "https://github.com/Avarok-Cybersecurity/glance/blob/af598657cb42dd477c04d44193487eb7f23b5faf/README.md",
           "text": "The same window.axe API, options and results object for the rules it implements"
         },
         {
           "kind": "wasm",
-          "source": "https://github.com/Avarok-Cybersecurity/glance/blob/7f4e2a1158f075e477e8881da720a30032928f47/README.md",
+          "source": "https://github.com/Avarok-Cybersecurity/glance/blob/af598657cb42dd477c04d44193487eb7f23b5faf/README.md",
           "text": "Rules run in a no_std Rust core compiled to wasm32-unknown-unknown"
         }
       ],
