@@ -42,6 +42,8 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - name: Generated files are fresh
         run: node scripts/gen-schema.mjs --check && node scripts/gen-rules.mjs --check && node scripts/gen-fast.mjs --check
+      - name: Every shown install line pins this version exactly
+        run: bash scripts/check-pins.sh
       - name: File-length guard negative control
         run: node scripts/check-lines.mjs --self-test
       - name: File-length guard

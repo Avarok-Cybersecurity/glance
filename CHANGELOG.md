@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   axe-core 4.14.1 does. `aria-command-name` now agrees with it on every differential case
   (#50).
 
+### Documentation
+
+- Every shown install line pins the exact version, and [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) counts the
+  dependencies on all levels beside those of axe-core. CI checks the pins.
+
 ## [0.1.2] - 2026-12-22
 
 The engine and the shipped script are unchanged from 0.1.0. This is the first release published
