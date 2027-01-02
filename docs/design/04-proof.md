@@ -81,7 +81,7 @@ inherent in `docs/COMPAT.md`.
   ratio is symmetric and bounded by [1, 21]; the accessible name is stable under
   attribute reordering; hiddenness is monotone down the tree.
 - Fuzzing (cargo-fuzz): the snapshot decoder and the CSS colour parser, the two places
-  that parse input.
+  that parse input; two minutes each on every change, half an hour each every week.
 - No concurrency handshakes exist (the core is single-threaded), so loom has nothing to
   model. That is recorded here so its absence is a decision.
 

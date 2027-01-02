@@ -167,36 +167,6 @@ jobs:
 
   # Nightly only here (cargo-fuzz), in its own crate (fuzz/) and job: the stable workspace and
   # its jobs never see it. Time-boxed; a crash fails the job and uploads its reproducer.
-  fuzz:
-    name: Fuzz (nightly, time-boxed)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Toolchain from fuzz/rust-toolchain.toml
-        working-directory: fuzz
-        run: rustup show active-toolchain || rustup toolchain install
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-fuzz@0.13.2
-      - run: node fuzz/seeds.mjs
-      - working-directory: fuzz
-        run: cargo fmt --check
-      - working-directory: fuzz
-        run: cargo fuzz run --target x86_64-unknown-linux-gnu snapshot_decode -- -max_total_time=90 -timeout=10
-      - working-directory: fuzz
-        run: cargo fuzz run --target x86_64-unknown-linux-gnu css_color -- -max_total_time=90 -timeout=10
-      - if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: fuzz-artifacts
-          path: fuzz/artifacts/
-          retention-days: 14
-
   # The reference's own integration fixtures (MPL-2.0), fetched at the pinned tag into the
   # runner's temp directory at job time and removed by the runner; never cached, committed or
   # uploaded (docs/spec/integration-fixtures.md). The guard step fails the job if any of it

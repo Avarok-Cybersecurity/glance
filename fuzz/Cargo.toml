@@ -13,7 +13,7 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
-libfuzzer-sys = "0.4.13"
+libfuzzer-sys = "=0.4.13"
 glance-a11y = { path = "../crates/glance-a11y" }
 
 # Its own workspace root: never a member of the repository's workspace.
