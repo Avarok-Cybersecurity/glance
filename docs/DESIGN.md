@@ -34,3 +34,13 @@ Behaviour differences: [COMPAT.md](COMPAT.md).
 - Colour contrast composes backgrounds from the snapshot and hit-tests only overlapping runs.
 - rules.json is the single source for rule metadata and messages.
 - Unimplemented rules are absent, never reported as passing.
+
+## Fuzzing
+
+`fuzz/` holds two cargo-fuzz targets. Each runs for two minutes on every change and for half an hour every week, with
+overflow checks on, from the seeds and what earlier runs collected.
+
+- `css_color`: any text as a colour: in range, and the same colour again once written.
+- `snapshot_decode`: any bytes as a recorded page: refused, or every node can be visited and every chain of parents ends.
+
+Without a target: selectors, the rules themselves, and the JavaScript layer.
